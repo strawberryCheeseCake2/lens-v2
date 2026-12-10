@@ -313,6 +313,17 @@ export default function Inspector(props) {
         )}
       </div>
 
+      {shown.artist_data ? (
+        <div className="section">
+          <Field label="Hand-made data (from a lens)" note={note('artist_data')}>
+            <pre className="artist-data">{shown.artist_data.length > 600 ? `${shown.artist_data.slice(0, 600)}…` : shown.artist_data}</pre>
+          </Field>
+          <button className="ghost small" onClick={() => set({ artist_data: '' })} title="Generate will no longer use this data">
+            Remove data
+          </button>
+        </div>
+      ) : null}
+
       <ThumbEditor
         item={shown}
         busy={busyIds.has(item.id)}

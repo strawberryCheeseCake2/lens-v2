@@ -12,6 +12,11 @@ const TASKS = {
   generate: { system: 'generate.system.md', user: 'generate.user.md', schema: 'generate.schema.json' },
   repair: { system: 'repair.system.md', user: 'repair.user.md', schema: 'repair.schema.json' },
   check: { system: 'check.system.md', user: 'check.user.md', schema: 'check.schema.json' },
+  // Lens: cards for a concern, the lens program for one card, its repair, and applying it back to the nodes.
+  lens_ideas: { system: 'lens_ideas.system.md', user: 'lens_ideas.user.md', schema: 'lens_ideas.schema.json' },
+  lens_build: { system: 'lens_build.system.md', user: 'lens_build.user.md', schema: 'lens_build.schema.json' },
+  lens_repair: { system: 'lens_repair.system.md', user: 'lens_repair.user.md', schema: 'lens_repair.schema.json' },
+  lens_apply: { system: 'lens_apply.system.md', user: 'lens_apply.user.md', schema: 'lens_apply.schema.json' },
 };
 
 export function dorinApi(env) {

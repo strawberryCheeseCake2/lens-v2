@@ -6,6 +6,7 @@
 // Older logs have no snapshot. They are replayed instead: the nearest earlier `plan` log gives the design,
 // then every later successful thumbnail / generate / repair up to the chosen log is laid on top.
 import { normalizePlan, structureForLLM, resolvePreset } from './structure.js';
+import { applyLensResult, newLensSession, normalizeCards } from './lens.js';
 
 const ok = (e) => !e.error && e.output != null;
 
@@ -33,11 +34,13 @@ function fromSnapshot(entry) {
   state.positions ||= {};
   const notes = [];
   let check = null;
+  const meta = entry.app_meta || {};
+  // Lens calls happen with the lens open; restoring one reopens it.
+  const openLens = entry.task.startsWith('lens_') && entry.task !== 'lens_apply';
   if (!ok(entry)) {
     notes.push(`This call ${entry.cancelled ? 'was cancelled' : 'failed'}; restored the state from just before it.`);
-    return { state, notes };
+    return { state, notes, openLens };
   }
-  const meta = entry.app_meta || {};
   switch (entry.task) {
     case 'plan':
       return { state: planState(entry, state.size), notes };
@@ -51,9 +54,29 @@ function fromSnapshot(entry) {
     case 'check':
       check = checkState(entry, meta.presetId);
       break;
+    case 'lens_ideas': {
+      const known = new Set([...(entry.input_vars.structure?.entities || []), ...(entry.input_vars.structure?.behaviors || [])].map((m) => m.id));
+      state.lens = newLensSession(meta.presetId, entry.input_vars.concern, normalizeCards(entry.output, known));
+      break;
+    }
+    case 'lens_build':
+      if (state.lens) state.lens = { ...state.lens, built: { ...state.lens.built, [meta.index]: entry.output }, active: meta.index };
+      break;
+    case 'lens_repair': {
+      const built = state.lens?.built?.[meta.index];
+      if (built) state.lens = { ...state.lens, built: { ...state.lens.built, [meta.index]: { ...built, code: entry.output.code } }, active: meta.index };
+      break;
+    }
+    case 'lens_apply': {
+      state.plan = applyLensResult(state.plan, meta.presetId, entry.output, meta.scope).plan;
+      state.outputs[meta.presetId] = { code: entry.output.code, notes: [entry.output.explanation, entry.output.notes].filter(Boolean).join('\n\n') };
+      state.lens = null;
+      notes.push('Node thumbnails are as they were before this apply; redraw them if needed.');
+      break;
+    }
   }
   if (meta.presetId && entry.task !== 'thumbnail') state.activeId = meta.presetId;
-  return { state, check, notes };
+  return { state, check, notes, openLens };
 }
 
 function planState(entry, size) {

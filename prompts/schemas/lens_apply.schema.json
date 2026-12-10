@@ -1,0 +1,203 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "explanation",
+    "updates",
+    "additions",
+    "removals",
+    "links",
+    "code",
+    "notes"
+  ],
+  "properties": {
+    "explanation": {
+      "type": "string"
+    },
+    "updates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "description",
+          "appearance",
+          "mechanism",
+          "kind",
+          "tags",
+          "artist_data"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null = unchanged"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null = unchanged"
+          },
+          "appearance": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Entities only; null = unchanged"
+          },
+          "mechanism": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Behaviors only; null = unchanged"
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "primitive",
+              "collection",
+              null
+            ],
+            "description": "Entities only; null = unchanged"
+          },
+          "tags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "temporal",
+                "spatial",
+                "stylistic",
+                "user-interaction"
+              ]
+            },
+            "description": "Behaviors only; null = unchanged"
+          },
+          "artist_data": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Compact JSON text of hand-made data; null = unchanged, empty string = remove"
+          }
+        }
+      }
+    },
+    "additions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "id",
+          "name",
+          "description",
+          "appearance",
+          "mechanism",
+          "kind",
+          "tags",
+          "artist_data"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "entity",
+              "behavior"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "appearance": {
+            "type": "string"
+          },
+          "mechanism": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "primitive",
+              "collection"
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "temporal",
+                "spatial",
+                "stylistic",
+                "user-interaction"
+              ]
+            }
+          },
+          "artist_data": {
+            "type": "string",
+            "description": "Compact JSON text, or empty"
+          }
+        }
+      }
+    },
+    "removals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "linked"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "linked": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "Complete new members (collection) or targets (behavior)."
+      }
+    },
+    "code": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

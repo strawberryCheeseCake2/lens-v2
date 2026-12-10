@@ -3,12 +3,17 @@ import SketchFrame from './SketchFrame.jsx';
 import { Elapsed } from './Jobs.jsx';
 
 // Small always-visible view of the current preset's generated artwork.
-export default function MiniPreview({ presetName, output, generatingJob, onOpen, onGenerate, canGenerate }) {
+export default function MiniPreview({ presetName, output, generatingJob, onOpen, onGenerate, canGenerate, onLens }) {
   const [open, setOpen] = useState(true);
   return (
     <div className={`mini ${open ? '' : 'collapsed'}`}>
       <div className="mini-head">
         <span className="mini-title">Output · {presetName}</span>
+        {onLens && (
+          <button className="ghost" onClick={onLens} title="Open the lens: look into the logic behind something and reshape it">
+            ◎
+          </button>
+        )}
         {output && (
           <button className="ghost" onClick={onOpen} title="Open the Output panel">
             ⤢

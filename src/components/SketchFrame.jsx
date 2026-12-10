@@ -5,7 +5,8 @@ const P5_SRC = new URL(p5Url, window.location.href).href;
 
 // Runs a global-mode p5 sketch in a sandboxed iframe and scales the canvas to fit,
 // keeping CSS size consistent so p5's mouse coordinates stay correct.
-function buildDoc(code, token, background) {
+// `bridge` is extra script that runs before p5 (the lens bridge uses it).
+export function buildDoc(code, token, background, bridge = '') {
   const safe = code.replace(/<\/script/gi, '<\\/script');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${background};display:flex;align-items:center;justify-content:center}
@@ -30,6 +31,7 @@ canvas{display:block}
   requestAnimationFrame(fit);
 })();
 </script>
+${bridge ? `<script>${bridge.replace(/<\/script/gi, '<\\/script')}</script>` : ''}
 <script src="${P5_SRC}" crossorigin="anonymous"></script>
 </head><body>
 <script>

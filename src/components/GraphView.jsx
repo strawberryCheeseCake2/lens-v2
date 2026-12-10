@@ -30,7 +30,7 @@ function buildEdges(plan) {
 
 // `graph` is the active preset resolved with palette content. Each preset gets its own GraphView (keyed),
 // so positions live per preset in `positionsRef`.
-export default function GraphView({ graph: plan, badges, warnings, flashKey, busyIds, layoutVersion, positionsRef, onSelect, onConnectLink, onDeleteLinks, onDeleteNodes, onDropMaterial }) {
+export default function GraphView({ graph: plan, badges, warnings, highlight, fitKey, flashKey, busyIds, layoutVersion, positionsRef, onSelect, onConnectLink, onDeleteLinks, onDeleteNodes, onDropMaterial }) {
   const [nodes, setNodes] = useState([]);
   const [edges, setEdges] = useState([]);
   const { fitView, screenToFlowPosition } = useReactFlow();
@@ -47,17 +47,26 @@ export default function GraphView({ graph: plan, badges, warnings, flashKey, bus
           id: item.id,
           type,
           position: o?.position || positionsRef.current[item.id] || layout[item.id] || { x: 0, y: 0 },
-          data: { item, busy: busyIds.has(item.id), alts: badges[item.id]?.alts || 0, overridden: !!badges[item.id]?.overridden, warn: warnings?.get(item.id) || null, flashKey },
+          data: { item, busy: busyIds.has(item.id), alts: badges[item.id]?.alts || 0, overridden: !!badges[item.id]?.overridden, warn: warnings?.get(item.id) || null, flashKey, lens: highlight ? (highlight.has(item.id) ? 'on' : 'dim') : null },
         };
       };
       return [...plan.behaviors.map((b) => make(b, 'behavior')), ...plan.entities.map((e) => make(e, 'entity'))];
     });
-  }, [plan, busyIds, badges, warnings, flashKey]);
+  }, [plan, busyIds, badges, warnings, flashKey, highlight]);
 
   useEffect(() => {
     const t = setTimeout(() => fitView({ padding: 0.15 }), 150);
     return () => clearTimeout(t);
   }, []);
+
+  // The panel beside the graph changed width (lens opened or closed): fit again.
+  const mountedFit = useRef(fitKey);
+  useEffect(() => {
+    if (fitKey === mountedFit.current) return;
+    mountedFit.current = fitKey;
+    const t = setTimeout(() => fitView({ padding: 0.15, duration: 250 }), 80);
+    return () => clearTimeout(t);
+  }, [fitKey]);
 
   // "Tidy layout": lay the graph out from scratch (not on mount; new nodes get a layout position already).
   const mountedLayout = useRef(layoutVersion);

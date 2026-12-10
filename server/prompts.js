@@ -13,10 +13,15 @@ export function readSchema(name) {
   return JSON.parse(fs.readFileSync(path.join(PROMPT_DIR, 'schemas', name), 'utf8'));
 }
 
-// {{include:file.md}} inserts another prompt file (shared fragments).
+// {{include:file.md}} inserts another prompt file (shared fragments; included files may include others).
 // {{key}} is replaced with vars[key]; objects are inserted as pretty JSON.
+function expandIncludes(template, depth = 0) {
+  if (depth > 5) throw new Error('Prompt includes nest too deeply');
+  return template.replace(/\{\{\s*include:([\w.-]+)\s*\}\}/g, (m, file) => expandIncludes(readPrompt(file).trim(), depth + 1));
+}
+
 export function fill(template, vars) {
-  const expanded = template.replace(/\{\{\s*include:([\w.-]+)\s*\}\}/g, (m, file) => readPrompt(file).trim());
+  const expanded = expandIncludes(template);
   return expanded.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (match, key) => {
     if (!(key in vars)) throw new Error(`Prompt variable "${key}" was not provided`);
     const v = vars[key];

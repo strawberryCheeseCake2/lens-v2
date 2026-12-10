@@ -9,6 +9,8 @@ import JobsBar, { Elapsed } from './components/Jobs.jsx';
 import MiniPreview from './components/MiniPreview.jsx';
 import IssuesPanel from './components/IssuesPanel.jsx';
 import HistoryPanel from './components/HistoryPanel.jsx';
+import LensPanel from './components/LensPanel.jsx';
+import { applyLensResult, cardForLLM, newLensSession, normalizeCards } from './lens.js';
 import {
   PRESET_COUNT,
   emptyPlan,
@@ -62,6 +64,13 @@ export default function App() {
   const [error, setError] = useState(null);
   // Node positions per preset: { [presetId]: { [materialId]: {x, y} } }
   const positions = useRef(saved.positions || {});
+  // Lens session (see src/lens.js) and what the graph highlights for it.
+  const [lens, setLens] = useState(saved.lens || null);
+  const [lensOpen, setLensOpen] = useState(false);
+  const [lensHover, setLensHover] = useState(null); // node ids of the hovered card
+  const [lensTool, setLensTool] = useState([]); // node ids of the active lens tool
+  const [lensFocus, setLensFocus] = useState([]); // node ids the lens program points at right now
+  const [appliedFlash, setAppliedFlash] = useState(null); // node ids changed by the last lens apply
 
   const preset = plan.presets.find((p) => p.id === activeId) || plan.presets[0] || null;
   const pid = preset?.id;
@@ -83,10 +92,10 @@ export default function App() {
   }, [pid, planSeq]);
 
   // The whole app state, as kept in localStorage and attached to every AI log (so a log can restore it).
-  const snapshot = () => ({ prompt, plan, activeId: pid, outputs, size, positions: positions.current });
+  const snapshot = () => ({ prompt, plan, activeId: pid, outputs, size, positions: positions.current, lens });
   const persist = useCallback(() => {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ prompt, plan, activeId: pid, outputs, size, positions: positions.current }));
-  }, [prompt, plan, pid, outputs, size]);
+    localStorage.setItem(STORE_KEY, JSON.stringify({ prompt, plan, activeId: pid, outputs, size, positions: positions.current, lens }));
+  }, [prompt, plan, pid, outputs, size, lens]);
   useEffect(persist, [persist]);
   useEffect(() => {
     window.addEventListener('beforeunload', persist);
@@ -175,22 +184,38 @@ export default function App() {
   };
 
   // scope 'palette' redraws the default thumbnail; 'preset' redraws this preset's version (with its overrides).
-  const redraw = async (id, scope = 'palette') => {
-    const found = findMaterial(plan, id);
-    if (!found) return;
-    const node = scope === 'preset' ? [...resolved.entities, ...resolved.behaviors].find((x) => x.id === id) || found.item : found.item;
+  const redraw = (id, scope = 'palette') => {
     if (busyIds.has(id)) return;
+    drawThumbnail(plan, pid, id, scope);
+  };
+
+  // Draws one node's thumbnail from the given design (not necessarily the rendered one: lens apply passes its result).
+  const drawThumbnail = async (fromPlan, presetId, id, scope) => {
+    const found = findMaterial(fromPlan, id);
+    if (!found) return;
+    const forPreset = fromPlan.presets.find((p) => p.id === presetId);
+    const res = resolvePreset(fromPlan, forPreset);
+    const node = scope === 'preset' ? [...res.entities, ...res.behaviors].find((x) => x.id === id) || found.item : found.item;
     setError(null);
     try {
       const result = await runJob(
         'thumbnail',
-        `Thumbnail: ${found.item.name || id}${scope === 'preset' ? ` (${preset?.name})` : ''}`,
-        { prompt, structure: designForLLM(plan), node: stripNode(node), node_type: found.type },
-        { id, scope, presetId: pid }
+        `Thumbnail: ${node.name || id}${scope === 'preset' ? ` (${forPreset?.name})` : ''}`,
+        { prompt, structure: designForLLM(fromPlan), node: stripNode(node), node_type: found.type },
+        { id, scope, presetId }
       );
       if (!result) return;
-      if (scope === 'preset') overrideMaterial(id, { thumbnail_code: result.thumbnail_code });
-      else changeMaterial(id, { thumbnail_code: result.thumbnail_code });
+      const code = result.thumbnail_code;
+      if (scope === 'preset')
+        setPlan((pl) => ({
+          ...pl,
+          presets: pl.presets.map((p) => {
+            if (p.id !== presetId) return p;
+            const fix = (type) => (x) => (x.id === id ? { ...x, override: cleanOverride(type, { ...x.override, thumbnail_code: code }) } : x);
+            return { ...p, entities: p.entities.map(fix('entity')), behaviors: p.behaviors.map(fix('behavior')) };
+          }),
+        }));
+      else changeMaterial(id, { thumbnail_code: code });
     } catch (e) {
       fail(e);
     }
@@ -256,6 +281,107 @@ export default function App() {
     }
   };
 
+  // ---- lens ----
+  const lensSession = lens && lens.presetId === pid ? lens : null;
+  const lensBase = () => ({ prompt, structure: structureForLLM(resolved) });
+
+  const inspectLens = async (concern) => {
+    const output = outputs[pid];
+    if (!output) return;
+    const forId = pid;
+    const known = new Set([...resolved.entities, ...resolved.behaviors].map((x) => x.id));
+    setError(null);
+    try {
+      const result = await runJob('lens_ideas', `Lens: inspect “${concern.slice(0, 40)}”`, { ...lensBase(), code: output.code, concern }, { presetId: forId });
+      if (!result) return;
+      setLens(newLensSession(forId, concern, normalizeCards(result, known)));
+      setLensHover(null);
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const buildLens = async (index) => {
+    const session = lensSession;
+    const card = session?.cards[index];
+    if (!card || !outputs[pid]) return;
+    setLens((l) => (l === session ? { ...l, active: index } : l));
+    setError(null);
+    try {
+      const result = await runJob(
+        'lens_build',
+        `Lens: build “${card.title}”`,
+        {
+          ...lensBase(),
+          code: outputs[pid].code,
+          concern: session.concern,
+          analysis: session.analysis,
+          card: cardForLLM(card),
+          other_cards: session.cards.filter((_, i) => i !== index).map((c) => c.title),
+        },
+        { presetId: pid, index }
+      );
+      if (!result) return;
+      setLens((l) => (l && l.presetId === session.presetId && l.concern === session.concern ? { ...l, built: { ...l.built, [index]: result }, active: index } : l));
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const repairLens = async (errorText) => {
+    const index = lensSession?.active;
+    const built = lensSession?.built[index];
+    if (!built) return;
+    try {
+      const result = await runJob('lens_repair', `Lens: fix error`, { structure: structureForLLM(resolved), code: built.code, error: errorText }, { presetId: pid, index });
+      if (!result) return;
+      setLens((l) => (l && l.built[index] === built ? { ...l, built: { ...l.built, [index]: { ...built, code: result.code } } } : l));
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const applyLens = async (scope, captured) => {
+    const index = lensSession?.active;
+    const card = lensSession?.cards[index];
+    const built = lensSession?.built[index];
+    if (!built) return;
+    const forId = pid;
+    setError(null);
+    try {
+      const result = await runJob(
+        'lens_apply',
+        `Lens: apply “${card.title}”`,
+        { ...lensBase(), card: cardForLLM(card), state: captured.state ?? 'null (the lens could not report its state; use the program\'s current values)', code: built.code },
+        { presetId: forId, index, scope }
+      );
+      if (!result) return;
+      const before = structuredClone(snapshot());
+      const { plan: next, changed } = applyLensResult(plan, forId, result, scope);
+      setPlan(next);
+      setOutputs((o) => ({ ...o, [forId]: { code: result.code, notes: [result.explanation, result.notes].filter(Boolean).join('\n\n') } }));
+      setLens(null);
+      setLensOpen(false);
+      setLensHover(null);
+      setBeforeRestore({ state: before, file: null, label: `Lens applied: ${card.title}`, notes: [result.explanation] });
+      setPlanSeq((n) => n + 1);
+      setAppliedFlash(changed);
+      setTimeout(() => setAppliedFlash(null), 9000);
+      // Content changed, so the thumbnails of those nodes are redrawn (new ones have none yet).
+      const added = new Set(changed.filter((id) => !findMaterial(plan, id)));
+      for (const id of changed) drawThumbnail(next, forId, id, added.has(id) || scope === 'palette' ? 'palette' : 'preset');
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const lensHighlight = useMemo(() => {
+    if (appliedFlash?.length) return new Set(appliedFlash);
+    if (!lensOpen) return null;
+    const ids = lensHover?.length ? lensHover : lensFocus.length ? lensFocus : lensTool.length ? lensTool : lensSession?.active != null ? lensSession.cards[lensSession.active]?.node_ids : null;
+    return ids?.length ? new Set(ids) : null;
+  }, [appliedFlash, lensOpen, lensHover, lensFocus, lensTool, lensSession]);
+
   // ---- history (ai-logs) ----
   const [historyOpen, setHistoryOpen] = useState(false);
   // The state just before the last restore, so a restore can be taken back.
@@ -265,6 +391,10 @@ export default function App() {
     for (const j of jobs) if (j.status === 'running') j.controller.abort();
     positions.current = structuredClone(st.positions || {});
     setPrompt(st.prompt || '');
+    setLens(st.lens || null);
+    setLensOpen(!!st.lensOpen);
+    setLensHover(null);
+    setAppliedFlash(null);
     setPlan(st.plan || emptyPlan());
     setActiveId(st.activeId || st.plan?.presets?.[0]?.id || null);
     setOutputs(st.outputs || {});
@@ -281,7 +411,7 @@ export default function App() {
 
   const restoreFromHistory = (result, file) => {
     setBeforeRestore({ state: structuredClone(snapshot()), file, notes: result.notes || [] });
-    loadAppState(result.state, result.check || null);
+    loadAppState({ ...result.state, lensOpen: result.openLens }, result.check || null);
     setHistoryOpen(false);
   };
 
@@ -514,12 +644,16 @@ export default function App() {
       {beforeRestore && (
         <div className="restore-banner">
           <span>
-            Restored from <code>{beforeRestore.file}</code>
+            {beforeRestore.label || (
+              <>
+                Restored from <code>{beforeRestore.file}</code>
+              </>
+            )}
             {beforeRestore.notes.map((n, i) => (
               <em key={i}> {n}</em>
             ))}
           </span>
-          <button onClick={undoRestore}>↶ Back to the state before restoring</button>
+          <button onClick={undoRestore}>{beforeRestore.label ? '↶ Undo' : '↶ Back to the state before restoring'}</button>
           <button className="ghost" onClick={() => setBeforeRestore(null)}>
             Keep
           </button>
@@ -532,8 +666,8 @@ export default function App() {
           <button onClick={() => setError(null)}>×</button>
         </div>
       )}
-      <main>
-        {hasPlan && (
+      <main className={lensOpen ? 'lens-mode' : ''}>
+        {hasPlan && !lensOpen && (
           <PalettePanel
             plan={plan}
             preset={preset}
@@ -586,6 +720,14 @@ export default function App() {
                     ↶ Undo apply{presetUndo.length > 1 ? ` (${presetUndo.length})` : ''}
                   </button>
                 )}
+                <button
+                  className={lensOpen ? 'on' : ''}
+                  onClick={() => setLensOpen((v) => !v)}
+                  disabled={!outputs[pid] && !lensOpen}
+                  title={outputs[pid] ? 'Look into the logic behind something in the artwork and reshape it' : 'Generate the artwork first'}
+                >
+                  ◎ Lens
+                </button>
                 <button className="ghost" onClick={() => setLayoutVersion((v) => v + 1)}>
                   Tidy layout
                 </button>
@@ -610,6 +752,8 @@ export default function App() {
                 graph={resolved}
                 badges={badges}
                 warnings={nodeWarnings}
+                highlight={lensHighlight}
+                fitKey={lensOpen}
                 flashKey={flash?.key}
                 busyIds={busyIds}
                 layoutVersion={layoutVersion}
@@ -642,6 +786,38 @@ export default function App() {
             )}
           </div>
         </section>
+        {lensOpen ? (
+          <LensPanel
+            key={pid}
+            presetName={preset?.name}
+            output={outputs[pid] || null}
+            session={lensSession}
+            jobs={{
+              ideas: running.find((j) => j.task === 'lens_ideas' && j.meta.presetId === pid),
+              build: running.find((j) => j.task === 'lens_build' && j.meta.presetId === pid),
+              repair: running.find((j) => j.task === 'lens_repair' && j.meta.presetId === pid),
+              apply: running.find((j) => j.task === 'lens_apply' && j.meta.presetId === pid),
+            }}
+            nameOf={(id) => findMaterial(plan, id)?.item.name || id}
+            onInspect={inspectLens}
+            onBuild={buildLens}
+            onOpenCard={(i) => setLens((l) => ({ ...l, active: i }))}
+            onCloseCard={() => {
+              setLens((l) => ({ ...l, active: null }));
+              setLensTool([]);
+              setLensFocus([]);
+            }}
+            onApply={applyLens}
+            onRepair={repairLens}
+            onClose={() => {
+              setLensOpen(false);
+              setLensHover(null);
+            }}
+            onHover={setLensHover}
+            onTool={setLensTool}
+            onFocus={setLensFocus}
+          />
+        ) : (
         <aside className={tab === 'output' ? 'wide' : ''}>
           {hasPlan && tab !== 'output' && (
             <MiniPreview
@@ -652,6 +828,7 @@ export default function App() {
               canGenerate={hasPreset}
               onGenerate={generate}
               onOpen={() => setTab('output')}
+              onLens={outputs[pid] ? () => setLensOpen(true) : null}
             />
           )}
           <nav className="tabs">
@@ -705,6 +882,7 @@ export default function App() {
             )}
           </div>
         </aside>
+        )}
       </main>
     </div>
   );

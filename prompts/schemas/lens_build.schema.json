@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "explanation",
+    "code"
+  ],
+  "properties": {
+    "explanation": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    }
+  }
+}

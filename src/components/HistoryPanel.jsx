@@ -3,7 +3,7 @@ import { listLogs, readLog } from '../api.js';
 import { canRestore, stateFromLog } from '../history.js';
 import { formatSeconds } from './Jobs.jsx';
 
-const TASK_NAMES = { plan: 'Design', thumbnail: 'Thumbnail', generate: 'Generate', repair: 'Fix error', check: 'Check' };
+const TASK_NAMES = { plan: 'Design', thumbnail: 'Thumbnail', generate: 'Generate', repair: 'Fix error', check: 'Check', lens_ideas: 'Lens · inspect', lens_build: 'Lens · build', lens_repair: 'Lens · fix', lens_apply: 'Lens · apply' };
 
 function when(ts) {
   if (!ts) return '';

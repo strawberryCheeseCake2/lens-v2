@@ -10,8 +10,8 @@ export const TAGS = ['temporal', 'spatial', 'stylistic', 'user-interaction'];
 export const PRESET_COUNT = 2;
 
 export const OVERRIDABLE = {
-  entity: ['name', 'kind', 'description', 'appearance', 'thumbnail_code'],
-  behavior: ['name', 'tags', 'description', 'mechanism', 'thumbnail_code'],
+  entity: ['name', 'kind', 'description', 'appearance', 'artist_data', 'thumbnail_code'],
+  behavior: ['name', 'tags', 'description', 'mechanism', 'artist_data', 'thumbnail_code'],
 };
 
 export function emptyPlan() {

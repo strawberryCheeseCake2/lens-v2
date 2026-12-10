@@ -28,6 +28,14 @@ npm run dev
 
 Every AI request shows in a bar under the header with a running timer and **Cancel** (cancelling also stops the server's OpenAI request; the log records `cancelled: true`). Finished requests stay a few seconds with their total time. A small output canvas at the top of the right panel (Structure tab) shows the current preset's latest result.
 
+## Lens
+
+**◎ Lens** (above the graph, or on the small output canvas; needs a generated output) opens a large canvas next to the graph.
+
+1. Write a concern (what you want to look into or change) and press **Inspect**: the AI proposes cards, each with a short description, the tools it would build, a read-only inspect overlay, and a simple thumbnail. Hovering a card highlights the entity / behavior nodes it involves.
+2. **Generate lens** builds the card into a lens program: the artwork plus overlays that reveal the hidden logic and runtime state, and direct-manipulation tools (sketching, dragging handles, painting, demonstrating…). Tool buttons sit above the canvas; the active tool's nodes, and whatever the lens is pointing at, are highlighted in the graph. **lens layer** hides the overlays; **Original** shows the current output.
+3. **Apply to nodes** captures what you set with the tools and the AI rewrites the affected nodes (content, links, new or removed nodes; hand-made data such as drawn curves goes into the node's `artist_data`) and the output sketch. Choose whether the node changes are overrides in this preset or palette defaults. Changed nodes flash in the graph and their thumbnails are redrawn; **↶ Undo** in the banner restores the state from before.
+
 ## History (restore from ai-logs)
 
 Every AI call's log in `ai-logs/` also stores `app_meta` (what the call was for) and `app_state`

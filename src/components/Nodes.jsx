@@ -49,9 +49,9 @@ function Warn({ warn }) {
 const warnClass = (warn) => (warn ? (warn.some((w) => w.severity === 'contradiction') ? 'warn warn-contradiction' : 'warn warn-tension') : '');
 
 export const EntityNode = memo(function EntityNode({ data, selected }) {
-  const { item, busy, alts, overridden, warn, flashKey } = data;
+  const { item, busy, alts, overridden, warn, flashKey, lens } = data;
   return (
-    <div key={warn ? flashKey : 'n'} className={`node entity ${selected ? 'selected' : ''} ${warnClass(warn)}`}>
+    <div key={warn ? flashKey : 'n'} className={`node entity ${selected ? 'selected' : ''} ${warnClass(warn)} ${lens ? `lens-${lens}` : ''}`}>
       <Warn warn={warn} />
       <Handle type="target" position={Position.Left} />
       <div className="node-kind">
@@ -67,9 +67,9 @@ export const EntityNode = memo(function EntityNode({ data, selected }) {
 });
 
 export const BehaviorNode = memo(function BehaviorNode({ data, selected }) {
-  const { item, busy, alts, overridden, warn, flashKey } = data;
+  const { item, busy, alts, overridden, warn, flashKey, lens } = data;
   return (
-    <div key={warn ? flashKey : 'n'} className={`node behavior ${selected ? 'selected' : ''} ${warnClass(warn)}`}>
+    <div key={warn ? flashKey : 'n'} className={`node behavior ${selected ? 'selected' : ''} ${warnClass(warn)} ${lens ? `lens-${lens}` : ''}`}>
       <Warn warn={warn} />
       <div className="node-kind">
         behavior
