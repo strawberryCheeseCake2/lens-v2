@@ -278,3 +278,43 @@ textarea.prompt.warn-flash { border-color: #d68a00; animation: warnPulseAmber 1.
 .issue-body { font-size: 12px; line-height: 1.5; }
 .issue-body p { margin: 6px 0 0; }
 .plan-title { right: 350px; }
+
+/* ---- history (ai-logs) ---- */
+.restore-banner {
+  display: flex; gap: 10px; align-items: center; padding: 7px 14px; font-size: 12px;
+  background: #eef3fb; border-bottom: 1px solid #c9d8ef; color: #2b4a75;
+}
+.restore-banner span { flex: 1; }
+.restore-banner em { color: var(--muted); font-style: normal; }
+.restore-banner code { font-size: 11px; }
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 100; background: rgba(34, 33, 31, 0.28);
+  display: flex; align-items: flex-start; justify-content: center; padding-top: 6vh;
+}
+.modal {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18); display: flex; flex-direction: column;
+}
+.modal.history { width: min(760px, 92vw); max-height: 82vh; }
+.modal-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.modal-head .muted { flex: 1; font-size: 12px; color: var(--muted); }
+.history-filters { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.history-filters input:not([type='checkbox']) { flex: 1; }
+.history-filters label { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.history-filters input[type='checkbox'] { width: auto; }
+.history-error { padding: 8px 14px; color: var(--danger); font-size: 12px; background: #fdecea; }
+.modal .pad { padding: 16px 14px; color: var(--muted); }
+.history-list { overflow: auto; padding: 6px 0; }
+.history-row { display: flex; gap: 12px; align-items: center; padding: 8px 14px; border-bottom: 1px solid #f0eee9; }
+.history-row:hover { background: #faf9f6; }
+.history-row.task-plan { background: #f4f2ec; }
+.history-row.failed { opacity: 0.6; }
+.history-main { flex: 1; min-width: 0; }
+.history-top { display: flex; gap: 10px; align-items: baseline; font-size: 11px; }
+.history-top .muted { color: var(--muted); }
+.history-task { font-weight: 600; font-size: 12px; }
+.history-status { color: var(--danger); }
+.history-text {
+  font-size: 12px; margin-top: 2px; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}

@@ -8,6 +8,7 @@ import { callTask } from './api.js';
 import JobsBar, { Elapsed } from './components/Jobs.jsx';
 import MiniPreview from './components/MiniPreview.jsx';
 import IssuesPanel from './components/IssuesPanel.jsx';
+import HistoryPanel from './components/HistoryPanel.jsx';
 import {
   PRESET_COUNT,
   emptyPlan,
@@ -81,6 +82,8 @@ export default function App() {
     return { current: positions.current[pid] };
   }, [pid, planSeq]);
 
+  // The whole app state, as kept in localStorage and attached to every AI log (so a log can restore it).
+  const snapshot = () => ({ prompt, plan, activeId: pid, outputs, size, positions: positions.current });
   const persist = useCallback(() => {
     localStorage.setItem(STORE_KEY, JSON.stringify({ prompt, plan, activeId: pid, outputs, size, positions: positions.current }));
   }, [prompt, plan, pid, outputs, size]);
@@ -109,7 +112,7 @@ export default function App() {
       setTimeout(() => setJobs((js) => js.filter((j) => j.id !== id)), 8000);
     };
     try {
-      const result = await callTask(task, vars, controller.signal);
+      const result = await callTask(task, { ...vars, _state: snapshot(), _meta: { label, ...meta } }, controller.signal);
       finish('done');
       return result;
     } catch (e) {
@@ -183,7 +186,7 @@ export default function App() {
         'thumbnail',
         `Thumbnail: ${found.item.name || id}${scope === 'preset' ? ` (${preset?.name})` : ''}`,
         { prompt, structure: designForLLM(plan), node: stripNode(node), node_type: found.type },
-        { id }
+        { id, scope, presetId: pid }
       );
       if (!result) return;
       if (scope === 'preset') overrideMaterial(id, { thumbnail_code: result.thumbnail_code });
@@ -251,6 +254,41 @@ export default function App() {
     } catch (e) {
       fail(e);
     }
+  };
+
+  // ---- history (ai-logs) ----
+  const [historyOpen, setHistoryOpen] = useState(false);
+  // The state just before the last restore, so a restore can be taken back.
+  const [beforeRestore, setBeforeRestore] = useState(null);
+
+  const loadAppState = (st, restoredCheck = null) => {
+    for (const j of jobs) if (j.status === 'running') j.controller.abort();
+    positions.current = structuredClone(st.positions || {});
+    setPrompt(st.prompt || '');
+    setPlan(st.plan || emptyPlan());
+    setActiveId(st.activeId || st.plan?.presets?.[0]?.id || null);
+    setOutputs(st.outputs || {});
+    if (st.size) setSize(st.size);
+    setUndoStack([]);
+    setSelectedId(null);
+    clearTimeout(flashTimer.current);
+    setFlash(null);
+    setCheck(restoredCheck);
+    setError(null);
+    setPlanSeq((n) => n + 1);
+    setTab('node');
+  };
+
+  const restoreFromHistory = (result, file) => {
+    setBeforeRestore({ state: structuredClone(snapshot()), file, notes: result.notes || [] });
+    loadAppState(result.state, result.check || null);
+    setHistoryOpen(false);
+  };
+
+  const undoRestore = () => {
+    if (!beforeRestore) return;
+    loadAppState(beforeRestore.state);
+    setBeforeRestore(null);
   };
 
   // ---- preset edits ----
@@ -468,8 +506,26 @@ export default function App() {
             `Generate “${preset?.name || ''}”`
           )}
         </button>
+        <button onClick={() => setHistoryOpen(true)} title="Restore an earlier state from the AI logs (ai-logs/)">
+          History
+        </button>
       </header>
       <JobsBar jobs={jobs} onCancel={cancelJob} />
+      {beforeRestore && (
+        <div className="restore-banner">
+          <span>
+            Restored from <code>{beforeRestore.file}</code>
+            {beforeRestore.notes.map((n, i) => (
+              <em key={i}> {n}</em>
+            ))}
+          </span>
+          <button onClick={undoRestore}>↶ Back to the state before restoring</button>
+          <button className="ghost" onClick={() => setBeforeRestore(null)}>
+            Keep
+          </button>
+        </div>
+      )}
+      {historyOpen && <HistoryPanel onRestore={restoreFromHistory} onClose={() => setHistoryOpen(false)} />}
       {error && (
         <div className="error-banner">
           <pre>{error}</pre>

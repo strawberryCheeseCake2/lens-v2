@@ -28,6 +28,16 @@ npm run dev
 
 Every AI request shows in a bar under the header with a running timer and **Cancel** (cancelling also stops the server's OpenAI request; the log records `cancelled: true`). Finished requests stay a few seconds with their total time. A small output canvas at the top of the right panel (Structure tab) shows the current preset's latest result.
 
+## History (restore from ai-logs)
+
+Every AI call's log in `ai-logs/` also stores `app_meta` (what the call was for) and `app_state`
+(the whole app right before the call: prompt, plan, presets, outputs, canvas size, node positions).
+**History** in the header lists the logs; **Restore** loads the app as it was right after that call
+(snapshot + the call's result). A banner lets you go back to the state from before restoring.
+
+Logs written before snapshots existed are rebuilt instead: from the nearest earlier design (plan) log,
+replaying later thumbnails / outputs, or, without one, from the structure the call itself was sent.
+
 ## Where things are
 
 - `prompts/`: every prompt and output schema (see `prompts/README.md`). Re-read on every call.

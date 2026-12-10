@@ -3,6 +3,7 @@
 import { callLLM } from './llm.js';
 import { readPrompt, readSchema, fill } from './prompts.js';
 import { createLogger } from './logger.js';
+import { listLogs, readLog } from './history.js';
 
 // Each task = one system prompt, one user template, one output schema (all in /prompts).
 const TASKS = {
@@ -19,13 +20,20 @@ export function dorinApi(env) {
   const effort = env.DORIN_REASONING_EFFORT || 'medium';
   const writeLog = createLogger(env.DORIN_LOG_DIR || 'ai-logs');
 
-  async function run(task, vars, signal) {
+  // app: { state, meta } sent by the browser — the app's state right before this call, so the log can restore it.
+  async function run(task, vars, signal, app = {}) {
     const spec = TASKS[task];
     const system = fill(readPrompt(spec.system), vars);
     const user = fill(readPrompt(spec.user), vars);
     const schema = readSchema(spec.schema);
     const started = Date.now();
     const entry = { task, timestamp: new Date().toISOString(), model, reasoning_effort: effort, input_vars: vars, system, user };
+    // The app state goes last so the log still reads top-down: input, output, then the snapshot.
+    const save = () => {
+      if (app.meta) entry.app_meta = app.meta;
+      if (app.state) entry.app_state = app.state;
+      return writeLog(entry);
+    };
     try {
       if (!apiKey) throw new Error('OPENAI_API_KEY is missing in .env');
       const out = await callLLM({ apiKey, model, effort, system, user, schemaName: task, schema, signal });
@@ -34,14 +42,14 @@ export function dorinApi(env) {
       entry.response_id = out.response.id;
       entry.output = out.parsed;
       entry.raw_response = out.response;
-      const logFile = writeLog(entry);
+      const logFile = save();
       return { result: out.parsed, log: logFile };
     } catch (err) {
       entry.duration_ms = Date.now() - started;
       entry.cancelled = !!signal?.aborted;
       entry.error = entry.cancelled ? 'cancelled by user' : err.message;
       if (err.response) entry.raw_response = err.response;
-      const logFile = writeLog(entry);
+      const logFile = save();
       err.logFile = logFile;
       throw err;
     }
@@ -51,6 +59,19 @@ export function dorinApi(env) {
     name: 'dorin-api',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
+        // History: GET /api/logs (summaries) and GET /api/logs/<file> (one entry, for restoring).
+        const logMatch = req.method === 'GET' && req.url?.match(/^\/api\/logs(?:\/([^/?]+))?(?:\?.*)?$/);
+        if (logMatch) {
+          res.setHeader('Content-Type', 'application/json');
+          try {
+            const body = logMatch[1] ? readLog(writeLog.dir, decodeURIComponent(logMatch[1])) : listLogs(writeLog.dir);
+            res.end(JSON.stringify(body));
+          } catch (err) {
+            res.statusCode = err.code === 'ENOENT' || err.status === 404 ? 404 : 500;
+            res.end(JSON.stringify({ error: err.message }));
+          }
+          return;
+        }
         const match = req.url?.match(/^\/api\/(\w+)$/);
         if (!match || req.method !== 'POST' || !TASKS[match[1]]) return next();
         res.setHeader('Content-Type', 'application/json');
@@ -60,8 +81,8 @@ export function dorinApi(env) {
           if (!res.writableEnded) controller.abort();
         });
         try {
-          const vars = await readJson(req);
-          const out = await run(match[1], vars, controller.signal);
+          const { _state, _meta, ...vars } = await readJson(req);
+          const out = await run(match[1], vars, controller.signal, { state: _state, meta: _meta });
           res.end(JSON.stringify(out));
         } catch (err) {
           if (controller.signal.aborted) {
