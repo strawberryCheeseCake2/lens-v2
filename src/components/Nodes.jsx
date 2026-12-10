@@ -1,0 +1,92 @@
+import { memo, useCallback, useState } from 'react';
+import { Handle, Position } from '@xyflow/react';
+import SketchFrame from './SketchFrame.jsx';
+
+export function Thumb({ code, busy }) {
+  const [error, setError] = useState(null);
+  const onError = useCallback((m) => setError((prev) => prev || m), []);
+  return (
+    <div className="node-thumb">
+      <SketchFrame key={code} code={code} onError={onError} className="thumb-frame" title="thumbnail" />
+      {busy && <div className="thumb-busy">drawing…</div>}
+      {error && !busy && (
+        <div className="thumb-error" title={error}>
+          !
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Badges({ alts, overridden }) {
+  return (
+    <>
+      {overridden && (
+        <span className="ovr-badge" title="Changed in this preset (differs from the palette default)">
+          ✎
+        </span>
+      )}
+      {alts > 0 && (
+        <span className="alt-badge" title={`${alts} alternative(s) can replace this`}>
+          ⇄ {alts}
+        </span>
+      )}
+    </>
+  );
+}
+
+// Temporary warning from "Check conflicts": pulsing outline + badge listing the issues.
+function Warn({ warn }) {
+  if (!warn) return null;
+  const worst = warn.some((w) => w.severity === 'contradiction') ? 'contradiction' : 'tension';
+  return (
+    <div className={`warn-pop sev-${worst}`} title={warn.map((w) => `${w.severity}: ${w.title}`).join('\n')}>
+      ⚠ {warn.length > 1 ? `${warn.length} issues` : warn[0].title}
+    </div>
+  );
+}
+
+const warnClass = (warn) => (warn ? (warn.some((w) => w.severity === 'contradiction') ? 'warn warn-contradiction' : 'warn warn-tension') : '');
+
+export const EntityNode = memo(function EntityNode({ data, selected }) {
+  const { item, busy, alts, overridden, warn, flashKey } = data;
+  return (
+    <div key={warn ? flashKey : 'n'} className={`node entity ${selected ? 'selected' : ''} ${warnClass(warn)}`}>
+      <Warn warn={warn} />
+      <Handle type="target" position={Position.Left} />
+      <div className="node-kind">
+        {item.kind === 'collection' ? 'collection' : 'entity'}
+        <Badges alts={alts} overridden={overridden} />
+      </div>
+      <Thumb code={item.thumbnail_code} busy={busy} />
+      <div className="node-name">{item.name || item.id}</div>
+      {item.kind === 'collection' && <div className="node-sub">{item.members.length} member(s)</div>}
+      <Handle type="source" position={Position.Right} />
+    </div>
+  );
+});
+
+export const BehaviorNode = memo(function BehaviorNode({ data, selected }) {
+  const { item, busy, alts, overridden, warn, flashKey } = data;
+  return (
+    <div key={warn ? flashKey : 'n'} className={`node behavior ${selected ? 'selected' : ''} ${warnClass(warn)}`}>
+      <Warn warn={warn} />
+      <div className="node-kind">
+        behavior
+        <Badges alts={alts} overridden={overridden} />
+      </div>
+      <Thumb code={item.thumbnail_code} busy={busy} />
+      <div className="node-name">{item.name || item.id}</div>
+      <div className="tags">
+        {item.tags.map((t) => (
+          <span key={t} className={`tag tag-${t}`}>
+            {t}
+          </span>
+        ))}
+      </div>
+      <Handle type="source" position={Position.Right} />
+    </div>
+  );
+});
+
+export const nodeTypes = { entity: EntityNode, behavior: BehaviorNode };

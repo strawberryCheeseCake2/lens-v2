@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["thumbnail_code"],
+  "properties": { "thumbnail_code": { "type": "string" } }
+}

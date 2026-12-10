@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "notes"],
+  "properties": { "code": { "type": "string" }, "notes": { "type": "string" } }
+}

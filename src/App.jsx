@@ -1,0 +1,655 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactFlowProvider } from '@xyflow/react';
+import GraphView from './components/GraphView.jsx';
+import Inspector from './components/Inspector.jsx';
+import OutputPanel from './components/OutputPanel.jsx';
+import PalettePanel from './components/PalettePanel.jsx';
+import { callTask } from './api.js';
+import JobsBar, { Elapsed } from './components/Jobs.jsx';
+import MiniPreview from './components/MiniPreview.jsx';
+import IssuesPanel from './components/IssuesPanel.jsx';
+import {
+  PRESET_COUNT,
+  emptyPlan,
+  normalizePlan,
+  blankPreset,
+  findMaterial,
+  resolvePreset,
+  presetEntry,
+  cleanOverride,
+  applyAlternative,
+  structureForLLM,
+  designForLLM,
+  stripNode,
+  newMaterialId,
+  addToPreset,
+  addLink,
+  removeLink,
+  removeFromPreset,
+} from './structure.js';
+
+const STORE_KEY = 'dorin-state-v3';
+
+function loadState() {
+  try {
+    return JSON.parse(localStorage.getItem(STORE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+export default function App() {
+  const saved = useRef(loadState()).current;
+  const [prompt, setPrompt] = useState(saved.prompt || '');
+  const [plan, setPlan] = useState(saved.plan || emptyPlan());
+  const [activeId, setActiveId] = useState(saved.activeId || saved.plan?.presets?.[0]?.id || null);
+  const [outputs, setOutputs] = useState(saved.outputs || {});
+  const [size, setSize] = useState(saved.size || { w: 800, h: 800 });
+  const [planSeq, setPlanSeq] = useState(0);
+  const [layoutVersion, setLayoutVersion] = useState(0);
+  const [selectedId, setSelectedId] = useState(null);
+  // AI requests: { id, task, label, meta, started, ended?, status: running|done|failed|cancelled, controller }
+  const [jobs, setJobs] = useState([]);
+  // Undo for applied alternatives: snapshots of a preset (and its node positions) taken just before each apply.
+  const [undoStack, setUndoStack] = useState([]);
+  // Conflict check: { presetId, summary, issues, basis } for the preset it was run on;
+  // flash = nodes (and maybe the prompt) to mark for a few seconds: { ids: Map(id -> [issue]), prompt: bool, key }
+  const [check, setCheck] = useState(null);
+  const [flash, setFlash] = useState(null);
+  const flashTimer = useRef(null);
+  const [tab, setTab] = useState('node');
+  const [error, setError] = useState(null);
+  // Node positions per preset: { [presetId]: { [materialId]: {x, y} } }
+  const positions = useRef(saved.positions || {});
+
+  const preset = plan.presets.find((p) => p.id === activeId) || plan.presets[0] || null;
+  const pid = preset?.id;
+  const resolved = useMemo(() => resolvePreset(plan, preset), [plan, preset]);
+  // Per material in this preset: how many alternatives can replace it, and whether this preset overrides it.
+  const badges = useMemo(() => {
+    const m = {};
+    for (const x of [...plan.palette.entities, ...plan.palette.behaviors])
+      m[x.id] = {
+        alts: plan.palette.alternatives.filter((a) => a.replaces.includes(x.id)).length,
+        overridden: Object.keys(presetEntry(preset, x.id)?.override || {}).length > 0,
+      };
+    return m;
+  }, [plan, preset]);
+  const presetPositions = useMemo(() => {
+    if (!pid) return { current: {} };
+    positions.current[pid] ||= {};
+    return { current: positions.current[pid] };
+  }, [pid, planSeq]);
+
+  const persist = useCallback(() => {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ prompt, plan, activeId: pid, outputs, size, positions: positions.current }));
+  }, [prompt, plan, pid, outputs, size]);
+  useEffect(persist, [persist]);
+  useEffect(() => {
+    window.addEventListener('beforeunload', persist);
+    return () => window.removeEventListener('beforeunload', persist);
+  }, [persist]);
+
+  const fail = (e) => setError(e.message || String(e));
+
+  const running = jobs.filter((j) => j.status === 'running');
+  const planJob = running.find((j) => j.task === 'plan');
+  const genJobs = running.filter((j) => j.task === 'generate');
+  const repairJob = running.find((j) => j.task === 'repair' && j.meta.presetId === pid);
+  const busyKey = running.filter((j) => j.task === 'thumbnail').map((j) => j.meta.id).join('|');
+  const busyIds = useMemo(() => new Set(busyKey ? busyKey.split('|') : []), [busyKey]);
+
+  // Runs one AI request as a job. Resolves with the result, or null when cancelled.
+  const runJob = async (task, label, vars, meta = {}) => {
+    const id = Math.random().toString(36).slice(2);
+    const controller = new AbortController();
+    setJobs((js) => [...js, { id, task, label, meta, started: Date.now(), status: 'running', controller }]);
+    const finish = (status) => {
+      setJobs((js) => js.map((j) => (j.id === id ? { ...j, status, ended: Date.now() } : j)));
+      setTimeout(() => setJobs((js) => js.filter((j) => j.id !== id)), 8000);
+    };
+    try {
+      const result = await callTask(task, vars, controller.signal);
+      finish('done');
+      return result;
+    } catch (e) {
+      if (e.name === 'AbortError') {
+        finish('cancelled');
+        return null;
+      }
+      finish('failed');
+      throw e;
+    }
+  };
+  const cancelJob = (id) => jobs.find((j) => j.id === id)?.controller.abort();
+
+  // ---- updates ----
+  const updatePreset = useCallback(
+    (fn) => setPlan((pl) => ({ ...pl, presets: pl.presets.map((p) => (p.id === pid ? fn(p, pl) : p)) })),
+    [pid]
+  );
+  const changeMaterial = useCallback((id, patch) => {
+    setPlan((pl) => ({
+      ...pl,
+      palette: {
+        ...pl.palette,
+        entities: pl.palette.entities.map((e) => (e.id === id ? { ...e, ...patch } : e)),
+        behaviors: pl.palette.behaviors.map((b) => (b.id === id ? { ...b, ...patch } : b)),
+      },
+    }));
+  }, []);
+  // Content change for this preset only. A field set to undefined goes back to the palette default.
+  const overrideMaterial = useCallback(
+    (id, patch) =>
+      updatePreset((p) => {
+        const fix = (type) => (x) => (x.id === id ? { ...x, override: cleanOverride(type, { ...x.override, ...patch }) } : x);
+        return { ...p, entities: p.entities.map(fix('entity')), behaviors: p.behaviors.map(fix('behavior')) };
+      }),
+    [updatePreset]
+  );
+  const changeAlternative = (id, patch) =>
+    setPlan((pl) => ({ ...pl, palette: { ...pl.palette, alternatives: pl.palette.alternatives.map((a) => (a.id === id ? { ...a, ...patch } : a)) } }));
+
+  // ---- AI actions ----
+  const runPlan = async () => {
+    if (!prompt.trim()) return;
+    setError(null);
+    try {
+      const result = await runJob('plan', 'Design structure', { prompt, preset_count: String(PRESET_COUNT) });
+      if (!result) return;
+      const next = normalizePlan(result);
+      positions.current = {};
+      setPlan(next);
+      setActiveId(next.presets[0].id);
+      setOutputs({});
+      setUndoStack([]);
+      setSelectedId(null);
+      setPlanSeq((s) => s + 1);
+      setTab('node');
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  // scope 'palette' redraws the default thumbnail; 'preset' redraws this preset's version (with its overrides).
+  const redraw = async (id, scope = 'palette') => {
+    const found = findMaterial(plan, id);
+    if (!found) return;
+    const node = scope === 'preset' ? [...resolved.entities, ...resolved.behaviors].find((x) => x.id === id) || found.item : found.item;
+    if (busyIds.has(id)) return;
+    setError(null);
+    try {
+      const result = await runJob(
+        'thumbnail',
+        `Thumbnail: ${found.item.name || id}${scope === 'preset' ? ` (${preset?.name})` : ''}`,
+        { prompt, structure: designForLLM(plan), node: stripNode(node), node_type: found.type },
+        { id }
+      );
+      if (!result) return;
+      if (scope === 'preset') overrideMaterial(id, { thumbnail_code: result.thumbnail_code });
+      else changeMaterial(id, { thumbnail_code: result.thumbnail_code });
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const generate = async () => {
+    if (!preset) return;
+    const forId = pid;
+    if (genJobs.some((j) => j.meta.presetId === forId)) return;
+    setError(null);
+    try {
+      const result = await runJob(
+        'generate',
+        `Generate: ${preset.name}`,
+        { prompt, structure: structureForLLM(resolved), width: String(size.w), height: String(size.h) },
+        { presetId: forId }
+      );
+      if (result) setOutputs((o) => ({ ...o, [forId]: result }));
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const FLASH_MS = 9000;
+  const flashIssues = (issues) => {
+    const ids = new Map();
+    for (const it of issues) for (const id of it.node_ids) ids.set(id, [...(ids.get(id) || []), it]);
+    clearTimeout(flashTimer.current);
+    setFlash({ ids, prompt: issues.some((it) => it.involves_prompt), key: Date.now() });
+    flashTimer.current = setTimeout(() => setFlash(null), FLASH_MS);
+  };
+
+  const runCheck = async () => {
+    if (!preset) return;
+    const forId = pid;
+    const structure = structureForLLM(resolved);
+    setError(null);
+    try {
+      const result = await runJob('check', `Check conflicts: ${preset.name}`, { prompt, structure }, { presetId: forId });
+      if (!result) return;
+      const known = new Set([...resolved.entities, ...resolved.behaviors].map((x) => x.id));
+      const issues = result.issues.map((it) => ({ ...it, node_ids: it.node_ids.filter((id) => known.has(id)) }));
+      setCheck({ presetId: forId, summary: result.summary, issues, basis: JSON.stringify([prompt, structure]) });
+      if (forId === pid) flashIssues(issues);
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const repair = async (errorText) => {
+    const forId = pid;
+    setError(null);
+    try {
+      const result = await runJob(
+        'repair',
+        `Fix error: ${preset.name}`,
+        { prompt, structure: structureForLLM(resolved), code: outputs[forId].code, error: errorText },
+        { presetId: forId }
+      );
+      if (result) setOutputs((o) => ({ ...o, [forId]: result }));
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  // ---- preset edits ----
+  const nextFreePosition = () => {
+    const ps = Object.values(presetPositions.current);
+    if (!ps.length) return { x: 0, y: 0 };
+    return { x: Math.max(...ps.map((p) => p.x)) + 330, y: Math.min(...ps.map((p) => p.y)) };
+  };
+
+  const addMaterialToPreset = useCallback(
+    (id, position) => {
+      presetPositions.current[id] = position || nextFreePosition();
+      updatePreset((p, pl) => addToPreset(pl, p, id));
+    },
+    [updatePreset, presetPositions]
+  );
+
+  const connect = useCallback(
+    ({ source, target }) => {
+      updatePreset((p, pl) => {
+        if (pl.palette.behaviors.some((b) => b.id === source)) return addLink(p, 't', source, target);
+        return addLink(p, 'm', source, target);
+      });
+      // Becoming a collection is a property of the material.
+      setPlan((pl) =>
+        pl.palette.entities.some((e) => e.id === source)
+          ? { ...pl, palette: { ...pl.palette, entities: pl.palette.entities.map((e) => (e.id === target ? { ...e, kind: 'collection' } : e)) } }
+          : pl
+      );
+    },
+    [updatePreset]
+  );
+
+  const deleteLinks = useCallback(
+    (edgeIds) =>
+      updatePreset((p) =>
+        edgeIds.reduce((acc, id) => {
+          const [kind, from, to] = id.split('|');
+          return removeLink(acc, kind, from, to);
+        }, p)
+      ),
+    [updatePreset]
+  );
+
+  const removeNodes = useCallback((ids) => updatePreset((p) => removeFromPreset(p, ids)), [updatePreset]);
+
+  const changeLinks = (id, patch) =>
+    updatePreset((p) => ({
+      ...p,
+      entities: patch.members ? p.entities.map((e) => (e.id === id ? { ...e, members: patch.members } : e)) : p.entities,
+      behaviors: patch.targets ? p.behaviors.map((b) => (b.id === id ? { ...b, targets: patch.targets } : b)) : p.behaviors,
+    }));
+
+  const applyAlt = (altId) => {
+    const alt = plan.palette.alternatives.find((a) => a.id === altId);
+    if (!alt || !preset) return;
+    const { removed, incoming } = applyAlternative(plan, preset, alt);
+    // Incoming materials take the places of the ones leaving; the rest go next to the graph.
+    const pos = presetPositions.current;
+    let free = nextFreePosition();
+    incoming.forEach((id, i) => {
+      if (removed[i] && pos[removed[i]]) pos[id] = pos[removed[i]];
+      else {
+        pos[id] = free;
+        free = { x: free.x, y: free.y + 250 };
+      }
+    });
+    setUndoStack((st) => [
+      ...st.slice(-29),
+      { presetId: pid, preset: structuredClone(preset), positions: { ...pos }, label: altLabel(alt) },
+    ]);
+    updatePreset((p, pl) => applyAlternative(pl, p, alt).preset);
+  };
+
+  const altLabel = (alt) => {
+    const nm = (id) => findMaterial(plan, id)?.item.name || id;
+    return `${alt.replaces.map(nm).join(' + ') || 'add'} → ${alt.with.map(nm).join(' + ') || 'nothing'}`;
+  };
+
+  // Undo the latest apply in the current preset.
+  const presetUndo = undoStack.filter((u) => u.presetId === pid);
+  const lastUndo = presetUndo[presetUndo.length - 1];
+  const undoApply = useCallback(() => {
+    if (!lastUndo) return;
+    positions.current[pid] = { ...lastUndo.positions };
+    setPlan((pl) => ({ ...pl, presets: pl.presets.map((p) => (p.id === lastUndo.presetId ? lastUndo.preset : p)) }));
+    setUndoStack((st) => st.filter((u) => u !== lastUndo));
+    setPlanSeq((s) => s + 1); // remount the graph so restored positions are used
+  }, [lastUndo, pid]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      const t = e.target;
+      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable) return;
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && lastUndo) {
+        e.preventDefault();
+        undoApply();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undoApply, lastUndo]);
+
+  const setKind = (id, kind, scope) => {
+    const clearMembers = (p) => ({ ...p, entities: p.entities.map((e) => (e.id === id ? { ...e, members: [] } : e)) });
+    if (scope === 'preset') {
+      overrideMaterial(id, { kind });
+      if (kind === 'primitive') updatePreset(clearMembers);
+      return;
+    }
+    changeMaterial(id, { kind });
+    if (kind === 'primitive') setPlan((pl) => ({ ...pl, presets: pl.presets.map((p) => (presetEntry(p, id)?.override?.kind ? p : clearMembers(p))) }));
+  };
+
+  const deleteMaterial = (id) => {
+    setPlan((pl) => ({
+      ...pl,
+      palette: {
+        entities: pl.palette.entities.filter((e) => e.id !== id),
+        behaviors: pl.palette.behaviors.filter((b) => b.id !== id),
+        alternatives: pl.palette.alternatives
+          .map((a) => ({
+            ...a,
+            replaces: a.replaces.filter((x) => x !== id),
+            with: a.with.filter((x) => x !== id),
+            links: a.links.filter((l) => l.from !== id && l.to !== id),
+          }))
+          .filter((a) => a.replaces.length || a.with.length),
+      },
+      presets: pl.presets.map((p) => removeFromPreset(p, [id])),
+    }));
+    setSelectedId(null);
+  };
+
+  const newMaterial = (type) => {
+    const id = newMaterialId(plan, type);
+    const base = { id, name: '', description: '', thumbnail_code: '' };
+    const item = type === 'entity' ? { ...base, kind: 'primitive', appearance: '' } : { ...base, tags: [], mechanism: '' };
+    setPlan((pl) => ({
+      ...pl,
+      palette: type === 'entity' ? { ...pl.palette, entities: [...pl.palette.entities, item] } : { ...pl.palette, behaviors: [...pl.palette.behaviors, item] },
+    }));
+    if (pid) addMaterialToPreset(id);
+    setSelectedId(id);
+    setTab('node');
+  };
+
+  const newAlternative = () => {
+    const id = newMaterialId(plan, 'alt');
+    const from = selectedId && findMaterial(plan, selectedId) ? [selectedId] : [];
+    setPlan((pl) => ({ ...pl, palette: { ...pl.palette, alternatives: [...pl.palette.alternatives, { id, description: '', replaces: from, with: [], links: [] }] } }));
+    setSelectedId(id);
+    setTab('node');
+  };
+
+  const deleteAlternative = (id) => {
+    setPlan((pl) => ({ ...pl, palette: { ...pl.palette, alternatives: pl.palette.alternatives.filter((a) => a.id !== id) } }));
+    setSelectedId(null);
+  };
+
+  const duplicatePreset = () => {
+    if (!preset) return;
+    const copy = { ...structuredClone(preset), ...blankPreset(plan.presets, `${preset.name} copy`), entities: structuredClone(preset.entities), behaviors: structuredClone(preset.behaviors), concept: preset.concept };
+    positions.current[copy.id] = { ...positions.current[pid] };
+    setPlan((pl) => ({ ...pl, presets: [...pl.presets, copy] }));
+    setActiveId(copy.id);
+  };
+
+  const deletePreset = () => {
+    if (plan.presets.length < 2) return;
+    const rest = plan.presets.filter((p) => p.id !== pid);
+    setPlan((pl) => ({ ...pl, presets: pl.presets.filter((p) => p.id !== pid) }));
+    setActiveId(rest[0].id);
+  };
+
+  const genJob = genJobs.find((j) => j.meta.presetId === pid);
+  const checkJob = running.find((j) => j.task === 'check' && j.meta.presetId === pid);
+  const shownCheck = check && check.presetId === pid ? check : null;
+  const checkStale = shownCheck && shownCheck.basis !== JSON.stringify([prompt, structureForLLM(resolved)]);
+  const nodeWarnings = flash?.ids || null;
+  const hasPlan = plan.palette.entities.length + plan.palette.behaviors.length > 0;
+  const hasPreset = resolved.entities.length + resolved.behaviors.length > 0;
+
+  return (
+    <div className="app">
+      <header>
+        <div className="brand">dorin</div>
+        <textarea
+          key={flash?.prompt ? flash.key : 'prompt'}
+          className={`prompt ${flash?.prompt ? 'warn-flash' : ''}`}
+          title={flash?.prompt ? 'A conflict involves the prompt itself — see the issues list' : undefined}
+          rows={2}
+          placeholder="Describe the artwork…"
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) runPlan();
+          }}
+        />
+        <button className="primary" onClick={runPlan} disabled={!!planJob || !prompt.trim()}>
+          {planJob ? (
+            <>
+              Designing… <Elapsed since={planJob.started} />
+            </>
+          ) : (
+            'Design structure'
+          )}
+        </button>
+        <button className="primary accent" onClick={generate} disabled={!hasPreset || !!genJob}>
+          {genJob ? (
+            <>
+              Generating… <Elapsed since={genJob.started} />
+            </>
+          ) : (
+            `Generate “${preset?.name || ''}”`
+          )}
+        </button>
+      </header>
+      <JobsBar jobs={jobs} onCancel={cancelJob} />
+      {error && (
+        <div className="error-banner">
+          <pre>{error}</pre>
+          <button onClick={() => setError(null)}>×</button>
+        </div>
+      )}
+      <main>
+        {hasPlan && (
+          <PalettePanel
+            plan={plan}
+            preset={preset}
+            selectedId={selectedId}
+            busyIds={busyIds}
+            onSelect={(id) => {
+              setSelectedId(id);
+              setTab('node');
+            }}
+            onAdd={(id) => addMaterialToPreset(id)}
+            onNew={newMaterial}
+            onApplyAlt={applyAlt}
+            onNewAlt={newAlternative}
+          />
+        )}
+        <section className="graph">
+          {hasPlan && (
+            <div className="graph-bar">
+              <div className="preset-tabs">
+                {plan.presets.map((p) => (
+                  <button
+                    key={p.id}
+                    className={p.id === pid ? 'on' : ''}
+                    onClick={() => {
+                      setActiveId(p.id);
+                      setSelectedId(null);
+                    }}
+                    title={p.concept}
+                  >
+                    {p.name}
+                    {outputs[p.id] && <span className="dot" title="has output" />}
+                  </button>
+                ))}
+                <button className="ghost" onClick={duplicatePreset} title="Duplicate this preset">
+                  + copy
+                </button>
+              </div>
+              <div className="row">
+                <button onClick={runCheck} disabled={!hasPreset || !!checkJob} title="Look for contradictions in this preset's structure and the prompt">
+                  {checkJob ? (
+                    <>
+                      Checking… <Elapsed since={checkJob.started} />
+                    </>
+                  ) : (
+                    '⚠ Check conflicts'
+                  )}
+                </button>
+                {lastUndo && (
+                  <button onClick={undoApply} title={`Undo apply: ${lastUndo.label}  (⌘Z)`}>
+                    ↶ Undo apply{presetUndo.length > 1 ? ` (${presetUndo.length})` : ''}
+                  </button>
+                )}
+                <button className="ghost" onClick={() => setLayoutVersion((v) => v + 1)}>
+                  Tidy layout
+                </button>
+              </div>
+            </div>
+          )}
+          {hasPlan && (preset?.concept || plan.title) && (
+            <div className="plan-title">
+              <strong>{plan.title}</strong>
+              <span>{preset?.concept || plan.concept}</span>
+            </div>
+          )}
+          {!hasPlan && !planJob && <div className="graph-empty">Enter a prompt to design entities and behaviors.</div>}
+          {planJob && !hasPlan && (
+            <div className="graph-empty">
+              The model is designing the palette and presets… <Elapsed since={planJob.started} />
+            </div>
+          )}
+          <div className="flow">
+            <ReactFlowProvider key={`${planSeq}:${pid}`}>
+              <GraphView
+                graph={resolved}
+                badges={badges}
+                warnings={nodeWarnings}
+                flashKey={flash?.key}
+                busyIds={busyIds}
+                layoutVersion={layoutVersion}
+                positionsRef={presetPositions}
+                onSelect={(id) => {
+                  if (id) {
+                    setSelectedId(id);
+                    setTab('node');
+                  }
+                }}
+                onConnectLink={connect}
+                onDeleteLinks={deleteLinks}
+                onDeleteNodes={removeNodes}
+                onDropMaterial={addMaterialToPreset}
+              />
+            </ReactFlowProvider>
+            {shownCheck && (
+              <IssuesPanel
+                key={shownCheck.basis}
+                check={shownCheck}
+                presetName={preset?.name}
+                stale={checkStale}
+                nameOf={(id) => findMaterial(plan, id)?.item.name || id}
+                onFlash={(i) => flashIssues(i == null ? shownCheck.issues : [shownCheck.issues[i]])}
+                onClose={() => {
+                  setCheck(null);
+                  setFlash(null);
+                }}
+              />
+            )}
+          </div>
+        </section>
+        <aside className={tab === 'output' ? 'wide' : ''}>
+          {hasPlan && tab !== 'output' && (
+            <MiniPreview
+              key={pid}
+              presetName={preset?.name}
+              output={outputs[pid] || null}
+              generatingJob={genJob}
+              canGenerate={hasPreset}
+              onGenerate={generate}
+              onOpen={() => setTab('output')}
+            />
+          )}
+          <nav className="tabs">
+            <button className={tab === 'node' ? 'on' : ''} onClick={() => setTab('node')}>
+              Structure
+            </button>
+            <button className={tab === 'output' ? 'on' : ''} onClick={() => setTab('output')}>
+              Output
+            </button>
+          </nav>
+          <div className="panel">
+            {tab === 'node' ? (
+              <Inspector
+                plan={plan}
+                preset={preset}
+                resolved={resolved}
+                selectedId={selectedId}
+                busyIds={busyIds}
+                onSelect={setSelectedId}
+                onChangeMaterial={changeMaterial}
+                onOverride={overrideMaterial}
+                onChangeAlternative={changeAlternative}
+                onApplyAlt={applyAlt}
+                onDeleteAlternative={deleteAlternative}
+                onNewAlt={newAlternative}
+                onChangeLinks={changeLinks}
+                onChangeMeta={(patch) => setPlan((p) => ({ ...p, ...patch }))}
+                onChangePreset={(patch) => updatePreset((p) => ({ ...p, ...patch }))}
+                onSetKind={setKind}
+                onRedraw={redraw}
+                onAddToPreset={(id) => addMaterialToPreset(id)}
+                onRemoveFromPreset={(id) => removeNodes([id])}
+                onDeleteMaterial={deleteMaterial}
+                onDuplicatePreset={duplicatePreset}
+                onDeletePreset={deletePreset}
+              />
+            ) : (
+              <OutputPanel
+                key={pid}
+                presetName={preset?.name}
+                output={outputs[pid] || null}
+                size={size}
+                onSize={setSize}
+                canGenerate={hasPreset}
+                generatingJob={genJob}
+                onGenerate={generate}
+                repairingJob={repairJob}
+                onRepair={repair}
+                onCodeEdit={(code) => setOutputs((o) => ({ ...o, [pid]: { ...o[pid], code } }))}
+              />
+            )}
+          </div>
+        </aside>
+      </main>
+    </div>
+  );
+}

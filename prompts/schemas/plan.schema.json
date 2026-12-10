@@ -1,0 +1,359 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "concept",
+    "palette",
+    "presets"
+  ],
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "concept": {
+      "type": "string"
+    },
+    "palette": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entities",
+        "behaviors",
+        "alternatives"
+      ],
+      "properties": {
+        "entities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "description",
+              "appearance",
+              "thumbnail_code"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "primitive",
+                  "collection"
+                ]
+              },
+              "description": {
+                "type": "string",
+                "description": "What this entity is and what it means in the piece."
+              },
+              "appearance": {
+                "type": "string",
+                "description": "What it looks like, in one to three plain sentences."
+              },
+              "thumbnail_code": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "behaviors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "tags",
+              "description",
+              "mechanism",
+              "thumbnail_code"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "temporal",
+                    "spatial",
+                    "stylistic",
+                    "user-interaction"
+                  ]
+                }
+              },
+              "description": {
+                "type": "string",
+                "description": "What this behavior does and what it means in the piece."
+              },
+              "mechanism": {
+                "type": "string",
+                "description": "How it works, in one to three plain sentences."
+              },
+              "thumbnail_code": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "description",
+              "replaces",
+              "with",
+              "links"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string",
+                "description": "What this replacement changes in the piece."
+              },
+              "replaces": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Palette material ids (entities and/or behaviors) taken out. Empty for an addition."
+              },
+              "with": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Palette material ids (entities and/or behaviors) put in."
+              },
+              "links": {
+                "type": "array",
+                "description": "Links to make when this alternative is applied. Empty = carry over the links of the replaced materials.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "from",
+                    "to"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "target",
+                        "member"
+                      ],
+                      "description": "target: behavior `from` acts on entity `to`. member: entity `from` is a member of collection `to`."
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "presets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "concept",
+          "entities",
+          "behaviors"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "concept": {
+            "type": "string"
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "members",
+                "override"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Palette entity id."
+                },
+                "members": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Entity ids in this preset; empty unless a collection."
+                },
+                "override": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "kind",
+                    "description",
+                    "appearance",
+                    "thumbnail_code"
+                  ],
+                  "description": "Fields that differ from the palette default in this preset; null keeps the default.",
+                  "properties": {
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "kind": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "primitive",
+                        "collection",
+                        null
+                      ]
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "appearance": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "thumbnail_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "behaviors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "targets",
+                "override"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Palette behavior id."
+                },
+                "targets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Entity ids in this preset."
+                },
+                "override": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "tags",
+                    "description",
+                    "mechanism",
+                    "thumbnail_code"
+                  ],
+                  "description": "Fields that differ from the palette default in this preset; null keeps the default.",
+                  "properties": {
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "tags": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "temporal",
+                          "spatial",
+                          "stylistic",
+                          "user-interaction"
+                        ]
+                      }
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "mechanism": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "thumbnail_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
