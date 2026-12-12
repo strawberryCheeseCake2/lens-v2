@@ -4,13 +4,17 @@
 
 const ENDPOINT = 'https://api.openai.com/v1/responses';
 
-export async function callLLM({ apiKey, model, effort, system, user, schemaName, schema, signal }) {
+// images: optional data URLs, attached to the user message after its text (in order).
+export async function callLLM({ apiKey, model, effort, system, user, images = [], schemaName, schema, signal }) {
+  const userContent = images.length
+    ? [{ type: 'input_text', text: user }, ...images.map((url) => ({ type: 'input_image', image_url: url, detail: 'high' }))]
+    : user;
   const body = {
     model,
     reasoning: { effort },
     input: [
       { role: 'developer', content: system },
-      { role: 'user', content: user },
+      { role: 'user', content: userContent },
     ],
     text: { format: { type: 'json_schema', name: schemaName, schema, strict: true } },
     stream: true,

@@ -1,12 +1,14 @@
 {{include:lens-guide.md}}
 
+{{include:lens-annotation.md}}
+
 # Your task now: lens cards
 
 This is the first, quick step. Do only the thinking of steps 1 and 2 of the guide (find the logic behind the concern, derive ways it could change). Do not write a program yet: the artist will pick one card, and only that card will be built into a lens later.
 
 Return:
-- `analysis`: one or two plain sentences, in the artist's words, saying which logic in the current artwork produces what the concern is about.
-- `cards`: as many meaningfully different ways to explore the concern as there are (typically three to six). Lead with one that reveals and reshapes the existing logic when that is useful; include structural alternatives. Each card:
+- `analysis`: one or two plain sentences, in the artist's words, saying what you understand the artist is after (with marks: what they are paying attention to and what they likely want) and which logic in the current artwork produces it.
+- `cards`: as many meaningfully different ways to explore the concern as there are (typically three to six). Lead with one that reveals and reshapes the existing logic when that is useful; include structural alternatives. When the artist drew marks, build the cards around what the artist likely intends, not around the lines: let different cards serve the different plausible intents, with flexible, general tools and rules that work across the whole artwork; at most one card stays close to the marked spot and shape (see "The artist's marks"). Each card:
   - `title`: a short name in visual terms (about six words at most), never variable or function names.
   - `summary`: one sentence: what the artist will see and which gesture lets them reshape it.
   - `node_ids`: the ids of the entity and behavior nodes whose content or rules this card's tools would change, and no others. Leave out nodes the card only reads, looks at or depends on; they stay unchanged. Only ids that exist in the structure.

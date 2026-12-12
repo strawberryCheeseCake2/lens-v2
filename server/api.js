@@ -26,13 +26,15 @@ export function dorinApi(env) {
   const writeLog = createLogger(env.DORIN_LOG_DIR || 'ai-logs');
 
   // app: { state, meta } sent by the browser — the app's state right before this call, so the log can restore it.
-  async function run(task, vars, signal, app = {}) {
+  // images: data URLs attached to the user message (the lens sends the artwork frame and the artist's annotations).
+  async function run(task, vars, signal, app = {}, images = []) {
     const spec = TASKS[task];
     const system = fill(readPrompt(spec.system), vars);
     const user = fill(readPrompt(spec.user), vars);
     const schema = readSchema(spec.schema);
     const started = Date.now();
     const entry = { task, timestamp: new Date().toISOString(), model, reasoning_effort: effort, input_vars: vars, system, user };
+    if (images.length) entry.input_images = images;
     // The app state goes last so the log still reads top-down: input, output, then the snapshot.
     const save = () => {
       if (app.meta) entry.app_meta = app.meta;
@@ -41,7 +43,7 @@ export function dorinApi(env) {
     };
     try {
       if (!apiKey) throw new Error('OPENAI_API_KEY is missing in .env');
-      const out = await callLLM({ apiKey, model, effort, system, user, schemaName: task, schema, signal });
+      const out = await callLLM({ apiKey, model, effort, system, user, images, schemaName: task, schema, signal });
       entry.duration_ms = Date.now() - started;
       entry.usage = out.response.usage;
       entry.response_id = out.response.id;
@@ -86,8 +88,9 @@ export function dorinApi(env) {
           if (!res.writableEnded) controller.abort();
         });
         try {
-          const { _state, _meta, ...vars } = await readJson(req);
-          const out = await run(match[1], vars, controller.signal, { state: _state, meta: _meta });
+          const { _state, _meta, _images, ...vars } = await readJson(req);
+          const images = (Array.isArray(_images) ? _images : []).filter((u) => typeof u === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(u));
+          const out = await run(match[1], vars, controller.signal, { state: _state, meta: _meta }, images);
           res.end(JSON.stringify(out));
         } catch (err) {
           if (controller.signal.aborted) {

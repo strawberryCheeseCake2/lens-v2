@@ -285,16 +285,22 @@ export default function App() {
   const lensSession = lens && lens.presetId === pid ? lens : null;
   const lensBase = () => ({ prompt, structure: structureForLLM(resolved) });
 
-  const inspectLens = async (concern) => {
+  // annotation: the artist's marks on the artwork (src/annotate.js) or null; its images go to the model with the text.
+  const inspectLens = async (concern, annotation = null) => {
     const output = outputs[pid];
     if (!output) return;
     const forId = pid;
     const known = new Set([...resolved.entities, ...resolved.behaviors].map((x) => x.id));
     setError(null);
     try {
-      const result = await runJob('lens_ideas', `Lens: inspect “${concern.slice(0, 40)}”`, { ...lensBase(), code: output.code, concern }, { presetId: forId });
+      const result = await runJob(
+        'lens_ideas',
+        `Lens: inspect “${concern.slice(0, 40)}”`,
+        { ...lensBase(), code: output.code, concern, annotation: annotation?.notes || 'none', _images: annotation?.images || [] },
+        { presetId: forId, annotation: annotation ? { size: annotation.size, marks: annotation.marks, notes: annotation.notes } : null }
+      );
       if (!result) return;
-      setLens(newLensSession(forId, concern, normalizeCards(result, known)));
+      setLens(newLensSession(forId, concern, normalizeCards(result, known), annotation));
       setLensHover(null);
     } catch (e) {
       fail(e);
@@ -315,6 +321,8 @@ export default function App() {
           ...lensBase(),
           code: outputs[pid].code,
           concern: session.concern,
+          annotation: session.annotation?.notes || 'none',
+          _images: session.annotation?.images || [],
           analysis: session.analysis,
           card: cardForLLM(card),
           other_cards: session.cards.filter((_, i) => i !== index).map((c) => c.title),

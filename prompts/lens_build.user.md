@@ -10,6 +10,9 @@ Current sketch:
 The artist's concern:
 {{concern}}
 
+The artist's marks on the canvas:
+{{annotation}}
+
 Analysis:
 {{analysis}}
 

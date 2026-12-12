@@ -20,6 +20,7 @@ Shared fragments, pulled in with `{{include:<file>}}`:
 - `palette-model.md`: what the palette (materials and alternatives between groups of them) and presets (complete structures built from it, with per-preset overrides) are.
 - `thumbnail-rules.md`: how a node thumbnail sketch must be written.
 - `lens-guide.md`: the lens design guide (find the logic behind a concern, show it, direct manipulation tools, one shared tool-conditioned environment), shared by lens_ideas and lens_build. Includes may nest.
+- `lens-annotation.md`: how to read the artist's marks on the canvas (lens_ideas, lens_build).
 
 Template variables (`{{name}}`) are filled by `server/api.js` with the values the browser sends:
 
@@ -30,6 +31,7 @@ Template variables (`{{name}}`) are filled by `server/api.js` with the values th
 - `width`, `height`: output canvas size (generate task).
 - `code`, `error`: the failing sketch and its error (repair task); for lens tasks `code` is the current output (lens_ideas, lens_build) or the lens program (lens_repair, lens_apply).
 - `concern`, `analysis`, `card`, `other_cards`: the artist's concern, the cards' analysis, the picked card, and the other cards' titles (lens tasks).
+- `annotation`: the artist's marks on the canvas, numbered and in canvas pixels, or `none` (lens_ideas, lens_build). With marks, the request also attaches images after the text: the current frame and the same frame with the numbered marks (`input_images` in the log).
 - `state`: what the lens program's `capture()` returned when the artist pressed Apply (lens_apply).
 
 Nodes may carry `artist_data`: JSON text of values set by hand in a lens (written by lens_apply, used by generate).

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import p5Url from 'p5/lib/p5.min.js?url';
 
 const P5_SRC = new URL(p5Url, window.location.href).href;
@@ -18,9 +18,20 @@ canvas{display:block}
   function report(msg){ try{ parent.postMessage({__dorin:token,message:String(msg)},'*'); }catch(e){} }
   window.addEventListener('error',function(e){ report((e.message||'Error')+(e.lineno?' (line '+e.lineno+')':'')); });
   window.addEventListener('unhandledrejection',function(e){ report('Unhandled promise rejection: '+(e.reason&&e.reason.message||e.reason)); });
+  // The canvas size goes to the parent (annotation layers line up with it), and a frame image on request.
+  var sent='';
+  window.addEventListener('message',function(e){
+    var m=e.data; if(!m||m.__dorinSnapIn!==token) return;
+    var c=document.querySelector('canvas'), reply={__dorinSnap:token,id:m.id};
+    try{ if(!c) throw new Error('no canvas yet'); reply.url=c.toDataURL('image/png'); reply.w=window.width; reply.h=window.height; }
+    catch(err){ reply.error=String((err&&err.message)||err); }
+    parent.postMessage(reply,'*');
+  });
   function fit(){
     var c=document.querySelector('canvas');
     if(c && typeof window.width==='number' && window.width>0 && window.height>0){
+      var key=window.width+'x'+window.height;
+      if(key!==sent){ sent=key; try{ parent.postMessage({__dorinSize:token,w:window.width,h:window.height},'*'); }catch(e){} }
       var s=Math.min(innerWidth/window.width, innerHeight/window.height);
       var w=Math.floor(window.width*s)+'px', h=Math.floor(window.height*s)+'px';
       if(c.style.width!==w) c.style.width=w;
@@ -40,9 +51,41 @@ ${safe}
 </body></html>`;
 }
 
-export default function SketchFrame({ code, onError, background = '#ffffff', className, title, runKey = 0 }) {
+// onSize(w, h): the sketch's canvas size. snapRef.current(): resolves to { url, w, h } (a PNG of the current frame) or { error }.
+export default function SketchFrame({ code, onError, onSize, snapRef, background = '#ffffff', className, title, runKey = 0 }) {
   const token = useMemo(() => Math.random().toString(36).slice(2), [code, runKey]);
   const doc = useMemo(() => (code ? buildDoc(code, token, background) : ''), [code, token, background]);
+  const frame = useRef(null);
+  const sizeHandler = useRef(onSize);
+  sizeHandler.current = onSize;
+
+  useEffect(() => {
+    const pending = new Map();
+    const handler = (e) => {
+      const m = e.data;
+      if (!m) return;
+      if (m.__dorinSize === token) sizeHandler.current?.(m.w, m.h);
+      if (m.__dorinSnap === token && pending.has(m.id)) pending.get(m.id)(m.error ? { error: m.error } : { url: m.url, w: m.w, h: m.h });
+    };
+    window.addEventListener('message', handler);
+    if (snapRef)
+      snapRef.current = () =>
+        new Promise((resolve) => {
+          const id = Math.random().toString(36).slice(2);
+          const timer = setTimeout(() => done({ error: 'the sketch did not respond in 5 s' }), 5000);
+          function done(r) {
+            clearTimeout(timer);
+            pending.delete(id);
+            resolve(r);
+          }
+          pending.set(id, done);
+          frame.current?.contentWindow?.postMessage({ __dorinSnapIn: token, id }, '*');
+        });
+    return () => {
+      window.removeEventListener('message', handler);
+      if (snapRef) snapRef.current = null;
+    };
+  }, [token, snapRef]);
 
   useEffect(() => {
     if (!onError) return;
@@ -54,5 +97,5 @@ export default function SketchFrame({ code, onError, background = '#ffffff', cla
   }, [token, onError]);
 
   if (!code) return <div className={`sketch-empty ${className || ''}`}>no code</div>;
-  return <iframe key={token} title={title || 'sketch'} className={className} sandbox="allow-scripts" srcDoc={doc} />;
+  return <iframe key={token} ref={frame} title={title || 'sketch'} className={className} sandbox="allow-scripts" srcDoc={doc} />;
 }

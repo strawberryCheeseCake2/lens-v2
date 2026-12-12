@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import SketchFrame from './SketchFrame.jsx';
 import LensFrame from './LensFrame.jsx';
 import { Elapsed } from './Jobs.jsx';
+import AnnotationLayer from './AnnotationLayer.jsx';
 import { svgDataUrl } from '../lens.js';
+import { COLORS, buildAnnotation } from '../annotate.js';
 
 // The lens workspace: a large canvas, a concern box, cards, and the built lens with its tools.
 // Node highlighting in the graph is driven by the callbacks (hovered card, active tool, what the lens points at).
@@ -31,6 +33,15 @@ export default function LensPanel({
   const [scope, setScope] = useState('preset');
   const [error, setError] = useState(null);
   const captureRef = useRef(null);
+  // Free-form annotation over the artwork, sent with the concern.
+  const [marks, setMarks] = useState(session?.annotation?.marks || []);
+  const [annotating, setAnnotating] = useState(false);
+  const [penMode, setPenMode] = useState('pen');
+  const [penColor, setPenColor] = useState(COLORS[0].value);
+  const [sketchSize, setSketchSize] = useState(null);
+  const [preparing, setPreparing] = useState(false);
+  const snapRef = useRef(null);
+  const onSize = useCallback((w, h) => setSketchSize([w, h]), []);
 
   const active = session?.active ?? null;
   const card = active != null ? session.cards[active] : null;
@@ -65,6 +76,32 @@ export default function LensPanel({
 
   const hint = tools.find((t) => t.id === tool)?.hint;
   const showLens = built && !compare;
+  const canAnnotate = !showLens && !!output && !!sketchSize;
+
+  // A session restored from history (or a new inspect elsewhere) brings its own marks.
+  useEffect(() => {
+    setMarks(session?.annotation?.marks || []);
+  }, [session?.annotation]);
+  useEffect(() => {
+    if (!canAnnotate) setAnnotating(false);
+  }, [canAnnotate]);
+
+  const inspect = async () => {
+    if (preparing || jobs.ideas) return;
+    let annotation = null;
+    if (marks.length && sketchSize) {
+      setPreparing(true);
+      try {
+        const snap = snapRef.current ? await snapRef.current() : { error: 'the artwork is not shown' };
+        annotation = await buildAnnotation(snap, marks, sketchSize);
+      } finally {
+        setPreparing(false);
+      }
+    }
+    setAnnotating(false);
+    onInspect(concern.trim() || 'What is going on where I marked the canvas?', annotation);
+  };
+  const canInspect = (concern.trim() || marks.length) && !jobs.ideas && !preparing && output;
 
   return (
     <div className="lens">
@@ -78,6 +115,40 @@ export default function LensPanel({
       </div>
       <div className="lens-body">
         <div className="lens-stage-col">
+          {!showLens && output && (
+            <div className="lens-toolbar">
+              <button className={annotating ? 'on' : ''} disabled={!canAnnotate} onClick={() => setAnnotating((v) => !v)} title="Draw and write on the artwork to point at what your concern is about">
+                ✎ Annotate
+              </button>
+              {annotating && (
+                <>
+                  <button className={penMode === 'pen' ? 'on' : ''} onClick={() => setPenMode('pen')} title="Freehand: circle, underline, draw arrows or paths">
+                    Pen
+                  </button>
+                  <button className={penMode === 'text' ? 'on' : ''} onClick={() => setPenMode('text')} title="Click on the artwork to write a note">
+                    Text
+                  </button>
+                  <span className="annot-colors">
+                    {COLORS.map((c) => (
+                      <button key={c.value} className={`annot-color ${penColor === c.value ? 'on' : ''}`} style={{ background: c.value }} onClick={() => setPenColor(c.value)} title={c.name} />
+                    ))}
+                  </span>
+                </>
+              )}
+              <span className="spacer" />
+              {marks.length > 0 && (
+                <>
+                  <span className="muted small">{marks.length} mark{marks.length > 1 ? 's' : ''}</span>
+                  <button onClick={() => setMarks((m) => m.slice(0, -1))} title="Remove the last mark">
+                    Undo
+                  </button>
+                  <button onClick={() => setMarks([])} title="Remove all marks">
+                    Clear
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           {built && (
             <div className="lens-toolbar">
               {tools.map((t) => (
@@ -108,9 +179,12 @@ export default function LensPanel({
                 className="lens-frame"
               />
             ) : output ? (
-              <SketchFrame code={output.code} className="lens-frame" title="artwork" background="#f4f3ef" />
+              <SketchFrame code={output.code} className="lens-frame" title="artwork" background="#f4f3ef" onSize={onSize} snapRef={snapRef} />
             ) : (
               <div className="muted pad">Generate the artwork first.</div>
+            )}
+            {!showLens && output && (
+              <AnnotationLayer size={sketchSize} marks={marks} onChange={setMarks} active={annotating} mode={penMode} color={penColor} />
             )}
             {jobs.build && (
               <div className="lens-busy">
@@ -139,15 +213,17 @@ export default function LensPanel({
           <div className="lens-concern">
             <textarea
               rows={3}
-              placeholder="What do you want to look into? e.g. why the particles bunch up at the edges"
+              placeholder="What do you want to look into? e.g. why the particles bunch up at the edges. Use ✎ Annotate to mark the artwork."
               value={concern}
               onChange={(e) => setConcern(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && concern.trim()) onInspect(concern.trim());
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && canInspect) inspect();
               }}
             />
-            <button className="primary" disabled={!concern.trim() || !!jobs.ideas || !output} onClick={() => onInspect(concern.trim())}>
-              {jobs.ideas ? (
+            <button className="primary" disabled={!canInspect} onClick={inspect}>
+              {preparing ? (
+                'Capturing…'
+              ) : jobs.ideas ? (
                 <>
                   Inspecting… <Elapsed since={jobs.ideas.started} />
                 </>

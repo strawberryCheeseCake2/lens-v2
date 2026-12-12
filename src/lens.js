@@ -1,6 +1,7 @@
 // Lens: pure helpers shared by the app and by history restore.
 //
-// lens session = { presetId, concern, analysis, cards, built: { [cardIndex]: { code, explanation } }, active }
+// lens session = { presetId, concern, annotation, analysis, cards, built: { [cardIndex]: { code, explanation } }, active }
+// annotation = the artist's marks on the artwork with the concern, or null (see src/annotate.js)
 // card = { title, summary, node_ids, inspect: { name, shows }, tools: [{ name, gesture, effect, node_ids }], thumbnail }
 import { cleanOverride, removeFromPreset } from './structure.js';
 
@@ -32,8 +33,8 @@ export function normalizeCards(result, knownIds) {
   };
 }
 
-export function newLensSession(presetId, concern, ideas) {
-  return { presetId, concern, analysis: ideas.analysis, cards: ideas.cards, built: {}, active: null };
+export function newLensSession(presetId, concern, ideas, annotation = null) {
+  return { presetId, concern, annotation, analysis: ideas.analysis, cards: ideas.cards, built: {}, active: null };
 }
 
 // What the model sees of a card when building or applying it.

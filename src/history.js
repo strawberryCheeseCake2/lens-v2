@@ -56,7 +56,9 @@ function fromSnapshot(entry) {
       break;
     case 'lens_ideas': {
       const known = new Set([...(entry.input_vars.structure?.entities || []), ...(entry.input_vars.structure?.behaviors || [])].map((m) => m.id));
-      state.lens = newLensSession(meta.presetId, entry.input_vars.concern, normalizeCards(entry.output, known));
+      // The marks are in the call's meta, their images in the log entry.
+      const annotation = meta.annotation ? { ...meta.annotation, images: entry.input_images || [] } : null;
+      state.lens = newLensSession(meta.presetId, entry.input_vars.concern, normalizeCards(entry.output, known), annotation);
       break;
     }
     case 'lens_build':
