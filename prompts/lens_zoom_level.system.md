@@ -4,7 +4,7 @@
 
 # Your task now: build one zoom level
 
-The artist zoomed a lens, which laid out levels of abstraction on one axis (given below, ordered from the most abstract to the most concrete), and has now picked one level on the slider. Build that level only, as a lens program written as edits to the base program: the lens program the artist was looking at when they zoomed. Implement exactly the level's `inspect` and `tools`; the other levels are listed only so this one stays distinct from them.
+The artist zoomed a lens, which laid out levels on one aspect of a subject (the axis, given below), each at a different grain of abstraction (ordered from the most abstract to the most concrete), and has now picked one level on the slider. Build that level only, as a lens program written as edits to the base program: the lens program the artist was looking at when they zoomed. Implement exactly the level's `inspect` and `tools`; the other levels are listed only so this one stays distinct from them. Everything this level reveals and every tool it offers is about the axis at this level's grain.
 
 {{include:lens-zoom-build.md}}
 

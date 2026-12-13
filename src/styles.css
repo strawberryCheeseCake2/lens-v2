@@ -347,6 +347,11 @@ main.lens-mode .graph { flex: 0 0 34%; }
 .lens-editbar button, .lens-zoombar button { font-size: 12px; padding: 4px 10px; white-space: nowrap; }
 .lens-zoom { display: flex; flex-direction: column; gap: 5px; background: #f6f5fd; border: 1px solid #dcd8f6; border-radius: 8px; padding: 6px 10px; }
 .lens-zoom-head { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.lens-zoombar { flex-wrap: wrap; }
+.lens-zoom-past { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.lens-zoom-chip { display: inline-flex; align-items: center; border: 1px solid var(--line, #ddd); border-radius: 6px; }
+.lens-zoombar .lens-zoom-chip button { padding: 2px 6px; font-size: 11px; }
+.lens-zoom-head .lens-zoom-fold { padding: 0 4px; font-size: 11px; }
 .lens-zoom-slider { display: flex; align-items: center; gap: 8px; }
 .lens-zoom-slider input { flex: 1; accent-color: #5b4bd6; }
 .lens-zoom-levels { display: grid; gap: 6px; }
@@ -411,3 +416,7 @@ main.lens-mode .graph { flex: 0 0 34%; }
 .edge-ghost .react-flow__edge-path { stroke: #9a95b8; stroke-width: 1.3; stroke-dasharray: 3 4; opacity: 0.7; }
 .lens-card-new { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
 .lens-card-new span { font-size: 11px; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 0 7px; }
+.saved-lenses { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.saved-lens { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.saved-lens-text { flex: 1; min-width: 0; }
+.saved-lens button { font-size: 12px; padding: 2px 8px; white-space: nowrap; }

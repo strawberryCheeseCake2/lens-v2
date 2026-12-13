@@ -3,12 +3,37 @@
   "additionalProperties": false,
   "required": [
     "axis",
+    "aspects",
     "levels",
     "start"
   ],
   "properties": {
     "axis": {
       "type": "string"
+    },
+    "aspects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "axis",
+          "summary",
+          "thumbnail"
+        ],
+        "properties": {
+          "axis": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "thumbnail": {
+            "type": "string",
+            "description": "<svg viewBox=\"0 0 160 100\">…</svg>"
+          }
+        }
+      }
     },
     "levels": {
       "type": "array",
@@ -86,7 +111,7 @@
           },
           "thumbnail": {
             "type": "string",
-            "description": "<svg viewBox=\"0 0 160 100\">\u2026</svg>"
+            "description": "<svg viewBox=\"0 0 160 100\">…</svg>"
           }
         }
       },

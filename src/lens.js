@@ -1,6 +1,6 @@
 // Lens: pure helpers shared by the app and by history restore.
 //
-// lens session = { presetId, concern, annotation, analysis, cards, built: { [cardIndex]: { code, explanation, zoom? } }, active }
+// lens session = { presetId, concern, annotation, analysis, cards, built: { [cardIndex]: { code, explanation, zoom?, zoomHistory? } }, active }
 // zoom (semantic zoom of a built lens) = { id, query, axis, levels, suggested, current, base: { code, state }, built: { [level]: { code, explanation } } }
 //   levels: most abstract first, each { name, summary, node_ids, inspect, tools, thumbnail }; suggested: the level the model
 //   recommends first; current: the level picked (null until the artist picks one; then the base program is shown); base: the program zoomed from and what
@@ -78,16 +78,42 @@ export function newZoom(result, { query, base, knownIds }) {
     thumbnail: l.thumbnail || '',
   }));
   const start = Math.min(Math.max(0, Math.round(Number(result.start) || 0)), Math.max(0, levels.length - 1));
+  // A vague query comes back as aspects to choose from instead of levels; picking one zooms again on it.
+  const aspects = levels.length ? [] : (result.aspects || []).filter((a) => a?.axis).map((a) => ({ axis: a.axis, summary: a.summary || '', thumbnail: a.thumbnail || '' }));
   return {
     id: Math.random().toString(36).slice(2),
     query,
     axis: result.axis || query || '',
+    aspects,
     levels,
     suggested: start,
     current: null,
     base,
     built: {},
   };
+}
+
+// Zooms left are kept on the built card (zoomHistory, most recent first) so they can be revisited as they were.
+const ZOOM_HISTORY = 8;
+export function stashZoom(b) {
+  const { zoom, ...rest } = b;
+  if (!zoom) return b;
+  return { ...rest, zoomHistory: [zoom, ...(b.zoomHistory || []).filter((z) => z.id !== zoom.id)].slice(0, ZOOM_HISTORY) };
+}
+export function revisitZoom(b, id) {
+  const z = (b.zoomHistory || []).find((x) => x.id === id);
+  if (!z) return b;
+  const s = stashZoom(b);
+  return { ...s, zoom: z, zoomHistory: s.zoomHistory.filter((x) => x.id !== id) };
+}
+export function forgetZoom(b, id) {
+  return { ...b, zoomHistory: (b.zoomHistory || []).filter((x) => x.id !== id) };
+}
+// Applies fn to the zoom with this id, whether it is the one shown or a past one.
+export function updateZoom(b, id, fn) {
+  if (b.zoom?.id === id) return { ...b, zoom: fn(b.zoom) };
+  if (b.zoomHistory?.some((z) => z.id === id)) return { ...b, zoomHistory: b.zoomHistory.map((z) => (z.id === id ? fn(z) : z)) };
+  return b;
 }
 
 // The program shown for a built card: the card's own lens; when zoomed, the picked level's (null while it is being built),
@@ -188,18 +214,25 @@ export function applyLensResult(plan, presetId, result, scope = 'preset', saved 
       if (!base || !entry) continue;
       const root = base.forked_from || id;
       let fid = `${root}_fork`;
-      for (let i = 2; used.has(fid); i++) fid = `${root}_fork${i}`;
+      let n = 1;
+      for (let i = 2; used.has(fid); i++) (fid = `${root}_fork${i}`), (n = i);
       used.add(fid);
       const item = { ...base, ...entry.override, ...patch, id: fid, forked_from: root };
+      // The fork's number, as in its id, after the name (without the number of the fork it came from).
+      item.name = `${String(item.name || root).replace(/\s*\(\d+\)$/, '')} (${n})`;
       if (item.artist_data === '') delete item.artist_data;
       delete item.lens;
+      delete item.lenses;
       forkOf[id] = fid;
-      forks.push({ type, item });
+      forks.push({ type, item, inherited: lensesOf(base) });
     }
-    // Every fork keeps the lens it came from, so its tools can be opened again.
-    if (saved) {
-      const lens = mapSavedLens(saved, forkOf);
-      for (const f of forks) f.item.lens = lens;
+    // Every fork keeps the lens it came from, newest first, after the lenses of the node it was forked from,
+    // so the tools of each can be opened again.
+    const lens = saved ? mapSavedLens(saved, forkOf) : null;
+    for (const f of forks) {
+      const lenses = [...(lens ? [lens] : []), ...f.inherited.map((l) => mapSavedLens(l, forkOf))];
+      delete f.inherited;
+      if (lenses.length) f.item.lenses = lenses;
     }
   }
   const forkId = (id) => forkOf[id] || id;
@@ -284,8 +317,19 @@ export function savedLensOf(session, index, state) {
   const shownCard = level
     ? { ...card, title: `${card.title} · ${level.name}`, summary: level.summary, node_ids: level.node_ids, inspect: level.inspect, tools: level.tools, thumbnail: level.thumbnail || card.thumbnail }
     : card;
-  const { prev, editOptions, zoom, base, ...prog } = program;
+  const { prev, editOptions, zoom, zoomHistory, base, ...prog } = program;
   return { concern: session.concern || '', card: shownCard, program: prog, state: state ?? null, saved_at: new Date().toISOString() };
+}
+
+// The lenses saved with a node, newest first (older plans kept one, as `lens`).
+export function lensesOf(item) {
+  return item?.lenses || (item?.lens ? [item.lens] : []);
+}
+
+// A patch for the node that removes its saved lens at `index`.
+export function withoutLens(item, index) {
+  const lenses = lensesOf(item).filter((_, i) => i !== index);
+  return { lens: undefined, lenses: lenses.length ? lenses : undefined };
 }
 
 function mapSavedLens(saved, map) {

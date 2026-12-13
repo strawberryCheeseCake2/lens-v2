@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { TAGS, findMaterial, presetHas, presetEntry, alternativesOf, canApply } from '../structure.js';
 import SketchFrame from './SketchFrame.jsx';
+import { lensesOf } from '../lens.js';
 import { AltSummary } from './PalettePanel.jsx';
 
 function Field({ label, children, note }) {
@@ -313,16 +314,32 @@ export default function Inspector(props) {
         )}
       </div>
 
-      {item.lens ? (
+      {lensesOf(item).length ? (
         <div className="section">
-          <Field label="Lens (saved with this fork)">
-            <div className="small">{item.lens.card.title}</div>
+          <Field label={`Lenses (saved with this fork) · ${lensesOf(item).length}`}>
             {item.forked_from && <div className="muted small">Forked from {findMaterial(plan, item.forked_from)?.item.name || item.forked_from}</div>}
           </Field>
-          <button disabled={!props.onOpenLens} onClick={() => props.onOpenLens(item.id)} title={props.onOpenLens ? 'Open its tools again' : 'Run the sketch first'}>
-            ⑂ Open lens
-          </button>
-          <div className="muted small">It opens on the artwork as it was when the fork was made.</div>
+          <div className="saved-lenses">
+            {lensesOf(item).map((l, i) => (
+              <div key={`${l.saved_at}-${i}`} className="saved-lens">
+                <div className="saved-lens-text">
+                  <div className="small">{l.card.title}</div>
+                  {l.saved_at && <div className="muted small">{new Date(l.saved_at).toLocaleString()}</div>}
+                </div>
+                <button disabled={!props.onOpenLens} onClick={() => props.onOpenLens(item.id, i)} title={props.onOpenLens ? 'Open its tools again' : 'Run the sketch first'}>
+                  ⑂ Open
+                </button>
+                <button
+                  className="ghost"
+                  onClick={() => window.confirm(`Delete the saved lens "${l.card.title}" from this node?`) && props.onDeleteLens(item.id, i)}
+                  title="Delete this saved lens"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="muted small">Each opens on the artwork as it was when it was saved.</div>
         </div>
       ) : null}
 

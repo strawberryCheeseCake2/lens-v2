@@ -10,7 +10,7 @@ import MiniPreview from './components/MiniPreview.jsx';
 import IssuesPanel from './components/IssuesPanel.jsx';
 import HistoryPanel from './components/HistoryPanel.jsx';
 import LensPanel from './components/LensPanel.jsx';
-import { applyLensResult, cardIds, renameNodeMarks, savedLensOf, sessionFromSaved, cardForLLM, newEditOptions, newLensSession, newZoom, normalizeCards, shownCardForLLM, shownProgram, updateBuilt } from './lens.js';
+import { applyLensResult, lensesOf, withoutLens, cardIds, renameNodeMarks, savedLensOf, sessionFromSaved, cardForLLM, newEditOptions, newLensSession, newZoom, stashZoom, revisitZoom, forgetZoom, updateZoom, normalizeCards, shownCardForLLM, shownProgram, updateBuilt } from './lens.js';
 import {
   PRESET_COUNT,
   emptyPlan,
@@ -453,7 +453,8 @@ export default function App() {
   const noState = "null (the lens could not report its state; use the program's current values)";
   const knownIds = () => new Set([...resolved.entities, ...resolved.behaviors].map((x) => x.id));
 
-  const zoomLens = async (query, state) => {
+  // picked: query is an aspect the artist chose from the ones a vague zoom offered.
+  const zoomLens = async (query, state, picked = false) => {
     const session = lensSession;
     const index = session?.active;
     const built = session?.built[index];
@@ -471,14 +472,14 @@ export default function App() {
           card: shownCardForLLM(session.cards[index], built),
           code: program.code,
           state: state ?? noState,
-          query: query || "none (zoom on the current lens's concern)",
+          query: picked ? `${query} (the artist picked this aspect)` : query || "none (zoom on the current lens's concern)",
         },
-        { presetId: pid, index, query, base_state: state ?? null }
+        { presetId: pid, index, query, picked, base_state: state ?? null }
       );
       if (!result) return;
       setLens((l) =>
         l && l.presetId === session.presetId && l.concern === session.concern
-          ? updateBuilt(l, index, (b) => ({ ...b, zoom: newZoom(result, { query, base: { code: program.code, state: state ?? null }, knownIds: known }) }))
+          ? updateBuilt(l, index, (b) => ({ ...stashZoom(b), zoom: newZoom(result, { query, base: { code: program.code, state: state ?? null }, knownIds: known }) }))
           : l
       );
     } catch (e) {
@@ -506,7 +507,7 @@ export default function App() {
         { presetId: pid, index, zoomId: zoom.id, level, state: state ?? null }
       );
       if (!result) return;
-      setLens((l) => updateBuilt(l, index, (b) => (b.zoom?.id === zoom.id ? { ...b, zoom: { ...b.zoom, built: { ...b.zoom.built, [level]: result } } } : b)));
+      setLens((l) => updateBuilt(l, index, (b) => updateZoom(b, zoom.id, (z) => ({ ...z, built: { ...z.built, [level]: result } }))));
     } catch (e) {
       fail(e);
     }
@@ -523,15 +524,10 @@ export default function App() {
     if (!zoom.built[level] && !building) buildZoomLevel(index, zoom, level, state);
   };
 
-  const exitZoom = () => {
-    const index = lensSession?.active;
-    setLens((l) =>
-      updateBuilt(l, index, (b) => {
-        const { zoom, ...rest } = b;
-        return rest;
-      })
-    );
-  };
+  // Leaving keeps the zoom in the card's history; it can be revisited as it was, or forgotten.
+  const exitZoom = () => setLens((l) => updateBuilt(l, lensSession?.active, stashZoom));
+  const revisitLensZoom = (id) => setLens((l) => updateBuilt(l, lensSession?.active, (b) => revisitZoom(b, id)));
+  const forgetLensZoom = (id) => setLens((l) => updateBuilt(l, lensSession?.active, (b) => forgetZoom(b, id)));
 
   const applyLens = async (scope, captured) => {
     const index = lensSession?.active;
@@ -599,13 +595,17 @@ export default function App() {
   }, [lensOpen, lensSession, lensHoverCard, lensHover, appliedFlash, plan, preset]);
 
   // Opens the lens a fork was made with, its tools ready to use again.
-  const openSavedLens = (id) => {
-    const lens = findMaterial(plan, id)?.item.lens;
+  const openSavedLens = (id, index = 0) => {
+    const lens = lensesOf(findMaterial(plan, id)?.item)[index];
     if (!lens || !outputs[pid]) return;
     setLens(sessionFromSaved(pid, lens));
     setLensHover(null);
     setLensHoverCard(null);
     setLensOpen(true);
+  };
+  const deleteSavedLens = (id, index) => {
+    const item = findMaterial(plan, id)?.item;
+    if (item) changeMaterial(id, withoutLens(item, index));
   };
 
   // ---- history (ai-logs) ----
@@ -1044,6 +1044,8 @@ export default function App() {
             onZoom={zoomLens}
             onZoomLevel={pickZoomLevel}
             onExitZoom={exitZoom}
+            onRevisitZoom={revisitLensZoom}
+            onForgetZoom={forgetLensZoom}
             onEdit={editLens}
             onEditPick={pickEditOption}
             onEditDismiss={dismissEditOptions}
@@ -1106,6 +1108,7 @@ export default function App() {
                 onRemoveFromPreset={(id) => removeNodes([id])}
                 onDeleteMaterial={deleteMaterial}
                 onOpenLens={outputs[pid] ? openSavedLens : null}
+                onDeleteLens={deleteSavedLens}
                 onDuplicatePreset={duplicatePreset}
                 onDeletePreset={deletePreset}
               />

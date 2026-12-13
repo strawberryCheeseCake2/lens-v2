@@ -23,6 +23,8 @@ export default function LensPanel({
   onZoom,
   onZoomLevel,
   onExitZoom,
+  onRevisitZoom,
+  onForgetZoom,
   onEdit,
   onUndoEdit,
   onEditPick,
@@ -56,8 +58,14 @@ export default function LensPanel({
   const zoom = built?.zoom || null;
   const program = shownProgram(built);
   const [zoomQuery, setZoomQuery] = useState('');
+  const [zoomOpen, setZoomOpen] = useState(true);
+  const pastZooms = built?.zoomHistory || [];
   const [sliderValue, setSliderValue] = useState(zoom?.current ?? zoom?.suggested ?? 0);
   const sliderTimer = useRef(null);
+  // What the artist set in each program (by its code), kept as it changes and restored whenever that program runs again:
+  // leaving and revisiting a zoom, going back to the lens, or Original/compare.
+  const savedStates = useRef(new Map());
+  const onLensState = useCallback((text, code) => savedStates.current.set(code, text), []);
 
   // A new program (another card, or a repaired one) starts with its own tools.
   useEffect(() => {
@@ -81,13 +89,18 @@ export default function LensPanel({
 
   // What the artist has set in the program shown (capture() JSON text), carried into a zoom; null when not readable.
   const captureState = async () => {
-    if (!showLens || !captureRef.current) return null;
+    const saved = program?.code ? savedStates.current.get(program.code) ?? null : null;
+    if (!showLens || !captureRef.current) return saved;
     const c = await captureRef.current();
-    return c.state ?? null;
+    return c.state ?? saved;
   };
   const zoomTo = async () => {
     if (jobs.zoom || !program) return;
     onZoom(zoomQuery.trim(), await captureState());
+  };
+  const pickAspect = async (aspect) => {
+    if (jobs.zoom) return;
+    onZoom(aspect.axis, zoom?.base?.state ?? (await captureState()), true);
   };
   const pickLevel = async (level) => {
     setSliderValue(level);
@@ -304,17 +317,58 @@ export default function LensPanel({
                   zooming… <Elapsed since={jobs.zoom.started} />
                 </span>
               )}
+              {pastZooms.length > 0 && (
+                <div className="lens-zoom-past">
+                  <span className="muted small">past zooms</span>
+                  {pastZooms.map((z) => (
+                    <span key={z.id} className="lens-zoom-chip">
+                      <button className="ghost small" onClick={() => onRevisitZoom(z.id)} title={`Go back to this zoom as you left it${z.current != null && z.levels[z.current] ? ` (level “${z.levels[z.current].name}”)` : ''}`}>
+                        ↺ {z.axis || z.query || 'zoom'}
+                        {z.current != null && z.levels[z.current] ? <span className="muted"> · {z.levels[z.current].name}</span> : null}
+                      </button>
+                      <button className="ghost small" onClick={() => onForgetZoom(z.id)} title="Forget this zoom">
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           {zoom && !compare && (
             <div className="lens-zoom">
               <div className="lens-zoom-head">
+                <button className="ghost small lens-zoom-fold" onClick={() => setZoomOpen((o) => !o)} title={zoomOpen ? 'Fold the zoom panel' : 'Unfold the zoom panel'}>
+                  {zoomOpen ? '▾' : '▸'}
+                </button>
                 <span className="lens-label">zoom</span> <strong>{zoom.axis}</strong>
+                {!zoomOpen && zoom.current != null && zoom.levels[zoom.current] && <span className="muted small">· {zoom.levels[zoom.current].name}</span>}
                 <span className="spacer" />
-                <button className="ghost small" onClick={onExitZoom} title="Leave the zoom and go back to the card's lens">
-                  × leave zoom
+                <button className="ghost small" onClick={onExitZoom} title="Go back to the card's lens; this zoom is kept under past zooms">
+                  ← back to lens
                 </button>
               </div>
+              {zoomOpen && (
+              <>
+              {zoom.aspects?.length > 0 && (
+                <>
+                  <div className="muted small">Zoom on which aspect?</div>
+                  <div className="lens-zoom-levels" style={{ gridTemplateColumns: `repeat(${zoom.aspects.length}, 1fr)` }}>
+                    {zoom.aspects.map((a, i) => {
+                      const src = svgDataUrl(a.thumbnail);
+                      return (
+                        <button key={i} className="lens-zoom-level" disabled={!!jobs.zoom} onClick={() => pickAspect(a)} title="Zoom on this aspect">
+                          <span className="lens-zoom-thumb">{src ? <img src={src} alt="" /> : null}</span>
+                          <span className="lens-zoom-name">{a.axis}</span>
+                          <span className="lens-zoom-sum">{a.summary}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+              {zoom.levels.length > 0 && (
+              <>
               <div className="lens-zoom-slider">
                 <span className="muted small">overview</span>
                 <input
@@ -349,7 +403,11 @@ export default function LensPanel({
                   );
                 })}
               </div>
-              {zoom.current == null && <div className="muted small">Pick a level to generate it.</div>}
+              </>
+              )}
+              {zoom.levels.length > 0 && zoom.current == null && <div className="muted small">Pick a level to generate it.</div>}
+              </>
+              )}
             </div>
           )}
           <div className="lens-stage">
@@ -362,6 +420,8 @@ export default function LensPanel({
                 onFocus={onFocus}
                 onError={onLensError}
                 captureRef={captureRef}
+                savedState={savedStates.current.get(program.code) ?? null}
+                onState={onLensState}
                 className="lens-frame"
               />
             ) : zoom && !program && !compare ? (

@@ -11,7 +11,7 @@ Every prompt the app sends to the model lives in this folder. The server re-read
 | check | User presses Check conflicts | `check.system.md` | `check.user.md` | `schemas/check.schema.json` |
 | lens_ideas | Lens: user enters a concern and presses Inspect | `lens_ideas.system.md` | `lens_ideas.user.md` | `schemas/lens_ideas.schema.json` |
 | lens_build | Lens: user presses Generate lens on a card | `lens_build.system.md` | `lens_build.user.md` | `schemas/lens_build.schema.json` |
-| lens_zoom | Lens: user presses Zoom on a built lens (optionally with a query): levels of abstraction with thumbnails and descriptions, and the one recommended first; nothing is built yet | `lens_zoom.system.md` | `lens_zoom.user.md` | `schemas/lens_zoom.schema.json` |
+| lens_zoom | Lens: user presses Zoom on a built lens (optionally with a query): levels of abstraction with thumbnails and descriptions, and the one recommended first; nothing is built yet. When the query could mean several aspects it returns `aspects` (with thumbnails) and no levels; the artist picks one and lens_zoom runs again with that aspect as the query | `lens_zoom.system.md` | `lens_zoom.user.md` | `schemas/lens_zoom.schema.json` |
 | lens_zoom_level | Lens: user picks a zoom level (slider or level card) that is not built yet | `lens_zoom_level.system.md` | `lens_zoom_level.user.md` | `schemas/lens_zoom_level.schema.json` |
 | lens_edit_options | Lens: user writes how the tools should change and presses ✎ Edit tools (card lens or zoom level); lays out options, no program | `lens_edit_options.system.md` | `lens_edit_options.user.md` | `schemas/lens_edit_options.schema.json` |
 | lens_edit | Lens: user picks one of the edit options | `lens_edit.system.md` | `lens_edit.user.md` | `schemas/lens_edit.schema.json` |
@@ -26,7 +26,7 @@ Shared fragments, pulled in with `{{include:<file>}}`:
 - `lens-guide.md`: the lens design guide (find the logic behind a concern, show it, direct manipulation tools, one shared tool-conditioned environment), shared by lens_ideas and lens_build. Includes may nest.
 - `lens-annotation.md`: how to read the artist's marks on the canvas (lens_ideas, lens_build).
 - `lens-program.md`: the lens program contract (`window.dorinLens`) and how to write a program as edits to a base program (lens_build, lens_zoom_level).
-- `lens-zoom.md`: what semantic zoom and a level of abstraction are (lens_zoom, lens_zoom_level).
+- `lens-zoom.md`: what semantic zoom is: one aspect of one subject, levels differ only in grain of abstraction (lens_zoom, lens_zoom_level).
 - `lens-zoom-build.md`: how a zoom level is built from the program zoomed from and what the artist set in it (lens_zoom_level).
 
 Template variables (`{{name}}`) are filled by `server/api.js` with the values the browser sends:
@@ -40,6 +40,7 @@ Template variables (`{{name}}`) are filled by `server/api.js` with the values th
 - `concern`, `analysis`, `card`, `other_cards`: the artist's concern, the cards' analysis, the picked card, and the other cards' titles (lens tasks).
 - `annotation`: the artist's marks on the canvas, numbered and in canvas pixels, or `none` (lens_ideas, lens_build). With marks, the request also attaches images after the text: the current frame and the same frame with the numbered marks (`input_images` in the log).
 - `state`: what the lens program's `capture()` returned when the artist pressed Apply (lens_apply), or when they zoomed / picked a zoom level (lens_zoom, lens_zoom_level).
+  The app also keeps each program's state as it changes and calls the program's `restore()` with it whenever that program runs again (back to the lens, revisiting a zoom, Original view).
 - `query`: what to zoom on, or `none` (lens_zoom). `axis`, `levels`, `level`: the zoom's axis, all its levels and the one to build (lens_zoom_level). For zoom tasks `code` is the lens program zoomed from, and `card` (lens_zoom, lens_apply) includes the zoom level shown, if any.
 
 Nodes may carry `artist_data`: JSON text of values set by hand in a lens (written by lens_apply, used by generate). lens_apply refers to values of the captured state with `{"$state": "path"}` instead of copying them, and writes the final sketch as declaration-level edits to the lens program; the server (`server/artistData.js`) resolves the references, assembles the sketch, and declares every node's data at its top as `const ARTIST_DATA = { node_id: data }`, which the sketch reads.
