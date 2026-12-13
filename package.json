@@ -8,6 +8,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@babel/parser": "^7.29.18",
     "@xyflow/react": "^12.12.1",
     "p5": "~1.11.13",
     "react": "^19.3.1",

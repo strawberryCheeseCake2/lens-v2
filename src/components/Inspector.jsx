@@ -313,6 +313,19 @@ export default function Inspector(props) {
         )}
       </div>
 
+      {item.lens ? (
+        <div className="section">
+          <Field label="Lens (saved with this fork)">
+            <div className="small">{item.lens.card.title}</div>
+            {item.forked_from && <div className="muted small">Forked from {findMaterial(plan, item.forked_from)?.item.name || item.forked_from}</div>}
+          </Field>
+          <button disabled={!props.onOpenLens} onClick={() => props.onOpenLens(item.id)} title={props.onOpenLens ? 'Open its tools again' : 'Run the sketch first'}>
+            ⑂ Open lens
+          </button>
+          <div className="muted small">It opens on the artwork as it was when the fork was made.</div>
+        </div>
+      ) : null}
+
       {shown.artist_data ? (
         <div className="section">
           <Field label="Hand-made data (from a lens)" note={note('artist_data')}>

@@ -28,9 +28,54 @@ function buildEdges(plan) {
   return edges;
 }
 
+// Nodes a lens card would add (not in the structure yet): faint, not selectable, placed beside the nodes they link to
+// (behaviors to the left, entities to the right), or right of the graph when they link to nothing there.
+function ghostNodes(ghost, real, highlight) {
+  if (!ghost?.nodes?.length) return [];
+  const pos = new Map(real.map((n) => [n.id, n.position]));
+  const maxX = real.length ? Math.max(...real.map((n) => n.position.x)) : 0;
+  const minY = real.length ? Math.min(...real.map((n) => n.position.y)) : 0;
+  const taken = [];
+  const free = (p) => {
+    let q = { ...p };
+    while (taken.some((t) => Math.abs(t.x - q.x) < 200 && Math.abs(t.y - q.y) < 190)) q = { ...q, y: q.y + 200 };
+    taken.push(q);
+    return q;
+  };
+  for (const p of pos.values()) taken.push(p);
+  return ghost.nodes.map((g) => {
+    const linked = ghost.links.flatMap((l) => (l.from === g.id ? [l.to] : l.to === g.id ? [l.from] : [])).filter((id) => pos.has(id));
+    const anchor = linked.length
+      ? { x: linked.reduce((a, id) => a + pos.get(id).x, 0) / linked.length + (g.type === 'behavior' ? -240 : 240), y: linked.reduce((a, id) => a + pos.get(id).y, 0) / linked.length }
+      : { x: maxX + 260, y: minY };
+    return {
+      id: g.id,
+      type: 'ghost',
+      position: free(anchor),
+      draggable: false,
+      selectable: false,
+      deletable: false,
+      connectable: false,
+      data: { item: g, lens: highlight?.has(g.id) ? 'on' : null },
+    };
+  });
+}
+
+function ghostEdges(ghost) {
+  return (ghost?.links || []).map((l) => ({
+    id: `ghost|${l.kind}|${l.from}|${l.to}`,
+    source: l.from,
+    target: l.to,
+    className: 'edge-ghost',
+    selectable: false,
+    deletable: false,
+    markerEnd: { type: l.kind === 'target' ? MarkerType.ArrowClosed : MarkerType.Arrow },
+  }));
+}
+
 // `graph` is the active preset resolved with palette content. Each preset gets its own GraphView (keyed),
 // so positions live per preset in `positionsRef`.
-export default function GraphView({ graph: plan, badges, warnings, highlight, fitKey, flashKey, busyIds, layoutVersion, positionsRef, onSelect, onConnectLink, onDeleteLinks, onDeleteNodes, onDropMaterial }) {
+export default function GraphView({ graph: plan, badges, warnings, highlight, ghost, fitKey, flashKey, busyIds, layoutVersion, positionsRef, onSelect, onConnectLink, onDeleteLinks, onDeleteNodes, onDropMaterial }) {
   const [nodes, setNodes] = useState([]);
   const [edges, setEdges] = useState([]);
   const { fitView, screenToFlowPosition } = useReactFlow();
@@ -50,9 +95,10 @@ export default function GraphView({ graph: plan, badges, warnings, highlight, fi
           data: { item, busy: busyIds.has(item.id), alts: badges[item.id]?.alts || 0, overridden: !!badges[item.id]?.overridden, warn: warnings?.get(item.id) || null, flashKey, lens: highlight ? (highlight.has(item.id) ? 'on' : 'dim') : null },
         };
       };
-      return [...plan.behaviors.map((b) => make(b, 'behavior')), ...plan.entities.map((e) => make(e, 'entity'))];
+      const real = [...plan.behaviors.map((b) => make(b, 'behavior')), ...plan.entities.map((e) => make(e, 'entity'))];
+      return [...real, ...ghostNodes(ghost, real, highlight)];
     });
-  }, [plan, busyIds, badges, warnings, flashKey, highlight]);
+  }, [plan, busyIds, badges, warnings, flashKey, highlight, ghost]);
 
   useEffect(() => {
     const t = setTimeout(() => fitView({ padding: 0.15 }), 150);
@@ -81,12 +127,12 @@ export default function GraphView({ graph: plan, badges, warnings, highlight, fi
   useEffect(() => {
     setEdges((prev) => {
       const sel = new Set(prev.filter((e) => e.selected).map((e) => e.id));
-      return buildEdges(plan).map((e) => ({ ...e, selected: sel.has(e.id) }));
+      return [...buildEdges(plan).map((e) => ({ ...e, selected: sel.has(e.id) })), ...ghostEdges(ghost)];
     });
-  }, [plan]);
+  }, [plan, ghost]);
 
   useEffect(() => {
-    for (const n of nodes) positionsRef.current[n.id] = n.position;
+    for (const n of nodes) if (n.type !== 'ghost') positionsRef.current[n.id] = n.position;
   }, [nodes]);
 
   const onDragOver = useCallback((e) => {

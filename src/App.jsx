@@ -10,7 +10,7 @@ import MiniPreview from './components/MiniPreview.jsx';
 import IssuesPanel from './components/IssuesPanel.jsx';
 import HistoryPanel from './components/HistoryPanel.jsx';
 import LensPanel from './components/LensPanel.jsx';
-import { applyLensResult, cardForLLM, newLensSession, normalizeCards } from './lens.js';
+import { applyLensResult, cardIds, renameNodeMarks, savedLensOf, sessionFromSaved, cardForLLM, newEditOptions, newLensSession, newZoom, normalizeCards, shownCardForLLM, shownProgram, updateBuilt } from './lens.js';
 import {
   PRESET_COUNT,
   emptyPlan,
@@ -29,6 +29,7 @@ import {
   addLink,
   removeLink,
   removeFromPreset,
+  presetHas,
 } from './structure.js';
 
 const STORE_KEY = 'dorin-state-v3';
@@ -68,6 +69,7 @@ export default function App() {
   const [lens, setLens] = useState(saved.lens || null);
   const [lensOpen, setLensOpen] = useState(false);
   const [lensHover, setLensHover] = useState(null); // node ids of the hovered card
+  const [lensHoverCard, setLensHoverCard] = useState(null); // index of the hovered card (its proposed nodes show as ghosts)
   const [lensTool, setLensTool] = useState([]); // node ids of the active lens tool
   const [lensFocus, setLensFocus] = useState([]); // node ids the lens program points at right now
   const [appliedFlash, setAppliedFlash] = useState(null); // node ids changed by the last lens apply
@@ -302,6 +304,7 @@ export default function App() {
       if (!result) return;
       setLens(newLensSession(forId, concern, normalizeCards(result, known), annotation));
       setLensHover(null);
+      setLensHoverCard(null);
     } catch (e) {
       fail(e);
     }
@@ -336,41 +339,228 @@ export default function App() {
     }
   };
 
+  // Fixes the program shown: the card's lens, or the current zoom level's.
   const repairLens = async (errorText) => {
     const index = lensSession?.active;
     const built = lensSession?.built[index];
-    if (!built) return;
+    const program = shownProgram(built);
+    if (!program || program.base) return;
+    const level = built.zoom ? built.zoom.current : null;
     try {
-      const result = await runJob('lens_repair', `Lens: fix error`, { structure: structureForLLM(resolved), code: built.code, error: errorText }, { presetId: pid, index });
+      const result = await runJob('lens_repair', `Lens: fix error`, { structure: structureForLLM(resolved), code: program.code, error: errorText }, { presetId: pid, index, level });
       if (!result) return;
-      setLens((l) => (l && l.built[index] === built ? { ...l, built: { ...l.built, [index]: { ...built, code: result.code } } } : l));
+      setLens((l) =>
+        updateBuilt(l, index, (b) => {
+          if (level == null) return b === built ? { ...b, code: result.code } : b;
+          if (b.zoom?.built[level] !== program) return b;
+          return { ...b, zoom: { ...b.zoom, built: { ...b.zoom.built, [level]: { ...program, code: result.code } } } };
+        })
+      );
     } catch (e) {
       fail(e);
     }
+  };
+
+  // Replaces the program shown (the card's lens, or zoom level `level`) with fn(program), if test(program) still holds.
+  const updateShown = (l, index, level, test, fn) =>
+    updateBuilt(l, index, (b) => {
+      if (level == null) return !b.zoom && test(b) ? fn(b) : b;
+      const p = b.zoom?.built[level];
+      return p && test(p) ? { ...b, zoom: { ...b.zoom, built: { ...b.zoom.built, [level]: fn(p) } } } : b;
+    });
+  const shownLevel = (built) => (built?.zoom ? built.zoom.current : null);
+
+  // Changing the tools in words, in two steps: lens_edit_options lays out options (thumbnail, name, short summary) on the
+  // program shown, as program.editOptions; picking one builds it (lens_edit). The previous program is kept for one undo.
+  // tools: the tool list the program reported (setTools); selected: the active tool id; state: capture() JSON text or null.
+  const editLens = async (request, tools, selected, state) => {
+    const session = lensSession;
+    const index = session?.active;
+    const built = session?.built[index];
+    const program = shownProgram(built);
+    if (!program || program.base || !request) return;
+    const level = shownLevel(built);
+    const sel = tools.find((t) => t.id === selected);
+    const vars = {
+      ...lensBase(),
+      concern: session.concern,
+      card: shownCardForLLM(session.cards[index], built),
+      code: program.code,
+      tools: tools.map(({ id, name, hint }) => ({ id, name, hint })),
+      selected_tool: sel ? `${sel.name} (id: ${sel.id})` : 'none',
+      state: state ?? noState,
+      request,
+    };
+    setError(null);
+    try {
+      const result = await runJob('lens_edit_options', `Lens: edit options “${request.slice(0, 30)}”`, vars, { presetId: pid, index, level, request });
+      if (!result) return;
+      const editOptions = newEditOptions(result, vars);
+      setLens((l) => updateShown(l, index, level, (p) => p.code === program.code, (p) => ({ ...p, editOptions })));
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const pickEditOption = async (i) => {
+    const session = lensSession;
+    const index = session?.active;
+    const built = session?.built[index];
+    const program = shownProgram(built);
+    const eo = program?.editOptions;
+    if (!eo?.options[i]) return;
+    if (running.some((j) => j.task === 'lens_edit' && j.meta.optionsId === eo.id)) return;
+    const level = shownLevel(built);
+    const sameOptions = (p) => p.editOptions?.id === eo.id;
+    setLens((l) => updateShown(l, index, level, sameOptions, (p) => ({ ...p, editOptions: { ...p.editOptions, picked: i } })));
+    setError(null);
+    try {
+      const { name, summary, change } = eo.options[i];
+      const result = await runJob(
+        'lens_edit',
+        `Lens: edit “${name.slice(0, 30)}”`,
+        { ...eo.vars, option: { name, summary, change } },
+        { presetId: pid, index, level, request: eo.vars.request, optionsId: eo.id, option: i }
+      );
+      if (!result) return;
+      setLens((l) =>
+        updateShown(l, index, level, sameOptions, (p) => {
+          const { prev: _p, editOptions: _e, ...before } = p;
+          return { ...result, prev: before };
+        })
+      );
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const dismissEditOptions = () => {
+    const index = lensSession?.active;
+    const built = lensSession?.built[index];
+    setLens((l) => updateShown(l, index, shownLevel(built), (p) => !!p.editOptions, ({ editOptions: _e, ...p }) => p));
+  };
+
+  const undoLensEdit = () => {
+    const index = lensSession?.active;
+    const built = lensSession?.built[index];
+    const program = shownProgram(built);
+    if (!program?.prev) return;
+    setLens((l) => updateShown(l, index, shownLevel(built), (p) => p === program, (p) => p.prev));
+  };
+
+  // ---- semantic zoom ----
+  // state: what the artist had set in the program shown (capture() JSON text), or null.
+  const noState = "null (the lens could not report its state; use the program's current values)";
+  const knownIds = () => new Set([...resolved.entities, ...resolved.behaviors].map((x) => x.id));
+
+  const zoomLens = async (query, state) => {
+    const session = lensSession;
+    const index = session?.active;
+    const built = session?.built[index];
+    const program = shownProgram(built);
+    if (!program) return;
+    const known = cardIds(session.cards[index], knownIds());
+    setError(null);
+    try {
+      const result = await runJob(
+        'lens_zoom',
+        `Lens: zoom${query ? ` “${query.slice(0, 30)}”` : ''}`,
+        {
+          ...lensBase(),
+          concern: session.concern,
+          card: shownCardForLLM(session.cards[index], built),
+          code: program.code,
+          state: state ?? noState,
+          query: query || "none (zoom on the current lens's concern)",
+        },
+        { presetId: pid, index, query, base_state: state ?? null }
+      );
+      if (!result) return;
+      setLens((l) =>
+        l && l.presetId === session.presetId && l.concern === session.concern
+          ? updateBuilt(l, index, (b) => ({ ...b, zoom: newZoom(result, { query, base: { code: program.code, state: state ?? null }, knownIds: known }) }))
+          : l
+      );
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const buildZoomLevel = async (index, zoom, level, state) => {
+    const session = lensSession;
+    setError(null);
+    try {
+      const result = await runJob(
+        'lens_zoom_level',
+        `Lens: zoom level “${zoom.levels[level].name}”`,
+        {
+          ...lensBase(),
+          concern: session.concern,
+          card: cardForLLM(session.cards[index]),
+          code: zoom.base.code,
+          state: state ?? zoom.base.state ?? noState,
+          axis: zoom.axis,
+          levels: zoom.levels.map((l, i) => ({ index: i, name: l.name, summary: l.summary })),
+          level: { index: level, ...zoom.levels[level] },
+        },
+        { presetId: pid, index, zoomId: zoom.id, level, state: state ?? null }
+      );
+      if (!result) return;
+      setLens((l) => updateBuilt(l, index, (b) => (b.zoom?.id === zoom.id ? { ...b, zoom: { ...b.zoom, built: { ...b.zoom.built, [level]: result } } } : b)));
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  // Moves the slider to a level; an unbuilt level is generated from what the artist has set so far.
+  // retry: build the current level again after its build failed or was cancelled.
+  const pickZoomLevel = (level, state, retry = false) => {
+    const index = lensSession?.active;
+    const zoom = lensSession?.built[index]?.zoom;
+    if (!zoom || !zoom.levels[level] || (level === zoom.current && !retry)) return;
+    if (level !== zoom.current) setLens((l) => updateBuilt(l, index, (b) => (b.zoom?.id === zoom.id ? { ...b, zoom: { ...b.zoom, current: level } } : b)));
+    const building = running.some((j) => j.task === 'lens_zoom_level' && j.meta.zoomId === zoom.id && j.meta.level === level);
+    if (!zoom.built[level] && !building) buildZoomLevel(index, zoom, level, state);
+  };
+
+  const exitZoom = () => {
+    const index = lensSession?.active;
+    setLens((l) =>
+      updateBuilt(l, index, (b) => {
+        const { zoom, ...rest } = b;
+        return rest;
+      })
+    );
   };
 
   const applyLens = async (scope, captured) => {
     const index = lensSession?.active;
     const card = lensSession?.cards[index];
     const built = lensSession?.built[index];
-    if (!built) return;
+    const program = shownProgram(built);
+    if (!program) return;
     const forId = pid;
     setError(null);
     try {
       const result = await runJob(
         'lens_apply',
         `Lens: apply “${card.title}”`,
-        { ...lensBase(), card: cardForLLM(card), state: captured.state ?? 'null (the lens could not report its state; use the program\'s current values)', code: built.code },
-        { presetId: forId, index, scope }
+        { ...lensBase(), card: shownCardForLLM(card, built), state: captured.state ?? noState, code: program.code },
+        { presetId: forId, index, scope, level: built.zoom?.current ?? null }
       );
       if (!result) return;
       const before = structuredClone(snapshot());
-      const { plan: next, changed } = applyLensResult(plan, forId, result, scope);
+      const { plan: next, changed, idMap, forkOf } = applyLensResult(plan, forId, result, scope, savedLensOf(lensSession, index, captured.state));
+      // A fork takes the place of its original on the canvas.
+      const pos = (positions.current[forId] ||= {});
+      for (const [id, fid] of Object.entries(forkOf)) if (pos[id]) pos[fid] = { ...pos[id] };
       setPlan(next);
-      setOutputs((o) => ({ ...o, [forId]: { code: result.code, notes: [result.explanation, result.notes].filter(Boolean).join('\n\n') } }));
+      const code = renameNodeMarks(result.code, { ...idMap, ...forkOf });
+      setOutputs((o) => ({ ...o, [forId]: { code, notes: [result.explanation, result.notes].filter(Boolean).join('\n\n') } }));
       setLens(null);
       setLensOpen(false);
       setLensHover(null);
+      setLensHoverCard(null);
       setBeforeRestore({ state: before, file: null, label: `Lens applied: ${card.title}`, notes: [result.explanation] });
       setPlanSeq((n) => n + 1);
       setAppliedFlash(changed);
@@ -383,12 +573,40 @@ export default function App() {
     }
   };
 
+  const activeLensNodes = (session) => {
+    const z = session.built[session.active]?.zoom;
+    return (z && z.levels[z.current]?.node_ids) || session.cards[session.active]?.node_ids;
+  };
   const lensHighlight = useMemo(() => {
     if (appliedFlash?.length) return new Set(appliedFlash);
     if (!lensOpen) return null;
-    const ids = lensHover?.length ? lensHover : lensFocus.length ? lensFocus : lensTool.length ? lensTool : lensSession?.active != null ? lensSession.cards[lensSession.active]?.node_ids : null;
-    return ids?.length ? new Set(ids) : null;
+    const ids = lensHover?.length ? lensHover : lensFocus.length ? lensFocus : lensTool.length ? lensTool : lensSession?.active != null ? activeLensNodes(lensSession) : null;
+    // A fork's saved lens may still name the nodes it was made on; they point at the forks now.
+    const map = lensSession?.id_map || {};
+    return ids?.length ? new Set(ids.map((id) => map[id] || id)) : null;
   }, [appliedFlash, lensOpen, lensHover, lensFocus, lensTool, lensSession]);
+
+  // A node's name, also for the nodes lens cards propose (not in the structure yet).
+  const nodeName = (id) => findMaterial(plan, id)?.item.name || lensSession?.cards.flatMap((c) => c.new_nodes || []).find((n) => n.id === id)?.name || id;
+
+  // Nodes a card would add, drawn faintly in the graph: the hovered card's, else the open card's. Nothing is added
+  // until the lens is applied.
+  const lensGhost = useMemo(() => {
+    if (!lensOpen || !lensSession || appliedFlash?.length) return null;
+    const card = lensSession.cards[lensHoverCard ?? (lensHover?.length ? -1 : lensSession.active ?? -1)];
+    const nodes = (card?.new_nodes || []).filter((n) => !presetHas(preset, n.id));
+    return nodes.length ? { nodes, links: card.new_links || [] } : null;
+  }, [lensOpen, lensSession, lensHoverCard, lensHover, appliedFlash, plan, preset]);
+
+  // Opens the lens a fork was made with, its tools ready to use again.
+  const openSavedLens = (id) => {
+    const lens = findMaterial(plan, id)?.item.lens;
+    if (!lens || !outputs[pid]) return;
+    setLens(sessionFromSaved(pid, lens));
+    setLensHover(null);
+    setLensHoverCard(null);
+    setLensOpen(true);
+  };
 
   // ---- history (ai-logs) ----
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -402,6 +620,7 @@ export default function App() {
     setLens(st.lens || null);
     setLensOpen(!!st.lensOpen);
     setLensHover(null);
+    setLensHoverCard(null);
     setAppliedFlash(null);
     setPlan(st.plan || emptyPlan());
     setActiveId(st.activeId || st.plan?.presets?.[0]?.id || null);
@@ -761,6 +980,7 @@ export default function App() {
                 badges={badges}
                 warnings={nodeWarnings}
                 highlight={lensHighlight}
+                ghost={lensGhost}
                 fitKey={lensOpen}
                 flashKey={flash?.key}
                 busyIds={busyIds}
@@ -784,7 +1004,7 @@ export default function App() {
                 check={shownCheck}
                 presetName={preset?.name}
                 stale={checkStale}
-                nameOf={(id) => findMaterial(plan, id)?.item.name || id}
+                nameOf={nodeName}
                 onFlash={(i) => flashIssues(i == null ? shownCheck.issues : [shownCheck.issues[i]])}
                 onClose={() => {
                   setCheck(null);
@@ -805,8 +1025,12 @@ export default function App() {
               build: running.find((j) => j.task === 'lens_build' && j.meta.presetId === pid),
               repair: running.find((j) => j.task === 'lens_repair' && j.meta.presetId === pid),
               apply: running.find((j) => j.task === 'lens_apply' && j.meta.presetId === pid),
+              zoom: running.find((j) => j.task === 'lens_zoom' && j.meta.presetId === pid && j.meta.index === lensSession?.active),
+              editOptions: running.find((j) => j.task === 'lens_edit_options' && j.meta.presetId === pid && j.meta.index === lensSession?.active),
+              edit: running.find((j) => j.task === 'lens_edit' && j.meta.presetId === pid && j.meta.index === lensSession?.active),
+              levels: running.filter((j) => j.task === 'lens_zoom_level' && j.meta.presetId === pid && j.meta.index === lensSession?.active),
             }}
-            nameOf={(id) => findMaterial(plan, id)?.item.name || id}
+            nameOf={nodeName}
             onInspect={inspectLens}
             onBuild={buildLens}
             onOpenCard={(i) => setLens((l) => ({ ...l, active: i }))}
@@ -817,11 +1041,22 @@ export default function App() {
             }}
             onApply={applyLens}
             onRepair={repairLens}
+            onZoom={zoomLens}
+            onZoomLevel={pickZoomLevel}
+            onExitZoom={exitZoom}
+            onEdit={editLens}
+            onEditPick={pickEditOption}
+            onEditDismiss={dismissEditOptions}
+            onUndoEdit={undoLensEdit}
             onClose={() => {
               setLensOpen(false);
               setLensHover(null);
+              setLensHoverCard(null);
             }}
-            onHover={setLensHover}
+            onHover={(ids, card) => {
+              setLensHover(ids);
+              setLensHoverCard(card ?? null);
+            }}
             onTool={setLensTool}
             onFocus={setLensFocus}
           />
@@ -870,6 +1105,7 @@ export default function App() {
                 onAddToPreset={(id) => addMaterialToPreset(id)}
                 onRemoveFromPreset={(id) => removeNodes([id])}
                 onDeleteMaterial={deleteMaterial}
+                onOpenLens={outputs[pid] ? openSavedLens : null}
                 onDuplicatePreset={duplicatePreset}
                 onDeletePreset={deletePreset}
               />

@@ -7,7 +7,8 @@
     "additions",
     "removals",
     "links",
-    "code",
+    "edits",
+    "added_code",
     "notes"
   ],
   "properties": {
@@ -94,7 +95,7 @@
               "string",
               "null"
             ],
-            "description": "Compact JSON text of hand-made data; null = unchanged, empty string = remove"
+            "description": "Compact JSON text of hand-made data; {\"$state\": \"path\"} inside it refers to a value of the captured state; null = unchanged, empty string = remove"
           }
         }
       }
@@ -159,7 +160,7 @@
           },
           "artist_data": {
             "type": "string",
-            "description": "Compact JSON text, or empty"
+            "description": "Compact JSON text (may refer to the captured state with {\"$state\": \"path\"}), or empty"
           }
         }
       }
@@ -193,7 +194,26 @@
         "description": "Complete new members (collection) or targets (behavior)."
       }
     },
-    "code": {
+    "edits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target",
+          "code"
+        ],
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "added_code": {
       "type": "string"
     },
     "notes": {

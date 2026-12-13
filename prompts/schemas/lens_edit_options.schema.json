@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "options",
+    "start"
+  ],
+  "properties": {
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "summary",
+          "change",
+          "thumbnail"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "change": {
+            "type": "string",
+            "description": "What the build implements; not shown to the artist."
+          },
+          "thumbnail": {
+            "type": "string",
+            "description": "<svg viewBox=\"0 0 160 100\">…</svg>"
+          }
+        }
+      }
+    },
+    "start": {
+      "type": "integer",
+      "description": "Index into options of the recommended one."
+    }
+  }
+}

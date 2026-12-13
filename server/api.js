@@ -4,6 +4,8 @@ import { callLLM } from './llm.js';
 import { readPrompt, readSchema, fill } from './prompts.js';
 import { createLogger } from './logger.js';
 import { listLogs, readLog } from './history.js';
+import { assembleLens } from './lensAssemble.js';
+import { finishApply } from './artistData.js';
 
 // Each task = one system prompt, one user template, one output schema (all in /prompts).
 const TASKS = {
@@ -14,21 +16,52 @@ const TASKS = {
   check: { system: 'check.system.md', user: 'check.user.md', schema: 'check.schema.json' },
   // Lens: cards for a concern, the lens program for one card, its repair, and applying it back to the nodes.
   lens_ideas: { system: 'lens_ideas.system.md', user: 'lens_ideas.user.md', schema: 'lens_ideas.schema.json' },
-  lens_build: { system: 'lens_build.system.md', user: 'lens_build.user.md', schema: 'lens_build.schema.json' },
+  // lens_build returns declaration-level edits; the server assembles the full program into `code`.
+  lens_build: {
+    system: 'lens_build.system.md',
+    user: 'lens_build.user.md',
+    schema: 'lens_build.schema.json',
+    // Its own reasoning effort (most of its time is writing code, not thinking); DORIN_LENS_BUILD_EFFORT overrides.
+    effort: 'low',
+    post: (out, vars) => ({ ...out, code: assembleLens(vars.code, out.edits, out.added_code) }),
+  },
+  // Semantic zoom of a built lens: lens_zoom lays out levels of abstraction on one axis (thumbnails and descriptions, no program);
+  // lens_zoom_level builds a level when the artist picks it, as edits to the program zoomed from.
+  lens_zoom: { system: 'lens_zoom.system.md', user: 'lens_zoom.user.md', schema: 'lens_zoom.schema.json' },
+  lens_zoom_level: {
+    system: 'lens_zoom_level.system.md',
+    user: 'lens_zoom_level.user.md',
+    schema: 'lens_zoom_level.schema.json',
+    effort: 'low',
+    post: (out, vars) => ({ ...out, code: assembleLens(vars.code, out.edits, out.added_code) }),
+  },
+  // Changing the tools of the lens shown in words: lens_edit_options lays out ways to do it (thumbnails and descriptions, no program);
+  // lens_edit builds the one the artist picks, as edits to that program.
+  lens_edit_options: { system: 'lens_edit_options.system.md', user: 'lens_edit_options.user.md', schema: 'lens_edit_options.schema.json' },
+  lens_edit: {
+    system: 'lens_edit.system.md',
+    user: 'lens_edit.user.md',
+    schema: 'lens_edit.schema.json',
+    effort: 'low',
+    post: (out, vars) => ({ ...out, code: assembleLens(vars.code, out.edits, out.added_code) }),
+  },
   lens_repair: { system: 'lens_repair.system.md', user: 'lens_repair.user.md', schema: 'lens_repair.schema.json' },
-  lens_apply: { system: 'lens_apply.system.md', user: 'lens_apply.user.md', schema: 'lens_apply.schema.json' },
+  // lens_apply: node changes, and the final sketch as edits to the lens program; hand-made data is referenced, not
+  // written out (artistData.js resolves it and puts it in the sketch as ARTIST_DATA).
+  lens_apply: { system: 'lens_apply.system.md', user: 'lens_apply.user.md', schema: 'lens_apply.schema.json', effort: 'low', post: finishApply },
 };
 
 export function dorinApi(env) {
   const apiKey = env.OPENAI_API_KEY;
   const model = env.DORIN_MODEL || 'gpt-6.2-sol';
-  const effort = env.DORIN_REASONING_EFFORT || 'medium';
+  const defaultEffort = env.DORIN_REASONING_EFFORT || 'medium';
   const writeLog = createLogger(env.DORIN_LOG_DIR || 'ai-logs');
 
   // app: { state, meta } sent by the browser — the app's state right before this call, so the log can restore it.
   // images: data URLs attached to the user message (the lens sends the artwork frame and the artist's annotations).
   async function run(task, vars, signal, app = {}, images = []) {
     const spec = TASKS[task];
+    const effort = (spec.effort && (env[`DORIN_${task.toUpperCase()}_EFFORT`] || spec.effort)) || defaultEffort;
     const system = fill(readPrompt(spec.system), vars);
     const user = fill(readPrompt(spec.user), vars);
     const schema = readSchema(spec.schema);
@@ -47,10 +80,11 @@ export function dorinApi(env) {
       entry.duration_ms = Date.now() - started;
       entry.usage = out.response.usage;
       entry.response_id = out.response.id;
-      entry.output = out.parsed;
       entry.raw_response = out.response;
+      entry.output = out.parsed;
+      if (spec.post) entry.output = spec.post(out.parsed, vars);
       const logFile = save();
-      return { result: out.parsed, log: logFile };
+      return { result: entry.output, log: logFile };
     } catch (err) {
       entry.duration_ms = Date.now() - started;
       entry.cancelled = !!signal?.aborted;

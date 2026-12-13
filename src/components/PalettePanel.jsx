@@ -22,6 +22,7 @@ function Card({ plan, item, type, preset, selected, busy, onSelect, onAdd }) {
         <div className="pal-name">{item.name || item.id}</div>
         <div className="pal-meta">
           {used ? <span className="pal-used">in preset</span> : <span className="muted">not used</span>}
+          {item.forked_from && <span className="muted" title={`Forked from ${findMaterial(plan, item.forked_from)?.item.name || item.forked_from}`}>⑂ fork</span>}
           {alts > 0 && <span className="alt-badge">⇄ {alts}</span>}
         </div>
       </div>

@@ -89,4 +89,18 @@ export const BehaviorNode = memo(function BehaviorNode({ data, selected }) {
   );
 });
 
-export const nodeTypes = { entity: EntityNode, behavior: BehaviorNode };
+// A node a lens card would add: shown faintly until the lens is applied.
+export const GhostNode = memo(function GhostNode({ data }) {
+  const { item, lens } = data;
+  return (
+    <div className={`node ghost ${item.type} ${lens === 'on' ? 'ghost-on' : ''}`} title="Proposed by this lens; added only if you apply it">
+      <Handle type="target" position={Position.Left} isConnectable={false} />
+      <div className="node-kind">+ new {item.type}</div>
+      <div className="node-name">{item.name}</div>
+      {item.summary && <div className="node-sub">{item.summary}</div>}
+      <Handle type="source" position={Position.Right} isConnectable={false} />
+    </div>
+  );
+});
+
+export const nodeTypes = { entity: EntityNode, behavior: BehaviorNode, ghost: GhostNode };

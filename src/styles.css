@@ -342,6 +342,27 @@ main.lens-mode .graph { flex: 0 0 34%; }
   position: absolute; left: 10px; bottom: 10px; padding: 5px 10px; border-radius: 6px; font-size: 12px;
   background: rgba(255, 255, 255, 0.92); border: 1px solid var(--line);
 }
+.lens-editbar, .lens-zoombar { display: flex; gap: 6px; align-items: center; }
+.lens-editbar input, .lens-zoombar input { flex: 1; min-width: 0; font-size: 12px; }
+.lens-editbar button, .lens-zoombar button { font-size: 12px; padding: 4px 10px; white-space: nowrap; }
+.lens-zoom { display: flex; flex-direction: column; gap: 5px; background: #f6f5fd; border: 1px solid #dcd8f6; border-radius: 8px; padding: 6px 10px; }
+.lens-zoom-head { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.lens-zoom-slider { display: flex; align-items: center; gap: 8px; }
+.lens-zoom-slider input { flex: 1; accent-color: #5b4bd6; }
+.lens-zoom-levels { display: grid; gap: 6px; }
+.lens-zoom-level { display: flex; flex-direction: column; gap: 3px; padding: 4px; text-align: left; font-size: 11px; line-height: 1.25; background: #fff; }
+.lens-zoom-level.on { border-color: #5b4bd6; box-shadow: 0 0 0 2px #5b4bd6; }
+.lens-zoom-level.aim { border-color: #a99ff0; border-style: dashed; }
+.lens-zoom-thumb { display: block; aspect-ratio: 16 / 10; border-radius: 4px; overflow: hidden; background: #f4f3ef; }
+.lens-zoom-thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.lens-zoom-name { display: flex; gap: 5px; align-items: center; font-weight: 600; }
+.lens-zoom-sum { color: var(--muted); }
+.lens-zoom-rec { margin-left: auto; font-size: 10px; font-weight: 500; color: #5b4bd6; background: #ece9fc; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+.lens-zoom-slider input.unpicked { opacity: 0.45; }
+.lens-zoom-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; border: 1px solid currentColor; opacity: 0.6; }
+.lens-zoom-dot.built { background: currentColor; opacity: 1; }
+.lens-zoom-dot.building { border-style: dashed; animation: lens-spin 1.2s linear infinite; opacity: 1; }
+@keyframes lens-spin { to { transform: rotate(360deg); } }
 .lens-hint { font-size: 12px; color: #3d3399; background: #f1effd; border: 1px solid #d4cff5; border-radius: 6px; padding: 6px 10px; }
 .lens-error { display: flex; gap: 8px; align-items: flex-start; background: #fdecea; border: 1px solid #f3c4bd; border-radius: 6px; padding: 6px 10px; }
 .lens-error pre { flex: 1; margin: 0; white-space: pre-wrap; font-size: 11px; color: var(--danger); }
@@ -379,3 +400,14 @@ main.lens-mode .graph { flex: 0 0 34%; }
 .annot-colors { display: inline-flex; gap: 4px; margin-left: 2px; }
 .annot-color { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
 .annot-color.on { box-shadow: 0 0 0 2px #5b4bd6; }
+
+/* nodes a lens card would add (ghosts until the lens is applied) */
+.node.ghost { border-style: dashed; border-width: 1.5px; box-shadow: none; opacity: 0.5; animation: ghostIn 0.25s ease-out; }
+.node.ghost.entity { background: rgba(233, 243, 241, 0.55); }
+.node.ghost.behavior { background: rgba(250, 239, 227, 0.55); }
+.node.ghost.ghost-on { opacity: 0.8; border-color: #5b4bd6; }
+.node.ghost .react-flow__handle { opacity: 0; }
+@keyframes ghostIn { from { opacity: 0; } to { opacity: 0.5; } }
+.edge-ghost .react-flow__edge-path { stroke: #9a95b8; stroke-width: 1.3; stroke-dasharray: 3 4; opacity: 0.7; }
+.lens-card-new { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+.lens-card-new span { font-size: 11px; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 0 7px; }

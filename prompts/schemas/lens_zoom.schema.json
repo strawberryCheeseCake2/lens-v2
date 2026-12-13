@@ -1,0 +1,100 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "axis",
+    "levels",
+    "start"
+  ],
+  "properties": {
+    "axis": {
+      "type": "string"
+    },
+    "levels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "summary",
+          "node_ids",
+          "inspect",
+          "tools",
+          "thumbnail"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "node_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "inspect": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "shows"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "shows": {
+                "type": "string"
+              }
+            }
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "gesture",
+                "effect",
+                "node_ids"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "gesture": {
+                  "type": "string",
+                  "description": "What the artist does on the canvas."
+                },
+                "effect": {
+                  "type": "string",
+                  "description": "Which logic the gesture changes and how the artwork responds."
+                },
+                "node_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "thumbnail": {
+            "type": "string",
+            "description": "<svg viewBox=\"0 0 160 100\">\u2026</svg>"
+          }
+        }
+      },
+      "description": "Most abstract first."
+    },
+    "start": {
+      "type": "integer",
+      "description": "Index into levels of the level recommended to look at first."
+    }
+  }
+}

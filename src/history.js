@@ -6,7 +6,7 @@
 // Older logs have no snapshot. They are replayed instead: the nearest earlier `plan` log gives the design,
 // then every later successful thumbnail / generate / repair up to the chosen log is laid on top.
 import { normalizePlan, structureForLLM, resolvePreset } from './structure.js';
-import { applyLensResult, newLensSession, normalizeCards } from './lens.js';
+import { applyLensResult, cardIds, renameNodeMarks, savedLensOf, newEditOptions, newLensSession, newZoom, normalizeCards, updateBuilt } from './lens.js';
 
 const ok = (e) => !e.error && e.output != null;
 
@@ -66,12 +66,51 @@ function fromSnapshot(entry) {
       break;
     case 'lens_repair': {
       const built = state.lens?.built?.[meta.index];
-      if (built) state.lens = { ...state.lens, built: { ...state.lens.built, [meta.index]: { ...built, code: entry.output.code } }, active: meta.index };
+      if (!built) break;
+      const code = entry.output.code;
+      const level = meta.level ?? null;
+      state.lens = updateBuilt(state.lens, meta.index, (b) =>
+        level == null ? { ...b, code } : b.zoom?.built[level] ? { ...b, zoom: { ...b.zoom, current: level, built: { ...b.zoom.built, [level]: { ...b.zoom.built[level], code } } } } : b
+      );
+      state.lens.active = meta.index;
+      break;
+    }
+    case 'lens_edit_options':
+    case 'lens_edit': {
+      if (!state.lens?.built?.[meta.index]) break;
+      const level = meta.level ?? null;
+      // lens_edit_options: the options shown on the program; lens_edit: the program after the picked option, the previous one kept for undo.
+      const next = (p) => {
+        const { prev: _p, editOptions: _e, ...before } = p;
+        return entry.task === 'lens_edit' ? { ...entry.output, prev: before } : { ...p, editOptions: newEditOptions(entry.output, entry.input_vars) };
+      };
+      state.lens = updateBuilt(state.lens, meta.index, (b) => {
+        if (level == null) return next(b);
+        const cur = b.zoom?.built[level];
+        return cur ? { ...b, zoom: { ...b.zoom, current: level, built: { ...b.zoom.built, [level]: next(cur) } } } : b;
+      });
+      state.lens.active = meta.index;
+      break;
+    }
+    case 'lens_zoom': {
+      if (!state.lens?.built?.[meta.index]) break;
+      const known = new Set([...(entry.input_vars.structure?.entities || []), ...(entry.input_vars.structure?.behaviors || [])].map((m) => m.id));
+      const zoom = newZoom(entry.output, { query: meta.query || '', base: { code: entry.input_vars.code, state: meta.base_state ?? null }, knownIds: cardIds(state.lens?.cards?.[meta.index], known) });
+      state.lens = { ...updateBuilt(state.lens, meta.index, (b) => ({ ...b, zoom })), active: meta.index };
+      break;
+    }
+    case 'lens_zoom_level': {
+      const zoom = state.lens?.built?.[meta.index]?.zoom;
+      if (!zoom || zoom.id !== meta.zoomId) break;
+      state.lens = { ...updateBuilt(state.lens, meta.index, (b) => ({ ...b, zoom: { ...zoom, current: meta.level, built: { ...zoom.built, [meta.level]: entry.output } } })), active: meta.index };
       break;
     }
     case 'lens_apply': {
-      state.plan = applyLensResult(state.plan, meta.presetId, entry.output, meta.scope).plan;
-      state.outputs[meta.presetId] = { code: entry.output.code, notes: [entry.output.explanation, entry.output.notes].filter(Boolean).join('\n\n') };
+      const applied = applyLensResult(state.plan, meta.presetId, entry.output, meta.scope, savedLensOf(state.lens, meta.index, entry.input_vars?.state ?? null));
+      state.plan = applied.plan;
+      const pos = (state.positions[meta.presetId] ||= {});
+      for (const [id, fid] of Object.entries(applied.forkOf)) if (pos[id]) pos[fid] = { ...pos[id] };
+      state.outputs[meta.presetId] = { code: renameNodeMarks(entry.output.code, { ...applied.idMap, ...applied.forkOf }), notes: [entry.output.explanation, entry.output.notes].filter(Boolean).join('\n\n') };
       state.lens = null;
       notes.push('Node thumbnails are as they were before this apply; redraw them if needed.');
       break;

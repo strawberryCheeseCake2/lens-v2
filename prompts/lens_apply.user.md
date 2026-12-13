@@ -10,5 +10,5 @@ The card the lens was built from:
 Captured lens state:
 {{state}}
 
-Lens program:
+Lens program (write the final sketch as edits to it):
 {{code}}

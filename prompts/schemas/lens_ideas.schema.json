@@ -18,6 +18,8 @@
           "title",
           "summary",
           "node_ids",
+          "new_nodes",
+          "new_links",
           "inspect",
           "tools",
           "thumbnail"
@@ -33,6 +35,68 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "new_nodes": {
+            "type": "array",
+            "description": "Nodes this card would add, only when its idea needs something no existing node is; usually empty.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "id",
+                "name",
+                "summary"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "entity",
+                    "behavior"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "description": "New snake_case id, not in the structure"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string",
+                  "description": "A few words: what it is"
+                }
+              }
+            }
+          },
+          "new_links": {
+            "type": "array",
+            "description": "Links of the new nodes: target = behavior acts on entity; member = entity is a member of collection entity. Each has at least one new node.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "from",
+                "to"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "target",
+                    "member"
+                  ]
+                },
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                }
+              }
             }
           },
           "inspect": {

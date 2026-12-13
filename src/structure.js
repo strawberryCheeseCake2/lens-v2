@@ -171,7 +171,8 @@ export function applyAlternative(plan, preset, alt) {
   return { preset: next, removed, incoming };
 }
 
-const stripThumb = ({ thumbnail_code, ...rest }) => rest;
+// A fork's saved lens (program code) is for the artist to reopen, not for the model.
+const stripThumb = ({ thumbnail_code, lens, ...rest }) => rest;
 
 // What the model sees for generate/repair: the active preset as one graph (overrides applied), without thumbnail code.
 export function structureForLLM(resolved) {
