@@ -35,8 +35,40 @@ function bridgeScript(token, overlay) {
       if(!saving){ try{ var s0=typeof lens.capture==='function'?lens.capture():undefined; last=s0===undefined?null:JSON.stringify(s0); }catch(e){} saving=true; setInterval(autosave,700); }
     })();
   }
+  // Play / pause for animated programs. "Animated" means the canvas changes while nobody touches it; the app's button
+  // calls noLoop()/loop(). While paused, input still draws one frame so the tools keep working.
+  var paused=false, animated=false, lastInput=0, lastSig=null, sigInput=0;
+  function reportAnim(){ post('anim',{animated:animated,playing:!paused}); }
+  // A pause asked before the program is seen to move waits for that (a still program never shows the button).
+  var wantPause=false;
+  function setPlaying(on){
+    wantPause=!on;
+    if(!on && !animated){ reportAnim(); return; }
+    paused=!on;
+    try{ if(window._renderer && typeof draw==='function'){ if(on){ if(!isLooping()) loop(); } else if(isLooping()) noLoop(); } }catch(e){}
+    reportAnim();
+  }
+  function signature(){
+    var c=document.querySelector('canvas'); if(!c) return null;
+    try{ var t=document.createElement('canvas'); t.width=t.height=12; var g=t.getContext('2d'); g.drawImage(c,0,0,12,12);
+      return Array.prototype.join.call(g.getImageData(0,0,12,12).data,','); }catch(e){ return null; }
+  }
+  ['pointerdown','pointermove','pointerup','wheel','keydown','keyup'].forEach(function(ev){
+    window.addEventListener(ev,function(){ lastInput=Date.now(); if(paused){ setTimeout(function(){ try{ if(window._renderer && !isLooping()) redraw(); }catch(e){} },0); } },true);
+  });
+  setInterval(function(){
+    if(!window._renderer || typeof draw!=='function') return;
+    if(paused){ try{ if(isLooping()) noLoop(); }catch(e){} return; }
+    if(animated) return;
+    var looping=false; try{ looping=isLooping(); }catch(e){}
+    if(!looping){ lastSig=null; return; }
+    var sig=signature(), quiet=Date.now()-lastInput>500 && sigInput===lastInput;
+    if(sig && lastSig && sig!==lastSig && quiet){ animated=true; if(wantPause) setPlaying(false); else reportAnim(); }
+    lastSig=sig; sigInput=lastInput;
+  },400);
   window.addEventListener('message',function(e){
     var m=e.data; if(!m||m.__dorinLensIn!==token) return;
+    if(m.type==='play') setPlaying(!!m.value);
     if(m.type==='tool' && lens.tool!==m.value){ lens.tool=m.value; window.dispatchEvent(new Event('dorinlens:tool')); redrawIfStill(); }
     if(m.type==='overlay' && lens.overlay!==!!m.value){ lens.overlay=!!m.value; window.dispatchEvent(new Event('dorinlens:overlay')); redrawIfStill(); }
     if(m.type==='restore') restore(m.value);
@@ -53,14 +85,15 @@ function bridgeScript(token, overlay) {
 // A lens program in a sandboxed iframe. The app owns the tool buttons and the lens-layer toggle;
 // the program reports its tools, what it is pointing at (node ids) and, on request, its captured state.
 // savedState: capture() JSON text to restore when the program runs (null: its starting values); onState(text): the state as it changes.
-export default function LensFrame({ code, overlay, tool, onTools, onFocus, onError, captureRef, savedState, onState, className }) {
+// playing: false pauses an animated program; onAnim(animated, playing): whether it moves on its own, reported once seen.
+export default function LensFrame({ code, overlay, tool, playing = true, onAnim, onTools, onFocus, onError, captureRef, savedState, onState, className }) {
   const frame = useRef(null);
   const token = useMemo(() => Math.random().toString(36).slice(2), [code]);
   const initial = useRef({ overlay });
   const doc = useMemo(() => buildDoc(code, token, '#f4f3ef', bridgeScript(token, initial.current.overlay)), [code, token]);
   const pending = useRef(null);
   const handlers = useRef({});
-  handlers.current = { onTools, onFocus, onError, onState, savedState };
+  handlers.current = { onTools, onFocus, onError, onState, onAnim, savedState };
 
   const send = (type, value) => frame.current?.contentWindow?.postMessage({ __dorinLensIn: token, type, value }, '*');
 
@@ -72,6 +105,7 @@ export default function LensFrame({ code, overlay, tool, onTools, onFocus, onErr
       if (m.__dorinLens !== token) return;
       if (m.type === 'tools') handlers.current.onTools?.(m.data.tools, m.data.tool);
       if (m.type === 'focus') handlers.current.onFocus?.(m.data.ids);
+      if (m.type === 'anim') handlers.current.onAnim?.(m.data.animated, m.data.playing);
       if (m.type === 'autosave') handlers.current.onState?.(m.data, code);
       if (m.type === 'state' && pending.current?.id === m.data.id) pending.current.finish(m.data);
     };
@@ -80,6 +114,8 @@ export default function LensFrame({ code, overlay, tool, onTools, onFocus, onErr
   }, [token]);
 
   useEffect(() => send('overlay', overlay), [overlay, token]);
+  useEffect(() => send('play', playing), [playing, token]);
+  useEffect(() => handlers.current.onAnim?.(false, playing), [token]);
   useEffect(() => {
     if (tool) send('tool', tool);
   }, [tool, token]);
@@ -116,6 +152,7 @@ export default function LensFrame({ code, overlay, tool, onTools, onFocus, onErr
       onLoad={() => {
         send('restore', handlers.current.savedState ?? null);
         send('overlay', overlay);
+        if (!playing) send('play', false);
         if (tool) send('tool', tool);
       }}
     />

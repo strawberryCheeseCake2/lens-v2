@@ -118,7 +118,7 @@ export function zoomKeys(key) {
 // The program an option is built on: that of the nearest built choice above it, or the program zoomed from.
 export function zoomBaseFor(z, key) {
   const above = zoomKeys(zoomParent(key)).reverse().find((k) => z.built[k]);
-  return above ? { code: z.built[above].code, state: null, key: above } : { code: z.base.code, state: z.base.state, key: null };
+  return above ? { code: z.built[above].code, state: z.built[above].startState ?? null, key: above } : { code: z.base.code, state: z.base.state, key: null };
 }
 
 // Zooms left are kept on the built card (zoomHistory, most recent first) so they can be revisited as they were.

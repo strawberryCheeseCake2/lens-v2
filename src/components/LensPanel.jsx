@@ -41,6 +41,9 @@ export default function LensPanel({
   const [compare, setCompare] = useState(false);
   const [tools, setTools] = useState([]);
   const [tool, setTool] = useState(null);
+  // Play / pause for a lens that animates; the choice carries over to the next lens program.
+  const [animated, setAnimated] = useState(false);
+  const [playing, setPlaying] = useState(true);
   const [error, setError] = useState(null);
   const captureRef = useRef(null);
   // Free-form annotation over the artwork, sent with the concern.
@@ -89,7 +92,7 @@ export default function LensPanel({
 
   // What the artist has set in the program shown (capture() JSON text), carried into a zoom; null when not readable.
   const captureState = async () => {
-    const saved = program?.code ? savedStates.current.get(program.code) ?? null : null;
+    const saved = program?.code ? savedStates.current.get(program.code) ?? program.startState ?? null : null;
     if (!showLens || !captureRef.current) return saved;
     const c = await captureRef.current();
     return c.state ?? saved;
@@ -225,6 +228,11 @@ export default function LensPanel({
               ))}
               {!tools.length && <span className="muted small">waiting for the lens tools…</span>}
               <span className="spacer" />
+              {animated && !compare && showLens && (
+                <button className={`lens-play ${playing ? '' : 'on'}`} onClick={() => setPlaying((v) => !v)} title={playing ? 'Pause the animation' : 'Play the animation'}>
+                  {playing ? '❚❚ Pause' : '▶ Play'}
+                </button>
+              )}
               <label className="lens-check" title="Show or hide the lens layer (overlays, ghosts, handles)">
                 <input type="checkbox" checked={overlay} disabled={compare} onChange={(e) => setOverlay(e.target.checked)} /> lens layer
               </label>
@@ -430,11 +438,13 @@ export default function LensPanel({
                 code={program.code}
                 overlay={overlay}
                 tool={tool}
+                playing={playing}
+                onAnim={(a) => setAnimated(a)}
                 onTools={onTools}
                 onFocus={onFocus}
                 onError={onLensError}
                 captureRef={captureRef}
-                savedState={savedStates.current.get(program.code) ?? null}
+                savedState={savedStates.current.get(program.code) ?? program.startState ?? null}
                 onState={onLensState}
                 className="lens-frame"
               />

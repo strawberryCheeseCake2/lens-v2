@@ -457,7 +457,7 @@ export default function App() {
       setLens((l) =>
         updateShown(l, index, level, sameOptions, (p) => {
           const { prev: _p, editOptions: _e, ...before } = p;
-          return { ...result, prev: before };
+          return { ...result, startState: eo.vars.state === noState ? null : eo.vars.state, prev: before };
         })
       );
     } catch (e) {
@@ -576,7 +576,9 @@ export default function App() {
         { presetId: pid, index, zoomId: zoom.id, level: key, base: base.key, state: state ?? null }
       );
       if (!result) return;
-      setLens((l) => updateBuilt(l, index, (b) => updateZoom(b, zoom.id, (z) => ({ ...z, built: { ...z.built, [key]: result } }))));
+      // startState: what the artist had set in the base program, restored when this program first runs (before it has its own).
+      const built = { ...result, startState: state ?? base.state ?? null };
+      setLens((l) => updateBuilt(l, index, (b) => updateZoom(b, zoom.id, (z) => ({ ...z, built: { ...z.built, [key]: built } }))));
     } catch (e) {
       fail(e);
     }
