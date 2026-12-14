@@ -1,0 +1,384 @@
+{
+  "task": "generate",
+  "timestamp": "2026-12-14T05:39:40.809Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "물결이 지나간 자리",
+      "concept": "화면을 스쳐 지나가는 가벼운 물살이다. 세 띠가 같은 방향으로 흐르되 점마다 속도가 달라, 띠는 계속 이어지면서도 같은 점무늬를 반복하지 않는다.",
+      "entities": [
+        {
+          "id": "drift_grain",
+          "name": "물빛 알갱이",
+          "kind": "primitive",
+          "description": "눈에 보이지 않는 물살을 드러내는 작은 부유 입자다.",
+          "appearance": "짙은 남색 바탕에 옅은 청록색 점이 수백 개 떠 있다. 점의 크기는 핀 끝에서 쌀알 정도까지 조금씩 다르다.",
+          "members": []
+        },
+        {
+          "id": "surface_current",
+          "name": "너른 여울",
+          "kind": "collection",
+          "description": "나란한 방향으로 흘러 화면 전체에서 한 장의 물결처럼 읽히는 알갱이 무리다.",
+          "appearance": "청록 점들이 왼쪽에서 오른쪽으로 이어지는 너른 띠 세 개를 이룬다. 띠는 완만히 굽고, 가장자리에서는 점 사이가 성기다.",
+          "members": [
+            "drift_grain"
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "shared_drift",
+          "name": "나란히 타는 물살",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "이웃한 알갱이들이 같은 굽이를 지나가면서도 한 줄에 고정되지는 않는다.",
+          "mechanism": "세 띠에 같은 오른쪽 평균 속도를 주고, 위아래 속도는 위치와 시간에 따라 부드럽게 변하는 공통 노이즈에서 얻는다. 알갱이마다 작은 속도 차이를 주되 띠의 중심선에서 멀어지면 안쪽을 향한 약한 힘을 더한다. 오른쪽을 벗어난 점은 왼쪽의 같은 띠에서 밝기를 서서히 되찾는다.",
+          "targets": [
+            "surface_current"
+          ]
+        }
+      ]
+    },
+    "width": "800",
+    "height": "800"
+  },
+  "system": "You write procedural artworks in p5.js 1.11 from an approved semantic structure.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## How to write the sketch\n\n- The structure is the specification, and the user has reviewed and possibly edited it. Every entity must exist in the artwork as described in its `appearance`. Every behavior must be implemented as described in its `mechanism`, acting on exactly its `targets`. Do not replace a described behavior with a simpler or more generic one.\n- A node may carry `artist_data`: JSON text with values the artist set by hand (painted regions, drawn curves, demonstrated paths, chosen values; coordinates normalized 0–1 to the canvas). Embed it as data in that node's code and use it as its `appearance` or `mechanism` says, exactly, not an approximation of it.\n- Where the structure is silent, make the choices that best serve the artwork's `concept`. You decide everything at the code level: data structures, algorithms, rendering, composition, timing. Use whatever p5.js offers that the piece needs.\n- Make the code mirror the structure so a person can trace each node into the sketch: give each entity and each behavior its own clearly separated code (a class, a function, or a block) and mark it with a comment that starts with its id in square brackets, e.g. `// [entity_id] Name`.\n- Write global-mode p5.js: define `setup()` and `draw()` (and input handlers such as `mousePressed()` when a behavior needs them). Call `createCanvas(800, 800)` in `setup()`.\n- The sketch must be self-contained: no external assets, no `loadX` calls, no libraries other than p5, no DOM elements outside the canvas.\n- It must run without errors and stay responsive: keep per-frame work bounded.\n- Return code only in `code`, as a string: no Markdown fences, no `<script>` tags. Put anything the user should know (how to interact, choices you made where the structure was silent) in `notes`.\n",
+  "user": "Artwork prompt:\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n\nApproved structure:\n{\n  \"title\": \"물결이 지나간 자리\",\n  \"concept\": \"화면을 스쳐 지나가는 가벼운 물살이다. 세 띠가 같은 방향으로 흐르되 점마다 속도가 달라, 띠는 계속 이어지면서도 같은 점무늬를 반복하지 않는다.\",\n  \"entities\": [\n    {\n      \"id\": \"drift_grain\",\n      \"name\": \"물빛 알갱이\",\n      \"kind\": \"primitive\",\n      \"description\": \"눈에 보이지 않는 물살을 드러내는 작은 부유 입자다.\",\n      \"appearance\": \"짙은 남색 바탕에 옅은 청록색 점이 수백 개 떠 있다. 점의 크기는 핀 끝에서 쌀알 정도까지 조금씩 다르다.\",\n      \"members\": []\n    },\n    {\n      \"id\": \"surface_current\",\n      \"name\": \"너른 여울\",\n      \"kind\": \"collection\",\n      \"description\": \"나란한 방향으로 흘러 화면 전체에서 한 장의 물결처럼 읽히는 알갱이 무리다.\",\n      \"appearance\": \"청록 점들이 왼쪽에서 오른쪽으로 이어지는 너른 띠 세 개를 이룬다. 띠는 완만히 굽고, 가장자리에서는 점 사이가 성기다.\",\n      \"members\": [\n        \"drift_grain\"\n      ]\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"shared_drift\",\n      \"name\": \"나란히 타는 물살\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"이웃한 알갱이들이 같은 굽이를 지나가면서도 한 줄에 고정되지는 않는다.\",\n      \"mechanism\": \"세 띠에 같은 오른쪽 평균 속도를 주고, 위아래 속도는 위치와 시간에 따라 부드럽게 변하는 공통 노이즈에서 얻는다. 알갱이마다 작은 속도 차이를 주되 띠의 중심선에서 멀어지면 안쪽을 향한 약한 힘을 더한다. 오른쪽을 벗어난 점은 왼쪽의 같은 띠에서 밝기를 서서히 되찾는다.\",\n      \"targets\": [\n        \"surface_current\"\n      ]\n    }\n  ]\n}\n\nCanvas size: 800 x 800\n\nWrite the complete p5.js sketch.\n",
+  "duration_ms": 11903,
+  "usage": {
+    "input_tokens": 1311,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1308,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 1308,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 957,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 2268
+  },
+  "response_id": "resp_0f474e154f7dc807006b1f811cffa487d08da83d504b3a140a",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0f474e154f7dc807006b1f811cffa487d08da83d504b3a140a",
+    "object": "response",
+    "created_at": 1797226781,
+    "completed_at": 1797226792,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_0f474e154f7dc807006b1f811db6c487d085131cdd2b47ed0d",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"code\": \"let current;\\n\\n// [drift_grain] 물빛 알갱이\\nclass DriftGrain {\\n  constructor(band) {\\n    this.band = band;\\n    this.x = random(-12, width + 12);\\n    this.y = bandCenter(band, this.x) + grainOffset();\\n    this.size = 0.9 + 4.1 * pow(random(), 3.8);\\n    this.light = random(105, 224);\\n    this.speedOffset = 0;\\n    this.age = 1;\\n  }\\n\\n  render() {\\n    const a = constrain(this.age / 0.95, 0, 1);\\n    const fade = a * a * (3 - 2 * a);\\n    fill(169, 233, 222, this.light * fade);\\n    ellipse(this.x, this.y, this.size * 1.32, this.size * 0.74);\\n  }\\n}\\n\\n// [surface_current] 너른 여울\\nfunction bandCenter(band, x) {\\n  return 206 + 191 * band + 32 * sin(x * 0.0062 + band * 0.36) + 13 * sin(x * 0.011 - 0.8);\\n}\\n\\nfunction grainOffset() {\\n  return constrain(randomGaussian(0, 22), -65, 65);\\n}\\n\\nfunction makeSurfaceCurrent() {\\n  return Array.from({ length: 3 }, (_, band) => {\\n    const grains = Array.from({ length: 258 }, () => new DriftGrain(band));\\n    // Pair equal and opposite offsets so every band has the same mean speed.\\n    for (let i = 0; i < grains.length; i += 2) {\\n      const offset = random(0, 19);\\n      grains[i].speedOffset = offset;\\n      grains[i + 1].speedOffset = -offset;\\n    }\\n    return grains;\\n  });\\n}\\n\\n// [shared_drift] 나란히 타는 물살\\nfunction sharedDrift(bands, dt, t) {\\n  for (const band of bands) {\\n    for (const grain of band) {\\n      const center = bandCenter(grain.band, grain.x);\\n      const deviation = grain.y - center;\\n      const nextX = grain.x + (57 + grain.speedOffset) * dt;\\n      const flow = 39 * (noise(grain.x * 0.004, grain.y * 0.004, 8 + t * 0.17) - 0.5);\\n      const inward = -deviation * (0.085 + 0.0026 * abs(deviation));\\n      grain.y += bandCenter(grain.band, nextX) - center + (flow + inward) * dt;\\n      grain.x = nextX;\\n      grain.age += dt;\\n      if (grain.x > width + 12) {\\n        grain.x -= width + 24;\\n        grain.y = bandCenter(grain.band, grain.x) + grainOffset();\\n        grain.age = 0;\\n      }\\n    }\\n  }\\n}\\n\\nlet elapsed = 0;\\n\\nfunction setup() {\\n  createCanvas(800, 800);\\n  pixelDensity(1);\\n  noStroke();\\n  current = makeSurfaceCurrent();\\n}\\n\\nfunction draw() {\\n  const dt = min(deltaTime * 0.001, 0.04);\\n  elapsed += dt;\\n  sharedDrift(current, dt, elapsed);\\n  background(7, 17, 37);\\n  for (const band of current) {\\n    for (const grain of band) grain.render();\\n  }\\n}\",\n  \"notes\": \"짙은 남색 바탕 위로 옅은 청록빛 알갱이 774개가 세 띠를 이루어 흐릅니다. 세 띠의 평균 속도는 같지만, 알갱이마다 속도가 조금씩 달라 점무늬가 계속 바뀝니다. 오른쪽으로 사라진 알갱이는 같은 띠의 왼쪽에서 서서히 밝아집니다. 별도 조작 없이 재생됩니다.\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "generate",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "notes"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 1311,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 1308,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 1308,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 957,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 2268
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "code": "let current;\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(band) {\n    this.band = band;\n    this.x = random(-12, width + 12);\n    this.y = bandCenter(band, this.x) + grainOffset();\n    this.size = 0.9 + 4.1 * pow(random(), 3.8);\n    this.light = random(105, 224);\n    this.speedOffset = 0;\n    this.age = 1;\n  }\n\n  render() {\n    const a = constrain(this.age / 0.95, 0, 1);\n    const fade = a * a * (3 - 2 * a);\n    fill(169, 233, 222, this.light * fade);\n    ellipse(this.x, this.y, this.size * 1.32, this.size * 0.74);\n  }\n}\n\n// [surface_current] 너른 여울\nfunction bandCenter(band, x) {\n  return 206 + 191 * band + 32 * sin(x * 0.0062 + band * 0.36) + 13 * sin(x * 0.011 - 0.8);\n}\n\nfunction grainOffset() {\n  return constrain(randomGaussian(0, 22), -65, 65);\n}\n\nfunction makeSurfaceCurrent() {\n  return Array.from({ length: 3 }, (_, band) => {\n    const grains = Array.from({ length: 258 }, () => new DriftGrain(band));\n    // Pair equal and opposite offsets so every band has the same mean speed.\n    for (let i = 0; i < grains.length; i += 2) {\n      const offset = random(0, 19);\n      grains[i].speedOffset = offset;\n      grains[i + 1].speedOffset = -offset;\n    }\n    return grains;\n  });\n}\n\n// [shared_drift] 나란히 타는 물살\nfunction sharedDrift(bands, dt, t) {\n  for (const band of bands) {\n    for (const grain of band) {\n      const center = bandCenter(grain.band, grain.x);\n      const deviation = grain.y - center;\n      const nextX = grain.x + (57 + grain.speedOffset) * dt;\n      const flow = 39 * (noise(grain.x * 0.004, grain.y * 0.004, 8 + t * 0.17) - 0.5);\n      const inward = -deviation * (0.085 + 0.0026 * abs(deviation));\n      grain.y += bandCenter(grain.band, nextX) - center + (flow + inward) * dt;\n      grain.x = nextX;\n      grain.age += dt;\n      if (grain.x > width + 12) {\n        grain.x -= width + 24;\n        grain.y = bandCenter(grain.band, grain.x) + grainOffset();\n        grain.age = 0;\n      }\n    }\n  }\n}\n\nlet elapsed = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  current = makeSurfaceCurrent();\n}\n\nfunction draw() {\n  const dt = min(deltaTime * 0.001, 0.04);\n  elapsed += dt;\n  sharedDrift(current, dt, elapsed);\n  background(7, 17, 37);\n  for (const band of current) {\n    for (const grain of band) grain.render();\n  }\n}",
+    "notes": "짙은 남색 바탕 위로 옅은 청록빛 알갱이 774개가 세 띠를 이루어 흐릅니다. 세 띠의 평균 속도는 같지만, 알갱이마다 속도가 조금씩 달라 점무늬가 계속 바뀝니다. 오른쪽으로 사라진 알갱이는 같은 띠의 왼쪽에서 서서히 밝아집니다. 별도 조작 없이 재생됩니다."
+  },
+  "app_meta": {
+    "label": "Generate: 얕은 물을 건너",
+    "presetId": "across_the_shallows"
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "물결이 지나간 자리",
+      "concept": "유기적인 흐름을 입자 하나의 움직임보다, 이웃한 입자들이 잠시 같은 방향을 공유하는 모습에서 찾는다. 첫 번째 장면에서는 물살이 입자를 길게 엮어 화면을 건너고, 두 번째 장면에서는 여러 갈래의 흐름이 중심을 스치며 모였다 흩어진다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "drift_grain",
+            "name": "물빛 알갱이",
+            "kind": "primitive",
+            "description": "눈에 보이지 않는 물살을 드러내는 작은 부유 입자다.",
+            "appearance": "짙은 남색 바탕에 옅은 청록색 점이 수백 개 떠 있다. 점의 크기는 핀 끝에서 쌀알 정도까지 조금씩 다르다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101d2a');\n  randomSeed(8);\n  noStroke();\n  for (let i = 0; i < 90; i++) {\n    fill(153, 234, 211, random(95, 230));\n    circle(random(14, 146), random(14, 146), random(1, 3.5));\n  }\n}"
+          },
+          {
+            "id": "surface_current",
+            "name": "너른 여울",
+            "kind": "collection",
+            "description": "나란한 방향으로 흘러 화면 전체에서 한 장의 물결처럼 읽히는 알갱이 무리다.",
+            "appearance": "청록 점들이 왼쪽에서 오른쪽으로 이어지는 너른 띠 세 개를 이룬다. 띠는 완만히 굽고, 가장자리에서는 점 사이가 성기다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101d2a');\n  randomSeed(14);\n  noStroke();\n  fill('#99ead3');\n  for (let k = 0; k < 3; k++) {\n    for (let i = 0; i < 65; i++) {\n      let x = random(8, 152);\n      let y = 40 + 37*k + 10*sin(x/22 + k);\n      circle(x, y + randomGaussian()*4, random(1, 3));\n    }\n  }\n}"
+          },
+          {
+            "id": "tidal_basin",
+            "name": "굽이 웅덩이",
+            "kind": "collection",
+            "description": "곧장 건너가기보다 중심을 돌아 다시 바깥으로 나오는 알갱이 무리다.",
+            "appearance": "푸른빛 점들이 어두운 중심을 감싸는 세 갈래의 열린 호를 이룬다. 호는 안쪽에서 촘촘하고 바깥쪽에서 풀어진다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101d2a');\n  randomSeed(9);\n  noStroke();\n  fill('#a6c8ff');\n  for (let k = 0; k < 3; k++) {\n    for (let i = 0; i < 65; i++) {\n      let u = sq(random());\n      let r = 21 + 51*u + randomGaussian()*3;\n      let a = k*TWO_PI/3 + 2.2*u;\n      circle(80 + r*cos(a), 80 + r*sin(a), random(1, 3));\n    }\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "shared_drift",
+            "name": "나란히 타는 물살",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "이웃한 알갱이들이 같은 굽이를 지나가면서도 한 줄에 고정되지는 않는다.",
+            "mechanism": "세 띠에 같은 오른쪽 평균 속도를 주고, 위아래 속도는 위치와 시간에 따라 부드럽게 변하는 공통 노이즈에서 얻는다. 알갱이마다 작은 속도 차이를 주되 띠의 중심선에서 멀어지면 안쪽을 향한 약한 힘을 더한다. 오른쪽을 벗어난 점은 왼쪽의 같은 띠에서 밝기를 서서히 되찾는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101d2a');\n  let t = millis()/1000;\n  for (let k = 0; k < 3; k++) {\n    for (let i = 0; i < 38; i++) {\n      let x = (i*29 + t*(21 + i%5) + 13*k)%160;\n      let y = 42 + k*38 + 23*(noise(x/40,k,t/3)-0.5);\n      fill(153, 234, 211, 205*min(1,x/15,(160-x)/15));\n      circle(x, y + 6*sin(i*5), 2);\n    }\n  }\n}"
+          },
+          {
+            "id": "basin_breath",
+            "name": "웅덩이의 숨",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "세 갈래가 차례로 안쪽을 스친 뒤 풀리면서, 웅덩이가 한꺼번에 조였다 펴지는 대신 천천히 숨 쉬는 듯 보인다.",
+            "mechanism": "세 갈래의 각도는 같은 방향으로 천천히 돌리고, 각 갈래의 반지름은 서로 다른 위상으로 주기적으로 줄였다 늘린다. 한 갈래 안에서는 중심에서 먼 점일수록 각도를 더 틀어 열린 호를 만들고, 점 간격도 바깥으로 갈수록 벌린다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101d2a');\n  let t = millis()/1000;\n  fill('#a6c8ff');\n  for (let k = 0; k < 3; k++) {\n    let breath = 0.86 + 0.13*sin(t + k*TWO_PI/3);\n    for (let i = 0; i < 55; i++) {\n      let u = sq(i/54);\n      let r = (23 + u*51)*breath + 3*sin(i*9);\n      let a = k*TWO_PI/3 + t*0.24 + 2.2*u;\n      circle(80 + r*cos(a), 80 + r*sin(a), 2);\n    }\n  }\n}"
+          },
+          {
+            "id": "water_memory",
+            "name": "물길의 잔광",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "점의 현재 위치보다 방금 지나온 굽이를 먼저 보이게 해, 물길이 잠시 기억을 남기는 장면으로 바꾼다.",
+            "mechanism": "각 점의 최근 위치들을 가는 선분으로 잇고, 오래된 선분일수록 투명하게 그린다. 화면 가장자리를 넘어 다시 나타난 점은 이전 위치 기록을 비워 화면을 가로지르는 직선이 생기지 않게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#101d2a');\n  let t = millis()/1000;\n  for (let k = 0; k < 6; k++) {\n    let x = (t*37 + k*29)%160;\n    for (let j = 18; j > 0; j--) {\n      let a = x-j*2;\n      if (a < 0) continue;\n      let y = 37 + k*16;\n      stroke(153, 234, 211, 210*(1-j/19));\n      line(a, y+9*sin(a/20+k), a+2, y+9*sin((a+2)/20+k));\n    }\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "remember_the_flow",
+            "description": "두 프리셋 중 어느 쪽에도 잔광을 더할 수 있다. 흩어진 점보다 점들이 지나간 경로가 두드러져, 여울에는 가는 결이, 웅덩이에는 휘감긴 실타래가 나타난다.",
+            "replaces": [],
+            "with": [
+              "water_memory"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "water_memory",
+                "to": "drift_grain"
+              }
+            ]
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "across_the_shallows",
+          "name": "얕은 물을 건너",
+          "concept": "화면을 스쳐 지나가는 가벼운 물살이다. 세 띠가 같은 방향으로 흐르되 점마다 속도가 달라, 띠는 계속 이어지면서도 같은 점무늬를 반복하지 않는다.",
+          "entities": [
+            {
+              "id": "drift_grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "surface_current",
+              "members": [
+                "drift_grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "shared_drift",
+              "targets": [
+                "surface_current"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "inside_the_bend",
+          "name": "굽이 안쪽에서",
+          "concept": "흐름이 떠나지 않고 한곳에 머무는 장면이다. 세 갈래가 서로 다른 박자로 어두운 중심 가까이 모였다가 다시 벌어지면서, 빈 중심의 윤곽도 계속 달라진다.",
+          "entities": [
+            {
+              "id": "drift_grain",
+              "members": [],
+              "override": {
+                "appearance": "짙은 남색 바탕에 옅은 물망초색 점이 수백 개 떠 있다. 점의 크기는 핀 끝에서 쌀알 정도까지 조금씩 다르다.",
+                "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101d2a');\n  randomSeed(8);\n  noStroke();\n  for (let i = 0; i < 90; i++) {\n    fill(166, 200, 255, random(95, 230));\n    circle(random(14, 146), random(14, 146), random(1, 3.5));\n  }\n}"
+              }
+            },
+            {
+              "id": "tidal_basin",
+              "members": [
+                "drift_grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "basin_breath",
+              "targets": [
+                "tidal_basin"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "across_the_shallows",
+    "outputs": {},
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "across_the_shallows": {
+        "shared_drift": {
+          "x": 0,
+          "y": 0
+        },
+        "drift_grain": {
+          "x": 330,
+          "y": 0
+        },
+        "surface_current": {
+          "x": 656.5963060686016,
+          "y": -94.16886543535621
+        }
+      },
+      "inside_the_bend": {
+        "basin_breath": {
+          "x": 0,
+          "y": 0
+        },
+        "drift_grain": {
+          "x": 330,
+          "y": 0
+        },
+        "tidal_basin": {
+          "x": 632.7704485488126,
+          "y": -91.89973614775725
+        }
+      }
+    },
+    "lens": null
+  }
+}

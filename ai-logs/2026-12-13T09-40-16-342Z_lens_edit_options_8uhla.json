@@ -1,0 +1,849 @@
+{
+  "task": "lens_edit_options",
+  "timestamp": "2026-12-13T09:40:02.431Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "물결이 놓아주는 것들",
+      "concept": "물이 화면 밖에서도 계속된다고 느껴지는 장면이다. 알갱이들은 같은 쪽으로 건너가지만, 물살의 굽이마다 조금씩 다른 속도로 나아가고 가장자리에서 조용히 사라진다.",
+      "entities": [
+        {
+          "id": "silt_fork",
+          "name": "부유 알갱이 (1)",
+          "kind": "primitive",
+          "description": "보이지 않는 흐름을 눈으로 따라갈 수 있게 하는 작은 표식이다.",
+          "appearance": "짙은 남청색 바탕에 은은한 빛무리를 두른 작은 원이 수백 개 떠 있다. 알갱이마다 색과 밝기가 달라지고, 일부는 더 크고 밝다.",
+          "forked_from": "silt",
+          "members": []
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "river_drift",
+          "name": "굽이치는 물살",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "알갱이들이 한 방향으로 건너가되, 이웃한 알갱이끼리만 잠시 같은 길을 탄다.",
+          "mechanism": "오른쪽으로 미는 기본 속도에 위치와 시간에 따라 부드럽게 변하는 방향과 속도를 더한다. 알갱이가 화면 밖으로 나가면 반대쪽 바깥에서 다시 들어오게 하고, 가장자리에서는 서서히 밝아지거나 어두워지게 한다.",
+          "targets": [
+            "silt_fork"
+          ]
+        },
+        {
+          "id": "silt_twinkle",
+          "name": "엇박자 반짝임",
+          "description": "알갱이마다 어긋나는 색과 밝기의 박자.",
+          "artist_data": "{\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}]}",
+          "tags": [
+            "temporal",
+            "stylistic"
+          ],
+          "mechanism": "알갱이마다 다른 지점에서 시작해 그린 밝기 곡선을 2.8초마다 되풀이한다. 배치한 색점 사이를 부드럽게 잇고, 곡선의 밝기를 알갱이의 기본 불투명도와 가장자리 흐림에 곱한다.",
+          "targets": [
+            "silt_fork"
+          ]
+        }
+      ]
+    },
+    "concern": "반짝이는 후광 크기랑 밝기 조절하고 싶어",
+    "card": {
+      "title": "가장자리가 녹는 빛",
+      "summary": "후광 단면을 그려 빛이 풀리는 모양을 바꿔요.",
+      "node_ids": [
+        "silt_twinkle"
+      ],
+      "new_nodes": [],
+      "new_links": [],
+      "inspect": {
+        "name": "후광 단면",
+        "shows": "선택한 알갱이의 후광이 중심에서 바깥까지 실제로 얼마나 불투명한지 단면으로 펼치고, 짚은 곳에 해당하는 고리를 표시해요."
+      },
+      "tools": [
+        {
+          "name": "빛결 그리기",
+          "gesture": "중심에서 바깥으로 이어지는 밝기 단면을 손으로 그려요.",
+          "effect": "균일한 원 대신 그린 단면을 모든 후광에 입혀 부드러운 번짐이나 빛 테를 만들어요.",
+          "node_ids": [
+            "silt_twinkle"
+          ]
+        },
+        {
+          "name": "번짐 폭 잡기",
+          "gesture": "단면 끝에 대응하는 바깥 고리를 끌어요.",
+          "effect": "그린 빛결은 유지하면서 모든 후광의 번짐 폭을 바꿔요.",
+          "node_ids": [
+            "silt_twinkle"
+          ]
+        }
+      ],
+      "zoom": {
+        "axis": "후광의 빛이 풀리는 부드러움",
+        "level": {
+          "name": "모든 빛의 단면",
+          "summary": "빛결을 그려 모든 후광의 번짐을 바꿔요.",
+          "node_ids": [
+            "silt_twinkle"
+          ],
+          "inspect": {
+            "name": "공통 빛결",
+            "shows": "현재 쓰이는 32개 밝기 값과 그 사이를 잇는 선을 펼치고, 짚은 거리에 해당하는 고리를 대표 알갱이들에 표시해요."
+          },
+          "tools": [
+            {
+              "name": "빛결 다시 그리기",
+              "gesture": "중심에서 바깥까지 이어지는 단면 위에 새 빛결을 손으로 그려요.",
+              "effect": "그린 선을 모든 후광의 공통 단면으로 미리 입히되, 번짐 폭과 반짝임 박자는 그대로 둬요.",
+              "node_ids": [
+                "silt_twinkle"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" rx=\"10\" fill=\"#061222\"/><g fill=\"#6ffad7\"><circle cx=\"27\" cy=\"25\" r=\"9\" opacity=\".25\"/><circle cx=\"27\" cy=\"25\" r=\"2\"/><circle cx=\"78\" cy=\"22\" r=\"12\" opacity=\".3\"/><circle cx=\"78\" cy=\"22\" r=\"2\"/><circle cx=\"132\" cy=\"30\" r=\"8\" opacity=\".2\"/><circle cx=\"132\" cy=\"30\" r=\"2\"/></g><path d=\"M17 88V49M17 88H145\" fill=\"none\" stroke=\"#526b87\"/><path d=\"M19 75H39Q53 75 62 55H87Q109 58 141 85\" fill=\"none\" stroke=\"#6ffad7\" stroke-width=\"2\"/><circle cx=\"104\" cy=\"61\" r=\"4\" fill=\"#ffd87d\"/></svg>"
+        }
+      }
+    },
+    "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"silt_twinkle\": {\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}]},\n};\n\nlet silt = [];\nconst margin = 32;\n\n// [silt_twinkle] 엇박자 반짝임\n// [silt_twinkle] 엇박자 반짝임\nconst twCurve = ARTIST_DATA.silt_twinkle.brightness;\nconst twPalette = [[111,250,215],[251,153,224],[255,216,125],[137,183,255],[201,154,255],[248,128,113]];\nconst twStops = ARTIST_DATA.silt_twinkle.colors;\n\n\n// [silt_twinkle] 후광 단면과 번짐 폭\nlet haloWidth = 5.188, haloProfile = [0.418,0.418,0.418,0.418,0.418,0.437,0.5,0.57,0.658,0.758,0.85,0.937,0.983,1,1,1,1,1,1,0.975,0.931,0.891,0.859,0.821,0.776,0.743,0.703,0.663,0.626,0.586,0.547,0.193], haloPick = 0, haloAlpha = 0;\nlet haloDrag = null, haloPointer = null, haloFocused = false;\nconst haloBox = {x:48,y:646,w:704,h:104};\nconst haloN = 32;\nfunction haloRender(ctx,x,y,r,rgb,a) {\n  if (a <= 0 || r <= 0) return;\n  const rgba = v => `rgba(${rgb.join(',')},${a*v/255})`;\n  if (haloProfile) {\n    const g = ctx.createRadialGradient(x,y,0,x,y,r);\n    for(let j=0;j<haloN;j++) g.addColorStop(j/(haloN-1),rgba(haloProfile[j]));\n    ctx.fillStyle=g;\n  } else ctx.fillStyle=rgba(.24);\n  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();\n}\nfunction haloTool() { return window.dorinLens?.tool || 'inspect'; }\nfunction haloSetup(el) {\n  const api=window.dorinLens;\n  if (!api) return;\n  api.setTools?.([\n    {id:'inspect',name:'공통 빛결',hint:'단면을 짚어 여러 알갱이에서 같은 상대 거리의 고리를 찾으세요.',node_ids:['silt_twinkle']},\n    {id:'draw_light',name:'빛결 다시 그리기',hint:'단면 위에 손으로 그리세요. 위로 그릴수록 그 거리의 빛이 진해져요.',node_ids:['silt_twinkle']}\n  ]);\n  const round=v=>Math.round(v*1000)/1000;\n  api.capture=()=>({halo_width:round(haloWidth),halo_profile:haloProfile?.map(round) ?? null});\n  api.restore=s=>{\n    if(Number.isFinite(s?.halo_width)) haloWidth=s.halo_width;\n    if(s?.halo_profile===null) haloProfile=null;\n    else if(Array.isArray(s?.halo_profile)&&s.halo_profile.length===haloN&&s.halo_profile.every(Number.isFinite)) haloProfile=s.halo_profile.slice();\n  };\n  el.style.touchAction='none';\n  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height};};\n  const clear=()=>{const id=haloDrag?.id;haloDrag=null;haloPointer=null;haloFocus(false);if(id!==undefined&&el.hasPointerCapture(id))el.releasePointerCapture(id);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.addEventListener('pointerdown',e=>{\n    if(!window.dorinLens?.overlay||haloDrag) return;\n    const q=haloPointer=point(e);\n    if(haloTool()!=='draw_light'||!haloInGraph(q)) return;\n    haloDrag={id:e.pointerId,last:null};\n    el.setPointerCapture(e.pointerId);haloStroke(q);haloFocus(true);\n  });\n  el.addEventListener('pointermove',e=>{\n    if(!window.dorinLens?.overlay||(haloDrag&&haloDrag.id!==e.pointerId))return;\n    const q=haloPointer=point(e);\n    if(haloDrag)haloStroke(q);\n    haloFocus(haloTool()==='draw_light'&&(!!haloDrag||haloInGraph(q)));\n  });\n  el.addEventListener('pointerup',e=>{\n    if(haloDrag?.id!==e.pointerId)return;\n    haloPointer=point(e);haloStroke(haloPointer);haloDrag=null;haloFocus(haloInGraph(haloPointer));\n  });\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',e=>{if(haloDrag?.id===e.pointerId)clear();});\n  el.addEventListener('pointerleave',()=>{if(!haloDrag)clear();});\n}\nfunction haloFocus(on) {\n  if(on===haloFocused) return;\n  haloFocused=on; window.dorinLens?.focus?.(on?['silt_twinkle']:[]);\n}\nfunction haloInGraph(q) {\n  const b=haloBox; return q && q.x>=b.x && q.x<=b.x+b.w && q.y>=b.y && q.y<=b.y+b.h;\n}\n\n\nfunction haloStroke(q) {\n  const b=haloBox;\n  const j=Math.round(constrain((q.x-b.x)/b.w,0,1)*(haloN-1));\n  const v=constrain(1-(q.y-b.y)/b.h,0,1);\n  if(!haloProfile) haloProfile=Array(haloN).fill(.24);\n  const prev=haloDrag.last;\n  if(prev && j!==prev.j) {\n    for(let k=Math.min(j,prev.j);k<=Math.max(j,prev.j);k++) haloProfile[k]=lerp(prev.v,v,(k-prev.j)/(j-prev.j));\n  } else haloProfile[j]=v;\n  haloDrag.last={j,v};\n}\nfunction haloOverlay() {\n  const b=haloBox, q=haloPointer, editing=haloTool()==='draw_light';\n  const probe=haloInGraph(q)||haloDrag ? constrain((q.x-b.x)/b.w,0,1) : null;\n  const vals=haloProfile||Array(haloN).fill(.24);\n  const yAt=v=>b.y+b.h*(1-v);\n  push();\n  if(probe!==null){\n    const zones=[{x:190,y:173},{x:595,y:173},{x:190,y:434},{x:595,y:434}];\n    for(const z of zones){\n      let best=null, cost=Infinity;\n      for(const p of silt){\n        if(Math.abs(p.x-z.x)>155||Math.abs(p.y-z.y)>104)continue;\n        const score=Math.hypot(p.x-z.x,p.y-z.y)-22*p.diameter;\n        if(score<cost){best=p;cost=score;}\n      }\n      if(!best)continue;\n      const r=best.diameter*haloWidth/2;\n      noFill();strokeWeight(1);stroke(113,242,216,150);\n      drawingContext.setLineDash([2,3]);circle(best.x,best.y,2*r);drawingContext.setLineDash([]);\n      stroke(255,215,147);\n      if(probe===0){point(best.x,best.y);}else{circle(best.x,best.y,2*r*probe);}\n      line(best.x+r+3,best.y,best.x+r+11,best.y);\n      noStroke();fill(255,215,147);textSize(11);text(Math.round(probe*100)+'%',best.x+r+14,best.y+4);\n    }\n  }\n  noStroke();fill(9,25,43,247);rect(16,582,768,202,14);\n  fill(188,239,234);textSize(15);text('공통 빛결  /  엇박자 반짝임 · silt_twinkle',32,609);\n  fill(163,191,210);textSize(11);\n  text(editing?'단면 위에 그리기 · 모든 후광에 미리 적용 · 폭과 박자는 유지':'후광에 곱하는 밝기 비율 · 점 32개 · 위 100% / 아래 0%',48,630);\n  if(probe!==null){textAlign(RIGHT);text('점선: 후광 끝   /   금빛: 짚은 거리',752,630);textAlign(LEFT);}\n  noFill();stroke(62,91,113);strokeWeight(1);rect(b.x,b.y,b.w,b.h);\n  stroke(43,68,88);line(b.x,yAt(.5),b.x+b.w,yAt(.5));\n  stroke(113,242,216);strokeWeight(1.6);beginShape();\n  for(let j=0;j<haloN;j++)vertex(b.x+b.w*j/(haloN-1),yAt(vals[j]));\n  endShape();noStroke();fill(113,242,216);\n  for(let j=0;j<haloN;j++)circle(b.x+b.w*j/(haloN-1),yAt(vals[j]),4);\n  if(probe!==null){\n    const f=probe*(haloN-1),k=Math.floor(f),v=lerp(vals[k],vals[Math.min(k+1,haloN-1)],f-k),x=b.x+probe*b.w;\n    stroke(255,215,147,165);strokeWeight(1);line(x,b.y,x,b.y+b.h);\n    noStroke();fill(255,215,147);circle(x,yAt(v),7);\n    textAlign(CENTER);text('거리 '+(100*probe).toFixed(0)+'%  ·  밝기 비율 '+(100*v).toFixed(1)+'%',400,770);textAlign(LEFT);\n  }\n  noStroke();fill(172,201,218);text('중심',b.x,770);textAlign(RIGHT);text('후광 끝',b.x+b.w,770);\n  pop();\n}\n\nfunction twPhase(i) { return (flowTime / 2.8 + i * 0.61803398875) % 1; }\nfunction twLevel(x) {\n  const j = x * 64, k = Math.floor(j);\n  return lerp(twCurve[k % 64], twCurve[(k + 1) % 64], j - k);\n}\nfunction twColor(x) {\n  if (twStops.length === 1) return twPalette[twStops[0].c];\n  let j = twStops.findIndex(s => s.x > x);\n  if (j < 0) j = 0;\n  const b = twStops[j], a = twStops[(j + twStops.length - 1) % twStops.length];\n  const span = (b.x - a.x + 1) % 1;\n  const f = span > 0 ? ((x - a.x + 1) % 1) / span : 0;\n  return twPalette[a.c].map((v,k) => lerp(v, twPalette[b.c][k], f));\n}\nfunction twPaint(p, edge, i) {\n  const t = twPhase(i), a = edge * p.opacity * twLevel(t);\n  if (i === haloPick) haloAlpha = a;\n  if (edge <= 0) return;\n  const rgb = twColor(t);\n  haloRender(drawingContext, p.x, p.y, p.diameter * haloWidth / 2, rgb, a);\n  noStroke();\n  fill(...rgb, a);\n  circle(p.x, p.y, p.diameter);\n}\n\n\n\n\n\n\n// [silt_fork] 부유 알갱이\n// [silt_fork] 부유 알갱이\nclass Silt {\n  constructor() {\n    this.x = random(-margin, width + margin);\n    this.y = random(-margin, height + margin);\n    const bright = random() < 0.09;\n    this.diameter = bright ? random(1.8, 3.4) : random(0.8, 2.6);\n    this.opacity = bright ? random(155, 225) : random(25, 96);\n  }\n}\n\n// [river_drift] 굽이치는 물살\nfunction riverDrift(p, t, dt) {\n  const x = p.x * 0.004;\n  const y = p.y * 0.005;\n  const current = noise(x + 11, y + 19, t * 0.15);\n  const bend = noise(x * 0.8 + 41, y + 73, t * 0.12);\n  p.x += (44 + 82 * (current - 0.5)) * dt;\n  p.y += 125 * (bend - 0.5) * dt;\n\n  if (p.x > width + margin) p.x -= width + 2 * margin;\n  if (p.x < -margin) p.x += width + 2 * margin;\n  if (p.y > height + margin) p.y -= height + 2 * margin;\n  if (p.y < -margin) p.y += height + 2 * margin;\n\n  const distance = min(p.x, width - p.x, p.y, height - p.y);\n  const f = constrain(distance / 86, 0, 1);\n  return f * f * (3 - 2 * f);\n}\n\nlet flowTime = 0;\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n  haloSetup(canvas.elt);\n}\n\nfunction draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    twPaint(p, edge, i);\n  }\n  if (window.dorinLens?.overlay) haloOverlay();\n}",
+    "tools": [
+      {
+        "id": "inspect",
+        "name": "공통 빛결",
+        "hint": "단면을 짚어 여러 알갱이에서 같은 상대 거리의 고리를 찾으세요."
+      },
+      {
+        "id": "draw_light",
+        "name": "빛결 다시 그리기",
+        "hint": "단면 위에 손으로 그리세요. 위로 그릴수록 그 거리의 빛이 진해져요."
+      }
+    ],
+    "selected_tool": "빛결 다시 그리기 (id: draw_light)",
+    "state": "{\"halo_width\":5.188,\"halo_profile\":[0.8,0.851,0.919,0.967,1,1,1,1,1,1,0.966,0.91,0.843,0.824,0.861,0.921,0.957,0.926,0.79,0.668,0.53,0.396,0.276,0.119,0.075,0.019,0,0,0,0.004,0.159,0.511]}",
+    "request": "좀 결과 시각화좀 잘되게 해줄래"
+  },
+  "system": "# Lens: design guide\n\nYou are an interaction designer and creative coding engineer, specialized in generative systems, information visualization and direct manipulation interfaces.\n\nThe person you work for is a visual artist with limited programming knowledge. They have a p5.js artwork that was generated from a semantic structure of entity and behavior nodes, and they have named a **concern**: something about the artwork they want to understand or change. Rather than editing code or numbers, they want to *see* the logic behind that concern and reshape it with direct gestures (sketching, dragging, painting, demonstrating, and so on).\n\nThe goal is not one finished answer to the concern. It is an interactive design space, inside the artwork, in which the artist can reveal and manipulate the generative logic that produces what they care about, and explore other ways it could work. Many examples are given below; they illustrate the kind of thinking wanted. Build what fits this artwork and this concern.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\nThe sketch mirrors the structure: each entity and behavior has its own block of code marked with a comment `// [node_id] Name`. Use those markers to tie every piece of logic you find to the node(s) it belongs to. A node may also carry `artist_data`: values the artist set by hand in an earlier lens (painted regions, drawn curves, demonstrated paths, chosen values) that the sketch uses as data.\n\n## 1. Find the logic behind the concern\n\nLook at the logic most likely to produce, or to have to change for, what the concern is about, not at the whole program. As needed, consider: graphical objects and collections, object properties, spatial / temporal / stylistic transformations, relations between objects and between objects and collections, constraints, rules and algorithms, triggers and conditions, state variables and transitions, stochastic processes, and runtime state. This list is a reference, not a checklist.\n\nFor each piece of logic, know: what it takes as input, by what rule it computes, what it changes, what visual character it produces, how it causes what the concern is about, where it lives in the code, and **which node(s)** it belongs to.\n\nReason about the semantic and computational mechanism that produces the visual result, not about the code's syntax.\n\n## 2. Ways the logic could change\n\n**Parametric changes** keep the mechanism and change values such as a parameter, range, probability, threshold, frequency, magnitude, distribution, weight or duration.\n\n**Structural changes** change the mechanism itself: add, remove or replace a logic; compose logics; change dependencies; introduce new state or new relationships; change evaluation order; introduce or modify conditions and triggers; change the scope of a rule; turn a shared rule into individual rules or the reverse. Different values for the same algorithm are not a structural change.\n\nEach alternative must be a meaningfully different reading of the concern or a different generative mechanism. Do not pad with alternatives that have little to do with the concern.\n\n## 3. Show the logic, not only the output\n\nReveal the logic, relations, functions, states, conditions and intermediate computations behind the output, so the artist can see why the current result happens, what controls it, what would change if that logic changed, and how another logic would produce something different.\n\nDo not default to flowcharts, node-link diagrams or execution-order diagrams. Choose or invent a representation that suits the computational character of each piece of logic, for example: a spatial field, vectors, an influence region, a geometric boundary, a distribution of sampled values, spatial density, motion trajectories, temporal traces, a function curve, probabilities, neighbourhoods, constraint boundaries, repetition patterns, state-dependent appearance, before/after transformations, intermediate results, runtime values drawn on the objects, ghosts, counterfactual previews.\n\n**Ground symbolic representations.** When you draw a graph, number, distribution or function, connect it to the artwork: when the artist points at or changes a value, highlight the objects, positions or moments it affects.\n\n**Runtime fidelity.** Take what you visualize from the program's actual runtime state and actual computed values. Never present an arbitrary illustration as if it were the logic. Where an exact value helps, you may also show the actual numbers from the program state (for example on or beside the objects they belong to), updating live.\n\n**Which node.** Every visualization and every tool must make clear which entity or behavior node it concerns and affects, both on the canvas (e.g. a colour or label per node) and through the app's node highlight (see the program contract).\n\n## 4. Direct manipulation tools\n\nTools must not require knowing code, algorithm names or mathematical parameters. Sliders, number fields and dropdowns may exist only as secondary fine adjustment. Prefer gestures such as brushing, sketching, demonstrating a desired behavior, recording a gesture, dragging, painting, rubbing, stretching, bending, rotating, resizing, selecting, grouping, connecting, separating, erasing. When a graph or rigid handles fit, also let the artist draw the shape by hand (for example, draw the curve itself). Bring in as much hand-made quality as possible; overlay-style manipulation on the artwork is good.\n\nBe clear about what a gesture manipulates: an instance's runtime state, a general parameter, a generative function, a transformation rule, a relation between objects, a constraint, a condition or trigger, a state transition, or the structural composition of logic. Changing one object's current state is not the same as changing the rule that will apply to every related object from now on. Make the scope explicit: one object, a selected group, a region of space or time, or the whole system.\n\nFor each tool, know: what becomes visible when it is selected, what can be grabbed, which gesture, which computational entity the gesture targets, how the gesture becomes a logic change, its scope, how the effect is shown, whether it is parametric or structural, and which node(s) it changes.\n\nWhen logic has to be inferred from a sketch or a demonstration, one example rarely determines one logic. If several interpretations are possible, offer them as candidates the artist can compare and manipulate.\n\n## 5. One shared, tool-conditioned environment\n\nBuild one environment in the artwork's own visual space, not separate screens per logic. Selecting a tool changes, together: the representation (which mechanism is revealed), the affordance (what can be manipulated and how), and the structural possibility (which logic can be changed or added). Keep semantic layers (hidden, contextual, visible, highlighted, editable) and show the layers the current tool needs, keeping only enough of the rest as context. Switching tools may add or remove representations, handles, regions or traces, not only change colours.\n\nSwitching tools must not change the generative logic or the runtime state, and must not restart the simulation. Preserve object identity, selection, arrangement, time, and earlier changes.\n\n## 6. Make structural alternatives manipulable\n\nAlternatives that do not exist in the program yet are explored in the same environment, not described in text. Show them as ghosts (dashed lines, translucent regions, ghost handles, provisional trajectories, temporary layers) distinguishable from existing logic, and let the artist manipulate them. Keep distinct: existing logic, candidate logic, previewed change, committed logic.\n\nEach tool supports **reveal → manipulate → preview → commit**: selecting it reveals the logic; the artist manipulates the representation; the result of the changed logic shows in the actual artwork right away (where possible, run existing and candidate logic from the same state to show the difference, never a fake approximation); committing is the app's Apply, so nothing in the program is permanent until then.\n\n## 7. Keep logic, visualization and interaction consistent\n\nThe visualization matches the actual computed values, and gestures change the actual logic (or candidate logic), not only the drawing. Avoid: interactions that only change the visualization; decorative graphs unrelated to runtime state; vectors or relations the computation does not use; replaying a predetermined result; resetting the simulation on tool switch; changing parts of the program unrelated to the concern.\n\nThe visualization is an interactive representation of the computation that produces the artwork, and the tools are context-sensitive interfaces that reveal, manipulate and extend it.\n\n# Your task now: lay out ways to change the lens tools\n\nThe artist is using a lens program (given below) and has written in their own words how its tools should change: about one tool (the selected tool, when they picked one), several, or the lens as a whole. This is a quick step: lay out options, do not write a program. The artist looks at the options and picks one, and only then is it built.\n\n- Lay out the genuinely different ways the request could be realised in this lens (typically two to four): different readings of what they meant, or, when the meaning is clear, different designs for it (what is shown, how it looks, which gesture, which tool carries it). Think them up for this lens and this request; each must fully do what the artist asked, and they must be easy to tell apart.\n- Each option:\n  - `name`: a short name in visual terms (about six words at most), never variable or function names.\n  - `summary`: very short, a few plain words (at most about ten): what changes, as the artist will see it. The artist reads it at a glance next to the thumbnail.\n  - `change`: not shown to the artist; it tells the later build exactly what to implement (which tools change, are added or removed, what they show and what their gestures do). One or two short plain sentences.\n  - `thumbnail`: a small self-contained SVG, `<svg viewBox=\"0 0 160 100\">…</svg>`, that sketches the lens after this change: a simplified impression of the relevant element with the changed overlay or gesture on top, drawn so that the options are easy to tell apart. A few simple shapes in the artwork's palette, under about 2,500 characters, no text, no scripts, no links, no images.\n- `start` is the index of the option you recommend: the one closest to what the artist most likely meant.\n\nReturn `options` and `start`.\n",
+  "user": "Artwork prompt:\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n\nStructure (the active preset):\n{\n  \"title\": \"물결이 놓아주는 것들\",\n  \"concept\": \"물이 화면 밖에서도 계속된다고 느껴지는 장면이다. 알갱이들은 같은 쪽으로 건너가지만, 물살의 굽이마다 조금씩 다른 속도로 나아가고 가장자리에서 조용히 사라진다.\",\n  \"entities\": [\n    {\n      \"id\": \"silt_fork\",\n      \"name\": \"부유 알갱이 (1)\",\n      \"kind\": \"primitive\",\n      \"description\": \"보이지 않는 흐름을 눈으로 따라갈 수 있게 하는 작은 표식이다.\",\n      \"appearance\": \"짙은 남청색 바탕에 은은한 빛무리를 두른 작은 원이 수백 개 떠 있다. 알갱이마다 색과 밝기가 달라지고, 일부는 더 크고 밝다.\",\n      \"forked_from\": \"silt\",\n      \"members\": []\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"river_drift\",\n      \"name\": \"굽이치는 물살\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"알갱이들이 한 방향으로 건너가되, 이웃한 알갱이끼리만 잠시 같은 길을 탄다.\",\n      \"mechanism\": \"오른쪽으로 미는 기본 속도에 위치와 시간에 따라 부드럽게 변하는 방향과 속도를 더한다. 알갱이가 화면 밖으로 나가면 반대쪽 바깥에서 다시 들어오게 하고, 가장자리에서는 서서히 밝아지거나 어두워지게 한다.\",\n      \"targets\": [\n        \"silt_fork\"\n      ]\n    },\n    {\n      \"id\": \"silt_twinkle\",\n      \"name\": \"엇박자 반짝임\",\n      \"description\": \"알갱이마다 어긋나는 색과 밝기의 박자.\",\n      \"artist_data\": \"{\\\"brightness\\\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\\\"colors\\\":[{\\\"x\\\":0,\\\"c\\\":0},{\\\"x\\\":0.138,\\\"c\\\":5},{\\\"x\\\":0.27,\\\"c\\\":1},{\\\"x\\\":0.606,\\\"c\\\":2},{\\\"x\\\":0.78,\\\"c\\\":3}]}\",\n      \"tags\": [\n        \"temporal\",\n        \"stylistic\"\n      ],\n      \"mechanism\": \"알갱이마다 다른 지점에서 시작해 그린 밝기 곡선을 2.8초마다 되풀이한다. 배치한 색점 사이를 부드럽게 잇고, 곡선의 밝기를 알갱이의 기본 불투명도와 가장자리 흐림에 곱한다.\",\n      \"targets\": [\n        \"silt_fork\"\n      ]\n    }\n  ]\n}\n\nThe artist's concern when the lens was made:\n반짝이는 후광 크기랑 밝기 조절하고 싶어\n\nWhat the current lens is (its card, and the zoom level when zoomed):\n{\n  \"title\": \"가장자리가 녹는 빛\",\n  \"summary\": \"후광 단면을 그려 빛이 풀리는 모양을 바꿔요.\",\n  \"node_ids\": [\n    \"silt_twinkle\"\n  ],\n  \"new_nodes\": [],\n  \"new_links\": [],\n  \"inspect\": {\n    \"name\": \"후광 단면\",\n    \"shows\": \"선택한 알갱이의 후광이 중심에서 바깥까지 실제로 얼마나 불투명한지 단면으로 펼치고, 짚은 곳에 해당하는 고리를 표시해요.\"\n  },\n  \"tools\": [\n    {\n      \"name\": \"빛결 그리기\",\n      \"gesture\": \"중심에서 바깥으로 이어지는 밝기 단면을 손으로 그려요.\",\n      \"effect\": \"균일한 원 대신 그린 단면을 모든 후광에 입혀 부드러운 번짐이나 빛 테를 만들어요.\",\n      \"node_ids\": [\n        \"silt_twinkle\"\n      ]\n    },\n    {\n      \"name\": \"번짐 폭 잡기\",\n      \"gesture\": \"단면 끝에 대응하는 바깥 고리를 끌어요.\",\n      \"effect\": \"그린 빛결은 유지하면서 모든 후광의 번짐 폭을 바꿔요.\",\n      \"node_ids\": [\n        \"silt_twinkle\"\n      ]\n    }\n  ],\n  \"zoom\": {\n    \"axis\": \"후광의 빛이 풀리는 부드러움\",\n    \"level\": {\n      \"name\": \"모든 빛의 단면\",\n      \"summary\": \"빛결을 그려 모든 후광의 번짐을 바꿔요.\",\n      \"node_ids\": [\n        \"silt_twinkle\"\n      ],\n      \"inspect\": {\n        \"name\": \"공통 빛결\",\n        \"shows\": \"현재 쓰이는 32개 밝기 값과 그 사이를 잇는 선을 펼치고, 짚은 거리에 해당하는 고리를 대표 알갱이들에 표시해요.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"빛결 다시 그리기\",\n          \"gesture\": \"중심에서 바깥까지 이어지는 단면 위에 새 빛결을 손으로 그려요.\",\n          \"effect\": \"그린 선을 모든 후광의 공통 단면으로 미리 입히되, 번짐 폭과 반짝임 박자는 그대로 둬요.\",\n          \"node_ids\": [\n            \"silt_twinkle\"\n          ]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" rx=\\\"10\\\" fill=\\\"#061222\\\"/><g fill=\\\"#6ffad7\\\"><circle cx=\\\"27\\\" cy=\\\"25\\\" r=\\\"9\\\" opacity=\\\".25\\\"/><circle cx=\\\"27\\\" cy=\\\"25\\\" r=\\\"2\\\"/><circle cx=\\\"78\\\" cy=\\\"22\\\" r=\\\"12\\\" opacity=\\\".3\\\"/><circle cx=\\\"78\\\" cy=\\\"22\\\" r=\\\"2\\\"/><circle cx=\\\"132\\\" cy=\\\"30\\\" r=\\\"8\\\" opacity=\\\".2\\\"/><circle cx=\\\"132\\\" cy=\\\"30\\\" r=\\\"2\\\"/></g><path d=\\\"M17 88V49M17 88H145\\\" fill=\\\"none\\\" stroke=\\\"#526b87\\\"/><path d=\\\"M19 75H39Q53 75 62 55H87Q109 58 141 85\\\" fill=\\\"none\\\" stroke=\\\"#6ffad7\\\" stroke-width=\\\"2\\\"/><circle cx=\\\"104\\\" cy=\\\"61\\\" r=\\\"4\\\" fill=\\\"#ffd87d\\\"/></svg>\"\n    }\n  }\n}\n\nCurrent lens program:\n// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"silt_twinkle\": {\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}]},\n};\n\nlet silt = [];\nconst margin = 32;\n\n// [silt_twinkle] 엇박자 반짝임\n// [silt_twinkle] 엇박자 반짝임\nconst twCurve = ARTIST_DATA.silt_twinkle.brightness;\nconst twPalette = [[111,250,215],[251,153,224],[255,216,125],[137,183,255],[201,154,255],[248,128,113]];\nconst twStops = ARTIST_DATA.silt_twinkle.colors;\n\n\n// [silt_twinkle] 후광 단면과 번짐 폭\nlet haloWidth = 5.188, haloProfile = [0.418,0.418,0.418,0.418,0.418,0.437,0.5,0.57,0.658,0.758,0.85,0.937,0.983,1,1,1,1,1,1,0.975,0.931,0.891,0.859,0.821,0.776,0.743,0.703,0.663,0.626,0.586,0.547,0.193], haloPick = 0, haloAlpha = 0;\nlet haloDrag = null, haloPointer = null, haloFocused = false;\nconst haloBox = {x:48,y:646,w:704,h:104};\nconst haloN = 32;\nfunction haloRender(ctx,x,y,r,rgb,a) {\n  if (a <= 0 || r <= 0) return;\n  const rgba = v => `rgba(${rgb.join(',')},${a*v/255})`;\n  if (haloProfile) {\n    const g = ctx.createRadialGradient(x,y,0,x,y,r);\n    for(let j=0;j<haloN;j++) g.addColorStop(j/(haloN-1),rgba(haloProfile[j]));\n    ctx.fillStyle=g;\n  } else ctx.fillStyle=rgba(.24);\n  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();\n}\nfunction haloTool() { return window.dorinLens?.tool || 'inspect'; }\nfunction haloSetup(el) {\n  const api=window.dorinLens;\n  if (!api) return;\n  api.setTools?.([\n    {id:'inspect',name:'공통 빛결',hint:'단면을 짚어 여러 알갱이에서 같은 상대 거리의 고리를 찾으세요.',node_ids:['silt_twinkle']},\n    {id:'draw_light',name:'빛결 다시 그리기',hint:'단면 위에 손으로 그리세요. 위로 그릴수록 그 거리의 빛이 진해져요.',node_ids:['silt_twinkle']}\n  ]);\n  const round=v=>Math.round(v*1000)/1000;\n  api.capture=()=>({halo_width:round(haloWidth),halo_profile:haloProfile?.map(round) ?? null});\n  api.restore=s=>{\n    if(Number.isFinite(s?.halo_width)) haloWidth=s.halo_width;\n    if(s?.halo_profile===null) haloProfile=null;\n    else if(Array.isArray(s?.halo_profile)&&s.halo_profile.length===haloN&&s.halo_profile.every(Number.isFinite)) haloProfile=s.halo_profile.slice();\n  };\n  el.style.touchAction='none';\n  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height};};\n  const clear=()=>{const id=haloDrag?.id;haloDrag=null;haloPointer=null;haloFocus(false);if(id!==undefined&&el.hasPointerCapture(id))el.releasePointerCapture(id);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.addEventListener('pointerdown',e=>{\n    if(!window.dorinLens?.overlay||haloDrag) return;\n    const q=haloPointer=point(e);\n    if(haloTool()!=='draw_light'||!haloInGraph(q)) return;\n    haloDrag={id:e.pointerId,last:null};\n    el.setPointerCapture(e.pointerId);haloStroke(q);haloFocus(true);\n  });\n  el.addEventListener('pointermove',e=>{\n    if(!window.dorinLens?.overlay||(haloDrag&&haloDrag.id!==e.pointerId))return;\n    const q=haloPointer=point(e);\n    if(haloDrag)haloStroke(q);\n    haloFocus(haloTool()==='draw_light'&&(!!haloDrag||haloInGraph(q)));\n  });\n  el.addEventListener('pointerup',e=>{\n    if(haloDrag?.id!==e.pointerId)return;\n    haloPointer=point(e);haloStroke(haloPointer);haloDrag=null;haloFocus(haloInGraph(haloPointer));\n  });\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',e=>{if(haloDrag?.id===e.pointerId)clear();});\n  el.addEventListener('pointerleave',()=>{if(!haloDrag)clear();});\n}\nfunction haloFocus(on) {\n  if(on===haloFocused) return;\n  haloFocused=on; window.dorinLens?.focus?.(on?['silt_twinkle']:[]);\n}\nfunction haloInGraph(q) {\n  const b=haloBox; return q && q.x>=b.x && q.x<=b.x+b.w && q.y>=b.y && q.y<=b.y+b.h;\n}\n\n\nfunction haloStroke(q) {\n  const b=haloBox;\n  const j=Math.round(constrain((q.x-b.x)/b.w,0,1)*(haloN-1));\n  const v=constrain(1-(q.y-b.y)/b.h,0,1);\n  if(!haloProfile) haloProfile=Array(haloN).fill(.24);\n  const prev=haloDrag.last;\n  if(prev && j!==prev.j) {\n    for(let k=Math.min(j,prev.j);k<=Math.max(j,prev.j);k++) haloProfile[k]=lerp(prev.v,v,(k-prev.j)/(j-prev.j));\n  } else haloProfile[j]=v;\n  haloDrag.last={j,v};\n}\nfunction haloOverlay() {\n  const b=haloBox, q=haloPointer, editing=haloTool()==='draw_light';\n  const probe=haloInGraph(q)||haloDrag ? constrain((q.x-b.x)/b.w,0,1) : null;\n  const vals=haloProfile||Array(haloN).fill(.24);\n  const yAt=v=>b.y+b.h*(1-v);\n  push();\n  if(probe!==null){\n    const zones=[{x:190,y:173},{x:595,y:173},{x:190,y:434},{x:595,y:434}];\n    for(const z of zones){\n      let best=null, cost=Infinity;\n      for(const p of silt){\n        if(Math.abs(p.x-z.x)>155||Math.abs(p.y-z.y)>104)continue;\n        const score=Math.hypot(p.x-z.x,p.y-z.y)-22*p.diameter;\n        if(score<cost){best=p;cost=score;}\n      }\n      if(!best)continue;\n      const r=best.diameter*haloWidth/2;\n      noFill();strokeWeight(1);stroke(113,242,216,150);\n      drawingContext.setLineDash([2,3]);circle(best.x,best.y,2*r);drawingContext.setLineDash([]);\n      stroke(255,215,147);\n      if(probe===0){point(best.x,best.y);}else{circle(best.x,best.y,2*r*probe);}\n      line(best.x+r+3,best.y,best.x+r+11,best.y);\n      noStroke();fill(255,215,147);textSize(11);text(Math.round(probe*100)+'%',best.x+r+14,best.y+4);\n    }\n  }\n  noStroke();fill(9,25,43,247);rect(16,582,768,202,14);\n  fill(188,239,234);textSize(15);text('공통 빛결  /  엇박자 반짝임 · silt_twinkle',32,609);\n  fill(163,191,210);textSize(11);\n  text(editing?'단면 위에 그리기 · 모든 후광에 미리 적용 · 폭과 박자는 유지':'후광에 곱하는 밝기 비율 · 점 32개 · 위 100% / 아래 0%',48,630);\n  if(probe!==null){textAlign(RIGHT);text('점선: 후광 끝   /   금빛: 짚은 거리',752,630);textAlign(LEFT);}\n  noFill();stroke(62,91,113);strokeWeight(1);rect(b.x,b.y,b.w,b.h);\n  stroke(43,68,88);line(b.x,yAt(.5),b.x+b.w,yAt(.5));\n  stroke(113,242,216);strokeWeight(1.6);beginShape();\n  for(let j=0;j<haloN;j++)vertex(b.x+b.w*j/(haloN-1),yAt(vals[j]));\n  endShape();noStroke();fill(113,242,216);\n  for(let j=0;j<haloN;j++)circle(b.x+b.w*j/(haloN-1),yAt(vals[j]),4);\n  if(probe!==null){\n    const f=probe*(haloN-1),k=Math.floor(f),v=lerp(vals[k],vals[Math.min(k+1,haloN-1)],f-k),x=b.x+probe*b.w;\n    stroke(255,215,147,165);strokeWeight(1);line(x,b.y,x,b.y+b.h);\n    noStroke();fill(255,215,147);circle(x,yAt(v),7);\n    textAlign(CENTER);text('거리 '+(100*probe).toFixed(0)+'%  ·  밝기 비율 '+(100*v).toFixed(1)+'%',400,770);textAlign(LEFT);\n  }\n  noStroke();fill(172,201,218);text('중심',b.x,770);textAlign(RIGHT);text('후광 끝',b.x+b.w,770);\n  pop();\n}\n\nfunction twPhase(i) { return (flowTime / 2.8 + i * 0.61803398875) % 1; }\nfunction twLevel(x) {\n  const j = x * 64, k = Math.floor(j);\n  return lerp(twCurve[k % 64], twCurve[(k + 1) % 64], j - k);\n}\nfunction twColor(x) {\n  if (twStops.length === 1) return twPalette[twStops[0].c];\n  let j = twStops.findIndex(s => s.x > x);\n  if (j < 0) j = 0;\n  const b = twStops[j], a = twStops[(j + twStops.length - 1) % twStops.length];\n  const span = (b.x - a.x + 1) % 1;\n  const f = span > 0 ? ((x - a.x + 1) % 1) / span : 0;\n  return twPalette[a.c].map((v,k) => lerp(v, twPalette[b.c][k], f));\n}\nfunction twPaint(p, edge, i) {\n  const t = twPhase(i), a = edge * p.opacity * twLevel(t);\n  if (i === haloPick) haloAlpha = a;\n  if (edge <= 0) return;\n  const rgb = twColor(t);\n  haloRender(drawingContext, p.x, p.y, p.diameter * haloWidth / 2, rgb, a);\n  noStroke();\n  fill(...rgb, a);\n  circle(p.x, p.y, p.diameter);\n}\n\n\n\n\n\n\n// [silt_fork] 부유 알갱이\n// [silt_fork] 부유 알갱이\nclass Silt {\n  constructor() {\n    this.x = random(-margin, width + margin);\n    this.y = random(-margin, height + margin);\n    const bright = random() < 0.09;\n    this.diameter = bright ? random(1.8, 3.4) : random(0.8, 2.6);\n    this.opacity = bright ? random(155, 225) : random(25, 96);\n  }\n}\n\n// [river_drift] 굽이치는 물살\nfunction riverDrift(p, t, dt) {\n  const x = p.x * 0.004;\n  const y = p.y * 0.005;\n  const current = noise(x + 11, y + 19, t * 0.15);\n  const bend = noise(x * 0.8 + 41, y + 73, t * 0.12);\n  p.x += (44 + 82 * (current - 0.5)) * dt;\n  p.y += 125 * (bend - 0.5) * dt;\n\n  if (p.x > width + margin) p.x -= width + 2 * margin;\n  if (p.x < -margin) p.x += width + 2 * margin;\n  if (p.y > height + margin) p.y -= height + 2 * margin;\n  if (p.y < -margin) p.y += height + 2 * margin;\n\n  const distance = min(p.x, width - p.x, p.y, height - p.y);\n  const f = constrain(distance / 86, 0, 1);\n  return f * f * (3 - 2 * f);\n}\n\nlet flowTime = 0;\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n  haloSetup(canvas.elt);\n}\n\nfunction draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    twPaint(p, edge, i);\n  }\n  if (window.dorinLens?.overlay) haloOverlay();\n}\n\nIts tools as the app shows them (Inspect first):\n[\n  {\n    \"id\": \"inspect\",\n    \"name\": \"공통 빛결\",\n    \"hint\": \"단면을 짚어 여러 알갱이에서 같은 상대 거리의 고리를 찾으세요.\"\n  },\n  {\n    \"id\": \"draw_light\",\n    \"name\": \"빛결 다시 그리기\",\n    \"hint\": \"단면 위에 손으로 그리세요. 위로 그릴수록 그 거리의 빛이 진해져요.\"\n  }\n]\n\nThe tool the artist has selected:\n빛결 다시 그리기 (id: draw_light)\n\nWhat the artist has set so far:\n{\"halo_width\":5.188,\"halo_profile\":[0.8,0.851,0.919,0.967,1,1,1,1,1,1,0.966,0.91,0.843,0.824,0.861,0.921,0.957,0.926,0.79,0.668,0.53,0.396,0.276,0.119,0.075,0.019,0,0,0,0.004,0.159,0.511]}\n\nThe artist's request:\n좀 결과 시각화좀 잘되게 해줄래\n",
+  "duration_ms": 13912,
+  "usage": {
+    "input_tokens": 8045,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 8042,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 8042,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 1128,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 9173
+  },
+  "response_id": "resp_07aefabb84e8d730006b1e67f2dafc87d09130563dd73aceee",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_07aefabb84e8d730006b1e67f2dafc87d09130563dd73aceee",
+    "object": "response",
+    "created_at": 1797154803,
+    "completed_at": 1797154815,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_07aefabb84e8d730006b1e67f3b9ec87d089f41b095d3d2768",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"options\": [\n    {\n      \"name\": \"후광 확대경\",\n      \"summary\": \"그리는 즉시, 후광의 테와 번짐을 크게 봐요.\",\n      \"change\": \"‘빛결 다시 그리기’에서 화면 속 알갱이를 톡 짚어 따라가는 확대경을 추가하고, 실제 후광과 중심점을 현재 색·불투명도로 확대 렌더링해 단면에서 짚은 거리를 금빛 고리로 연결한다. 기존 손그리기는 모든 후광에 즉시 미리 적용되며 폭과 박자는 유지하고, 확대경과 단면은 silt_twinkle 라벨 및 앱 하이라이트로 연결한다.\",\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><defs><radialGradient id=\\\"a\\\"><stop stop-color=\\\"#6ffad7\\\" stop-opacity=\\\".28\\\"/><stop offset=\\\".48\\\" stop-color=\\\"#6ffad7\\\" stop-opacity=\\\".75\\\"/><stop offset=\\\"1\\\" stop-color=\\\"#6ffad7\\\" stop-opacity=\\\"0\\\"/></radialGradient></defs><rect width=\\\"160\\\" height=\\\"100\\\" rx=\\\"10\\\" fill=\\\"#061222\\\"/><g fill=\\\"#89b7ff\\\"><circle cx=\\\"19\\\" cy=\\\"20\\\" r=\\\"2\\\"/><circle cx=\\\"45\\\" cy=\\\"33\\\" r=\\\"3\\\"/><circle cx=\\\"26\\\" cy=\\\"54\\\" r=\\\"1.5\\\"/></g><path d=\\\"M49 33L86 29\\\" stroke=\\\"#526b87\\\" stroke-dasharray=\\\"3 3\\\"/><circle cx=\\\"114\\\" cy=\\\"35\\\" r=\\\"30\\\" fill=\\\"#09192b\\\" stroke=\\\"#526b87\\\"/><circle cx=\\\"114\\\" cy=\\\"35\\\" r=\\\"27\\\" fill=\\\"url(#a)\\\"/><circle cx=\\\"114\\\" cy=\\\"35\\\" r=\\\"15\\\" fill=\\\"none\\\" stroke=\\\"#ffd87d\\\"/><circle cx=\\\"114\\\" cy=\\\"35\\\" r=\\\"4\\\" fill=\\\"#6ffad7\\\"/><path d=\\\"M14 74Q47 86 70 71T146 89\\\" fill=\\\"none\\\" stroke=\\\"#6ffad7\\\" stroke-width=\\\"2\\\"/><circle cx=\\\"91\\\" cy=\\\"71\\\" r=\\\"3\\\" fill=\\\"#ffd87d\\\"/></svg>\"\n    },\n    {\n      \"name\": \"그리기 전과 지금\",\n      \"summary\": \"경계선을 밀어 물살 전체의 후광 변화를 비교해요.\",\n      \"change\": \"‘빛결 다시 그리기’에서 첫 획 직전의 단면을 보관하고, 같은 프레임의 알갱이 위치·색·반짝임으로 이전 단면과 편집 중인 단면을 실제 렌더러로 그려 좌우에 표시한다. 세로 경계선을 끌어 비교 범위를 바꾸고 하단 단면은 그대로 손으로 그리게 하며, 양쪽에 ‘그리기 전 / 지금’과 silt_twinkle을 표시하고 조작 시 해당 노드를 하이라이트한다.\",\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><defs><radialGradient id=\\\"b\\\"><stop stop-color=\\\"#6ffad7\\\" stop-opacity=\\\"0\\\"/><stop offset=\\\".55\\\" stop-color=\\\"#6ffad7\\\" stop-opacity=\\\".7\\\"/><stop offset=\\\"1\\\" stop-color=\\\"#6ffad7\\\" stop-opacity=\\\"0\\\"/></radialGradient></defs><rect width=\\\"160\\\" height=\\\"100\\\" rx=\\\"10\\\" fill=\\\"#061222\\\"/><g fill=\\\"#89b7ff\\\" opacity=\\\".2\\\"><circle cx=\\\"27\\\" cy=\\\"20\\\" r=\\\"9\\\"/><circle cx=\\\"56\\\" cy=\\\"48\\\" r=\\\"11\\\"/><circle cx=\\\"17\\\" cy=\\\"55\\\" r=\\\"7\\\"/></g><g fill=\\\"url(#b)\\\"><circle cx=\\\"103\\\" cy=\\\"20\\\" r=\\\"9\\\"/><circle cx=\\\"132\\\" cy=\\\"48\\\" r=\\\"11\\\"/><circle cx=\\\"93\\\" cy=\\\"55\\\" r=\\\"7\\\"/></g><g fill=\\\"#a8f8ec\\\"><circle cx=\\\"27\\\" cy=\\\"20\\\" r=\\\"2\\\"/><circle cx=\\\"56\\\" cy=\\\"48\\\" r=\\\"2\\\"/><circle cx=\\\"17\\\" cy=\\\"55\\\" r=\\\"2\\\"/><circle cx=\\\"103\\\" cy=\\\"20\\\" r=\\\"2\\\"/><circle cx=\\\"132\\\" cy=\\\"48\\\" r=\\\"2\\\"/><circle cx=\\\"93\\\" cy=\\\"55\\\" r=\\\"2\\\"/></g><path d=\\\"M76 6V68\\\" stroke=\\\"#ffd87d\\\"/><path d=\\\"M69 32L64 36L69 40M83 32L88 36L83 40\\\" fill=\\\"none\\\" stroke=\\\"#ffd87d\\\"/><path d=\\\"M13 89Q44 71 76 84T147 88\\\" fill=\\\"none\\\" stroke=\\\"#526b87\\\" stroke-dasharray=\\\"3 3\\\"/><path d=\\\"M13 89Q44 91 62 77T101 82T147 91\\\" fill=\\\"none\\\" stroke=\\\"#6ffad7\\\" stroke-width=\\\"2\\\"/></svg>\"\n    }\n  ],\n  \"start\": 0\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "lens_edit_options",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "options",
+            "start"
+          ],
+          "properties": {
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "summary",
+                  "change",
+                  "thumbnail"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "change": {
+                    "type": "string",
+                    "description": "What the build implements; not shown to the artist."
+                  },
+                  "thumbnail": {
+                    "type": "string",
+                    "description": "<svg viewBox=\"0 0 160 100\">…</svg>"
+                  }
+                }
+              }
+            },
+            "start": {
+              "type": "integer",
+              "description": "Index into options of the recommended one."
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 8045,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 8042,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 8042,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 1128,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 9173
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "options": [
+      {
+        "name": "후광 확대경",
+        "summary": "그리는 즉시, 후광의 테와 번짐을 크게 봐요.",
+        "change": "‘빛결 다시 그리기’에서 화면 속 알갱이를 톡 짚어 따라가는 확대경을 추가하고, 실제 후광과 중심점을 현재 색·불투명도로 확대 렌더링해 단면에서 짚은 거리를 금빛 고리로 연결한다. 기존 손그리기는 모든 후광에 즉시 미리 적용되며 폭과 박자는 유지하고, 확대경과 단면은 silt_twinkle 라벨 및 앱 하이라이트로 연결한다.",
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><defs><radialGradient id=\"a\"><stop stop-color=\"#6ffad7\" stop-opacity=\".28\"/><stop offset=\".48\" stop-color=\"#6ffad7\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"#6ffad7\" stop-opacity=\"0\"/></radialGradient></defs><rect width=\"160\" height=\"100\" rx=\"10\" fill=\"#061222\"/><g fill=\"#89b7ff\"><circle cx=\"19\" cy=\"20\" r=\"2\"/><circle cx=\"45\" cy=\"33\" r=\"3\"/><circle cx=\"26\" cy=\"54\" r=\"1.5\"/></g><path d=\"M49 33L86 29\" stroke=\"#526b87\" stroke-dasharray=\"3 3\"/><circle cx=\"114\" cy=\"35\" r=\"30\" fill=\"#09192b\" stroke=\"#526b87\"/><circle cx=\"114\" cy=\"35\" r=\"27\" fill=\"url(#a)\"/><circle cx=\"114\" cy=\"35\" r=\"15\" fill=\"none\" stroke=\"#ffd87d\"/><circle cx=\"114\" cy=\"35\" r=\"4\" fill=\"#6ffad7\"/><path d=\"M14 74Q47 86 70 71T146 89\" fill=\"none\" stroke=\"#6ffad7\" stroke-width=\"2\"/><circle cx=\"91\" cy=\"71\" r=\"3\" fill=\"#ffd87d\"/></svg>"
+      },
+      {
+        "name": "그리기 전과 지금",
+        "summary": "경계선을 밀어 물살 전체의 후광 변화를 비교해요.",
+        "change": "‘빛결 다시 그리기’에서 첫 획 직전의 단면을 보관하고, 같은 프레임의 알갱이 위치·색·반짝임으로 이전 단면과 편집 중인 단면을 실제 렌더러로 그려 좌우에 표시한다. 세로 경계선을 끌어 비교 범위를 바꾸고 하단 단면은 그대로 손으로 그리게 하며, 양쪽에 ‘그리기 전 / 지금’과 silt_twinkle을 표시하고 조작 시 해당 노드를 하이라이트한다.",
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><defs><radialGradient id=\"b\"><stop stop-color=\"#6ffad7\" stop-opacity=\"0\"/><stop offset=\".55\" stop-color=\"#6ffad7\" stop-opacity=\".7\"/><stop offset=\"1\" stop-color=\"#6ffad7\" stop-opacity=\"0\"/></radialGradient></defs><rect width=\"160\" height=\"100\" rx=\"10\" fill=\"#061222\"/><g fill=\"#89b7ff\" opacity=\".2\"><circle cx=\"27\" cy=\"20\" r=\"9\"/><circle cx=\"56\" cy=\"48\" r=\"11\"/><circle cx=\"17\" cy=\"55\" r=\"7\"/></g><g fill=\"url(#b)\"><circle cx=\"103\" cy=\"20\" r=\"9\"/><circle cx=\"132\" cy=\"48\" r=\"11\"/><circle cx=\"93\" cy=\"55\" r=\"7\"/></g><g fill=\"#a8f8ec\"><circle cx=\"27\" cy=\"20\" r=\"2\"/><circle cx=\"56\" cy=\"48\" r=\"2\"/><circle cx=\"17\" cy=\"55\" r=\"2\"/><circle cx=\"103\" cy=\"20\" r=\"2\"/><circle cx=\"132\" cy=\"48\" r=\"2\"/><circle cx=\"93\" cy=\"55\" r=\"2\"/></g><path d=\"M76 6V68\" stroke=\"#ffd87d\"/><path d=\"M69 32L64 36L69 40M83 32L88 36L83 40\" fill=\"none\" stroke=\"#ffd87d\"/><path d=\"M13 89Q44 71 76 84T147 88\" fill=\"none\" stroke=\"#526b87\" stroke-dasharray=\"3 3\"/><path d=\"M13 89Q44 91 62 77T101 82T147 91\" fill=\"none\" stroke=\"#6ffad7\" stroke-width=\"2\"/></svg>"
+      }
+    ],
+    "start": 0
+  },
+  "app_meta": {
+    "label": "Lens: edit options “좀 결과 시각화좀 잘되게 해줄래”",
+    "presetId": "crossing",
+    "index": 2,
+    "level": 0,
+    "request": "좀 결과 시각화좀 잘되게 해줄래"
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "물결이 놓아주는 것들",
+      "concept": "입자를 반짝이는 점이 아니라, 보이지 않는 물의 움직임을 잠시 드러내는 부유물로 해석한다. 하나의 장면에서는 입자들이 서로 다른 속도로 흘러가고, 다른 장면에서는 한곳에 모였다가 다시 풀려난다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "silt",
+            "name": "부유 알갱이",
+            "kind": "primitive",
+            "description": "보이지 않는 흐름을 눈으로 따라갈 수 있게 하는 작은 표식이다.",
+            "appearance": "짙은 남청색 바탕에 작은 청록빛 원이 수백 개 떠 있다. 대부분은 흐릿하고 일부만 옅은 민트색으로 빛난다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1925');\n  randomSeed(16);\n  noStroke();\n  for (let i = 0; i < 180; i++) {\n    const bright = random() < 0.12;\n    fill(bright ? '#bcebd7' : '#356c73');\n    circle(random(12, 148), random(12, 148), random(1, 3.4));\n  }\n}"
+          },
+          {
+            "id": "shoal",
+            "name": "부유층",
+            "kind": "collection",
+            "description": "알갱이 하나로는 볼 수 없는 밀도와 윤곽을 가진 무리다. 모이고 풀리는 움직임을 하나의 덩어리로 읽게 한다.",
+            "appearance": "청록빛 알갱이 수백 개가 가운데가 조밀하고 가장자리가 성긴 구름을 이룬다. 구름을 두르는 테두리는 없다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1925');\n  randomSeed(9);\n  noStroke();\n  for (let i = 0; i < 260; i++) {\n    const x = randomGaussian();\n    const y = randomGaussian();\n    fill(i % 9 === 0 ? '#bcebd7' : '#356c73');\n    circle(80 + 21 * x, 80 + 12 * y + 5 * x, random(1, 3));\n  }\n}"
+          },
+          {
+            "id": "husks",
+            "name": "얇은 껍질",
+            "kind": "primitive",
+            "description": "점 대신 앞뒤가 있는 부유물이다. 이동하는 위치뿐 아니라 물이 향하는 방향까지 보여 준다.",
+            "appearance": "청록색으로 가늘게 휘어진 조각이 수백 개 흩어져 있다. 조각마다 한쪽 끝이 반대쪽보다 밝다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1925');\n  randomSeed(12);\n  noFill();\n  for (let i = 0; i < 100; i++) {\n    push();\n    translate(random(8, 152), random(8, 152));\n    rotate(random(TWO_PI));\n    stroke('#47878a');\n    quadraticVertex;\n    arc(0, 0, 8, 5, PI, TWO_PI);\n    stroke('#bcebd7');\n    point(4, 0);\n    pop();\n  }\n}"
+          },
+          {
+            "id": "silt_fork",
+            "name": "부유 알갱이 (1)",
+            "kind": "primitive",
+            "description": "보이지 않는 흐름을 눈으로 따라갈 수 있게 하는 작은 표식이다.",
+            "appearance": "짙은 남청색 바탕에 은은한 빛무리를 두른 작은 원이 수백 개 떠 있다. 알갱이마다 색과 밝기가 달라지고, 일부는 더 크고 밝다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background(7, 21, 40);\n  randomSeed(24);\n  noStroke();\n  const tones = ['#318d9f', '#3dbcb5', '#70c6d2', '#b8f4d9'];\n  for (let i = 0; i < 260; i++) {\n    const x = random(width), y = random(height);\n    const bright = random() < 0.08;\n    const d = bright ? random(2.1, 3.4) : random(0.7, 1.8);\n    const c = color(bright ? random(tones.slice(1)) : random(tones));\n    const a = bright ? random(165, 235) : random(32, 108);\n    for (let ring = 4; ring >= 2; ring--) {\n      c.setAlpha(a * (5 - ring) * 0.035);\n      fill(c);\n      circle(x, y, d * ring);\n    }\n    c.setAlpha(a);\n    fill(c);\n    circle(x, y, d);\n  }\n}",
+            "forked_from": "silt",
+            "lenses": [
+              {
+                "concern": "색깔이 알록달록 반짝였으면 좋겠어",
+                "card": {
+                  "title": "저마다 다른 반짝임",
+                  "summary": "빛의 박자를 그려 알갱이마다 엇갈리게 반짝여요.",
+                  "node_ids": [],
+                  "new_nodes": [
+                    {
+                      "type": "behavior",
+                      "id": "silt_twinkle",
+                      "name": "엇박자 반짝임",
+                      "summary": "알갱이마다 어긋나는 색과 밝기의 박자"
+                    }
+                  ],
+                  "new_links": [
+                    {
+                      "kind": "target",
+                      "from": "silt_twinkle",
+                      "to": "silt"
+                    }
+                  ],
+                  "inspect": {
+                    "name": "빛의 박자",
+                    "shows": "찍은 알갱이 곁에 실제 밝기 기록과 현재 색을 띄워, 기존의 가장자리 흐림과 미리보기의 반짝임을 구분해 보여줘요."
+                  },
+                  "tools": [
+                    {
+                      "name": "반짝임 그리기",
+                      "gesture": "알갱이 곁의 점선 띠에 밝기가 오르내리는 모양을 그려요.",
+                      "effect": "모든 알갱이가 그 밝기 모양을 서로 다른 순간에 되풀이해 번갈아 반짝여요.",
+                      "node_ids": [
+                        "silt_twinkle"
+                      ]
+                    },
+                    {
+                      "name": "박자에 색 놓기",
+                      "gesture": "빛의 곡선 위에 색점을 놓고 옆으로 밀어요.",
+                      "effect": "반짝임의 어느 순간에 어떤 색을 띨지 바꿔요.",
+                      "node_ids": [
+                        "silt_twinkle"
+                      ]
+                    }
+                  ],
+                  "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#061222\"/><g fill=\"#52c9bb\"><circle cx=\"20\" cy=\"35\" r=\"2\"/><circle cx=\"63\" cy=\"23\" r=\"2\"/><circle cx=\"131\" cy=\"31\" r=\"2\"/></g><circle cx=\"99\" cy=\"33\" r=\"12\" fill=\"#d5a2ff\" opacity=\".22\"/><circle cx=\"99\" cy=\"33\" r=\"4\" fill=\"#d5a2ff\"/><path d=\"M99 42v12M18 80h124\" stroke=\"#52c9bb\" opacity=\".55\" stroke-dasharray=\"3 4\"/><path d=\"M18 78Q42 78 49 74T62 59T74 77Q94 80 101 69T112 54T127 78H143\" fill=\"none\" stroke=\"#d5a2ff\" stroke-width=\"2\"/><circle cx=\"62\" cy=\"59\" r=\"3\" fill=\"#ffd689\"/><circle cx=\"112\" cy=\"54\" r=\"3\" fill=\"#f49fcc\"/></svg>"
+                },
+                "program": {
+                  "explanation": "알갱이를 찍으면 가장자리 때문에 어두워지는 정도와 저마다 다른 박자로 반짝이는 후보의 밝기 기록을 나란히 볼 수 있어요. 알갱이 곁의 띠에 밝기 곡선을 그리고, 팔레트에서 고른 색을 곡선에 놓아 옆으로 밀면 모든 알갱이가 같은 빛의 악보를 서로 다른 순간에 연주해요. 편집 결과는 화면에서 바로 미리 볼 수 있고, 적용하기 전에는 원본을 바꾸지 않아요.",
+                  "edits": [
+                    {
+                      "target": "setup",
+                      "code": "function setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n  twSetup(canvas.elt);\n}"
+                    },
+                    {
+                      "target": "draw",
+                      "code": "function draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  const layer = !!window.dorinLens?.overlay;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    if (i === twSelected) {\n      const phase = twPhase(i);\n      const a = p.opacity * edge;\n      p.twLive = { phase, a, b: a * twLevel(phase), rgb: twColor(phase) };\n      twHistory.push(p.twLive);\n      if (twHistory.length > 150) twHistory.shift();\n    }\n    if (twEdited) twPaint(p, edge, i);\n    else p.display(edge);\n  }\n  if (layer) twOverlay();\n}"
+                    }
+                  ],
+                  "added_code": "// [silt_twinkle] 엇박자 반짝임\nconst twDefault = Array.from({length: 64}, (_, i) => 0.17 + 0.83 * Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (i / 64 - 0.31)), 7));\nconst twPalette = [[111,250,215],[251,153,224],[255,216,125],[137,183,255],[201,154,255],[248,128,113]];\nconst twDefaultStops = [{x:0,c:0},{x:.27,c:1},{x:.53,c:2},{x:.78,c:3}];\nlet twCurve = twDefault.slice(), twStops = twDefaultStops.map(s => ({...s}));\nlet twEdited = false, twSelected = 0, twHistory = [], twBrush = 1, twDrag = null;\nfunction twPhase(i) { return (flowTime / 2.8 + i * 0.61803398875) % 1; }\nfunction twLevel(x) {\n  const j = x * 64, k = Math.floor(j);\n  return lerp(twCurve[k % 64], twCurve[(k + 1) % 64], j - k);\n}\nfunction twColor(x) {\n  if (twStops.length === 1) return twPalette[twStops[0].c];\n  let j = twStops.findIndex(s => s.x > x);\n  if (j < 0) j = 0;\n  const b = twStops[j], a = twStops[(j + twStops.length - 1) % twStops.length];\n  const span = (b.x - a.x + 1) % 1;\n  const f = span > 0 ? ((x - a.x + 1) % 1) / span : 0;\n  return twPalette[a.c].map((v,k) => lerp(v, twPalette[b.c][k], f));\n}\nfunction twPaint(p, edge, i, ghost = false) {\n  if (edge <= 0) return;\n  const t = twPhase(i), rgb = twColor(t), a = edge * p.opacity * twLevel(t);\n  noStroke();\n  fill(...rgb, a * (ghost ? .35 : .24));\n  circle(p.x, p.y, p.diameter * (ghost ? 4.5 : 2.9));\n  fill(...rgb, a * (ghost ? .65 : 1));\n  circle(p.x, p.y, p.diameter);\n}\nfunction twBox() {\n  if (twDrag) return twDrag.box;\n  const p = silt[twSelected];\n  return {x:constrain(p.x + (p.x > width / 2 ? -326 : 20), 8, width - 314), y:constrain(p.y - 78, 8, height - 178), w:304,h:168};\n}\nfunction twGraph(b) { return {x:b.x+12,y:b.y+55,w:280,h:72}; }\nfunction twOverlay() {\n  const tool = window.dorinLens?.tool || 'inspect', p = silt[twSelected], l = p.twLive;\n  if (!l) return;\n  push();\n  if (!twEdited) for (let i = 0; i < silt.length; i++) {\n    const q = silt[i], f = constrain(min(q.x,width-q.x,q.y,height-q.y)/86,0,1);\n    twPaint(q, f*f*(3-2*f), i, true);\n  }\n  const b = twBox(), g = twGraph(b);\n  stroke(122,161,175,170); strokeWeight(1); noFill();\n  line(p.x,p.y,b.x+b.w/2,b.y+18); circle(p.x,p.y,13);\n  fill(9,23,42,248); stroke(106,145,163); rect(b.x,b.y,b.w,b.h,9);\n  noStroke(); fill(219,237,242); textSize(11); textAlign(LEFT,BASELINE);\n  text('silt · 알갱이 '+(twSelected+1)+'   /   silt_twinkle · '+(twEdited?'미리보기':'후보'),b.x+12,b.y+18);\n  if (tool === 'inspect') {\n    fill(153,210,214); text('river_drift · 가장자리 '+round(l.a)+'  /  반짝임 포함 '+round(l.b),b.x+12,b.y+40);\n    for (let k=0;k<2;k++) {\n      noFill(); stroke(k ? color(240,174,224) : color(111,200,197));\n      drawingContext.setLineDash(k ? [3,3] : []);\n      beginShape(); twHistory.forEach((v,i)=>vertex(g.x+g.w*(i+150-twHistory.length)/149,g.y+g.h-g.h*(k?v.b:v.a)/255)); endShape();\n    }\n    drawingContext.setLineDash([]); noStroke();\n    fill(p.mint ? color(188,255,224) : color(82,201,187)); circle(b.x+18,b.y+148,9);\n    fill(...l.rgb); circle(b.x+31,b.y+148,9);\n    fill(201,222,233); text('기존 색 / 후보 색   ·   최근 프레임 → 현재',b.x+44,b.y+152);\n  } else {\n    noStroke(); fill(174,202,216); text(tool==='curve'?'모든 알갱이 · 밝기 모양을 그리세요':'모든 알갱이 · 색 선택 → 띠에 놓고 밀기',b.x+12,b.y+40);\n    stroke(84,115,137); noFill(); drawingContext.setLineDash([3,4]); rect(g.x,g.y,g.w,g.h);\n    stroke(245,210,238); beginShape();\n    for(let i=0;i<=128;i++) vertex(g.x+g.w*i/128,g.y+g.h*(1-twLevel(i/128)));\n    endShape(); drawingContext.setLineDash([]);\n    const px=g.x+l.phase*g.w;\n    stroke(...l.rgb); line(px,g.y,px,g.y+g.h); noStroke(); fill(...l.rgb); circle(px,g.y+g.h*(1-twLevel(l.phase)),6);\n    if(tool==='colors') {\n      for(const s of twStops) {\n        const x=g.x+s.x*g.w,y=g.y+g.h*(1-twLevel(s.x));\n        stroke(...twPalette[s.c]); line(x,y,x,g.y+g.h); fill(...twPalette[s.c]); circle(x,y,10); noStroke();\n      }\n      twPalette.forEach((rgb,i)=>{ if(i===twBrush) stroke(255); else noStroke(); fill(...rgb); circle(b.x+22+i*26,b.y+148,15); });\n      noStroke(); fill(201,222,233); text('↻ 2.8초',b.x+226,b.y+152);\n    } else { fill(201,222,233); text('한 바퀴 2.8초 · 세로선은 이 알갱이의 현재 박자',b.x+12,b.y+152); }\n  }\n  pop();\n}\nfunction twWrite(g,x,y) {\n  const n = constrain(round((x-g.x)/g.w*64),0,64), v=constrain(1-(y-g.y)/g.h,0,1);\n  const a=twDrag.last;\n  if(a && a.n!==n) {\n    const step=Math.sign(n-a.n);\n    for(let k=a.n;k!==n;k+=step) twCurve[k%64]=lerp(a.v,v,(k-a.n)/(n-a.n));\n  }\n  twCurve[n%64]=v; twDrag.last={n,v}; twEdited=true;\n}\nfunction twSetup(canvas) {\n  const app = window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'빛의 박자',hint:'알갱이를 찍어 기존의 가장자리 흐림과 후보의 밝기 기록을 비교하세요.',node_ids:['silt','river_drift','silt_twinkle']},\n    {id:'curve',name:'반짝임 그리기',hint:'점선 띠에 밝기의 오르내림을 그리거나, 띠 밖에서 다른 알갱이를 찍으세요.',node_ids:['silt_twinkle']},\n    {id:'colors',name:'박자에 색 놓기',hint:'아래 색을 고르고 띠에 찍은 뒤 색점을 옆으로 미세요.',node_ids:['silt_twinkle']}\n  ]);\n  if (!app) return;\n  const compact = v=>Math.round(v*1000)/1000;\n  app.capture=()=>({brightness:twCurve.map(compact),colors:twStops.map(s=>({x:compact(s.x),c:s.c})),twinkle:twEdited});\n  app.restore=s=>{\n    if (!s) return;\n    twCurve=(s.brightness?.length===64?s.brightness:twDefault).slice();\n    twStops=(s.colors?.length?s.colors:twDefaultStops).map(v=>({...v})).sort((a,b)=>a.x-b.x);\n    twEdited=!!s.twinkle; twHistory=[]; twDrag=null;\n  };\n  const end=()=>{twDrag=null; window.dorinLens?.focus([]);};\n  window.addEventListener('dorinlens:tool',end);\n  window.addEventListener('dorinlens:overlay',end);\n  canvas.style.touchAction='none';\n  const pos=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*width/r.width,(e.clientY-r.top)*height/r.height];};\n  const inside=(x,y,b)=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;\n  const phase=(g,x)=>constrain(round((x-g.x)/g.w*1000)/1000,0,.999);\n  const sort=()=>twStops.sort((a,b)=>a.x-b.x);\n  canvas.addEventListener('pointerdown',e=>{\n    if(!window.dorinLens?.overlay || e.button!==0 || twDrag) return;\n    const [x,y]=pos(e), box=twBox(), g=twGraph(box), tool=window.dorinLens?.tool||'inspect';\n    if(!inside(x,y,box)) {\n      let d=26*26, index=twSelected;\n      silt.forEach((p,i)=>{const q=(p.x-x)**2+(p.y-y)**2;if(q<d){d=q;index=i;}});\n      if(index!==twSelected){twSelected=index;twHistory=[];}\n      return;\n    }\n    if(tool==='colors'&&abs(y-(box.y+148))<=10){\n      const i=round((x-box.x-22)/26);\n      if(i>=0&&i<twPalette.length&&abs(x-box.x-22-i*26)<=10){twBrush=i;window.dorinLens?.focus(['silt_twinkle']);}\n      return;\n    }\n    if(tool==='inspect'||!inside(x,y,g))return;\n    twDrag={box,id:e.pointerId,tool};\n    if(tool==='curve') twWrite(g,x,y);\n    else {\n      let best=10, stop=null;\n      for(const s of twStops){const d=abs(g.x+s.x*g.w-x);if(d<best){best=d;stop=s;}}\n      if(!stop){\n        if(twStops.length<24){stop={x:phase(g,x),c:twBrush};twStops.push(stop);sort();twEdited=true;}\n        else {end();return;}\n      }\n      twDrag.stop=stop;\n    }\n    canvas.setPointerCapture(e.pointerId);\n    window.dorinLens?.focus(['silt_twinkle']);\n  });\n  canvas.addEventListener('pointermove',e=>{\n    if(!window.dorinLens?.overlay)return;\n    const [x,y]=pos(e), b=twBox(), g=twGraph(b), tool=window.dorinLens?.tool||'inspect';\n    if(twDrag&&e.pointerId===twDrag.id){\n      if(twDrag.tool==='curve')twWrite(g,x,y);\n      else {const u=phase(g,x);if(!twStops.some(s=>s!==twDrag.stop&&s.x===u)&&u!==twDrag.stop.x){twDrag.stop.x=u;sort();twEdited=true;}}\n    }\n    const overPalette=tool==='colors'&&y>=b.y+138&&y<=b.y+158&&x>=b.x+12&&x<=b.x+162;\n    window.dorinLens?.focus(twDrag||(tool!=='inspect'&&(inside(x,y,g)||overPalette))?['silt_twinkle']:[]);\n  });\n  for(const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type,e=>{if(twDrag?.id===e.pointerId)end();});\n  canvas.addEventListener('pointerleave',()=>{if(!twDrag)window.dorinLens?.focus([]);});\n}",
+                  "code": "let silt = [];\nconst margin = 32;\n\n// [silt_twinkle] 엇박자 반짝임\nconst twDefault = Array.from({length: 64}, (_, i) => 0.17 + 0.83 * Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (i / 64 - 0.31)), 7));\nconst twPalette = [[111,250,215],[251,153,224],[255,216,125],[137,183,255],[201,154,255],[248,128,113]];\nconst twDefaultStops = [{x:0,c:0},{x:.27,c:1},{x:.53,c:2},{x:.78,c:3}];\nlet twCurve = twDefault.slice(), twStops = twDefaultStops.map(s => ({...s}));\nlet twEdited = false, twSelected = 0, twHistory = [], twBrush = 1, twDrag = null;\nfunction twPhase(i) { return (flowTime / 2.8 + i * 0.61803398875) % 1; }\nfunction twLevel(x) {\n  const j = x * 64, k = Math.floor(j);\n  return lerp(twCurve[k % 64], twCurve[(k + 1) % 64], j - k);\n}\nfunction twColor(x) {\n  if (twStops.length === 1) return twPalette[twStops[0].c];\n  let j = twStops.findIndex(s => s.x > x);\n  if (j < 0) j = 0;\n  const b = twStops[j], a = twStops[(j + twStops.length - 1) % twStops.length];\n  const span = (b.x - a.x + 1) % 1;\n  const f = span > 0 ? ((x - a.x + 1) % 1) / span : 0;\n  return twPalette[a.c].map((v,k) => lerp(v, twPalette[b.c][k], f));\n}\nfunction twPaint(p, edge, i, ghost = false) {\n  if (edge <= 0) return;\n  const t = twPhase(i), rgb = twColor(t), a = edge * p.opacity * twLevel(t);\n  noStroke();\n  fill(...rgb, a * (ghost ? .35 : .24));\n  circle(p.x, p.y, p.diameter * (ghost ? 4.5 : 2.9));\n  fill(...rgb, a * (ghost ? .65 : 1));\n  circle(p.x, p.y, p.diameter);\n}\nfunction twBox() {\n  if (twDrag) return twDrag.box;\n  const p = silt[twSelected];\n  return {x:constrain(p.x + (p.x > width / 2 ? -326 : 20), 8, width - 314), y:constrain(p.y - 78, 8, height - 178), w:304,h:168};\n}\nfunction twGraph(b) { return {x:b.x+12,y:b.y+55,w:280,h:72}; }\nfunction twOverlay() {\n  const tool = window.dorinLens?.tool || 'inspect', p = silt[twSelected], l = p.twLive;\n  if (!l) return;\n  push();\n  if (!twEdited) for (let i = 0; i < silt.length; i++) {\n    const q = silt[i], f = constrain(min(q.x,width-q.x,q.y,height-q.y)/86,0,1);\n    twPaint(q, f*f*(3-2*f), i, true);\n  }\n  const b = twBox(), g = twGraph(b);\n  stroke(122,161,175,170); strokeWeight(1); noFill();\n  line(p.x,p.y,b.x+b.w/2,b.y+18); circle(p.x,p.y,13);\n  fill(9,23,42,248); stroke(106,145,163); rect(b.x,b.y,b.w,b.h,9);\n  noStroke(); fill(219,237,242); textSize(11); textAlign(LEFT,BASELINE);\n  text('silt · 알갱이 '+(twSelected+1)+'   /   silt_twinkle · '+(twEdited?'미리보기':'후보'),b.x+12,b.y+18);\n  if (tool === 'inspect') {\n    fill(153,210,214); text('river_drift · 가장자리 '+round(l.a)+'  /  반짝임 포함 '+round(l.b),b.x+12,b.y+40);\n    for (let k=0;k<2;k++) {\n      noFill(); stroke(k ? color(240,174,224) : color(111,200,197));\n      drawingContext.setLineDash(k ? [3,3] : []);\n      beginShape(); twHistory.forEach((v,i)=>vertex(g.x+g.w*(i+150-twHistory.length)/149,g.y+g.h-g.h*(k?v.b:v.a)/255)); endShape();\n    }\n    drawingContext.setLineDash([]); noStroke();\n    fill(p.mint ? color(188,255,224) : color(82,201,187)); circle(b.x+18,b.y+148,9);\n    fill(...l.rgb); circle(b.x+31,b.y+148,9);\n    fill(201,222,233); text('기존 색 / 후보 색   ·   최근 프레임 → 현재',b.x+44,b.y+152);\n  } else {\n    noStroke(); fill(174,202,216); text(tool==='curve'?'모든 알갱이 · 밝기 모양을 그리세요':'모든 알갱이 · 색 선택 → 띠에 놓고 밀기',b.x+12,b.y+40);\n    stroke(84,115,137); noFill(); drawingContext.setLineDash([3,4]); rect(g.x,g.y,g.w,g.h);\n    stroke(245,210,238); beginShape();\n    for(let i=0;i<=128;i++) vertex(g.x+g.w*i/128,g.y+g.h*(1-twLevel(i/128)));\n    endShape(); drawingContext.setLineDash([]);\n    const px=g.x+l.phase*g.w;\n    stroke(...l.rgb); line(px,g.y,px,g.y+g.h); noStroke(); fill(...l.rgb); circle(px,g.y+g.h*(1-twLevel(l.phase)),6);\n    if(tool==='colors') {\n      for(const s of twStops) {\n        const x=g.x+s.x*g.w,y=g.y+g.h*(1-twLevel(s.x));\n        stroke(...twPalette[s.c]); line(x,y,x,g.y+g.h); fill(...twPalette[s.c]); circle(x,y,10); noStroke();\n      }\n      twPalette.forEach((rgb,i)=>{ if(i===twBrush) stroke(255); else noStroke(); fill(...rgb); circle(b.x+22+i*26,b.y+148,15); });\n      noStroke(); fill(201,222,233); text('↻ 2.8초',b.x+226,b.y+152);\n    } else { fill(201,222,233); text('한 바퀴 2.8초 · 세로선은 이 알갱이의 현재 박자',b.x+12,b.y+152); }\n  }\n  pop();\n}\nfunction twWrite(g,x,y) {\n  const n = constrain(round((x-g.x)/g.w*64),0,64), v=constrain(1-(y-g.y)/g.h,0,1);\n  const a=twDrag.last;\n  if(a && a.n!==n) {\n    const step=Math.sign(n-a.n);\n    for(let k=a.n;k!==n;k+=step) twCurve[k%64]=lerp(a.v,v,(k-a.n)/(n-a.n));\n  }\n  twCurve[n%64]=v; twDrag.last={n,v}; twEdited=true;\n}\nfunction twSetup(canvas) {\n  const app = window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'빛의 박자',hint:'알갱이를 찍어 기존의 가장자리 흐림과 후보의 밝기 기록을 비교하세요.',node_ids:['silt','river_drift','silt_twinkle']},\n    {id:'curve',name:'반짝임 그리기',hint:'점선 띠에 밝기의 오르내림을 그리거나, 띠 밖에서 다른 알갱이를 찍으세요.',node_ids:['silt_twinkle']},\n    {id:'colors',name:'박자에 색 놓기',hint:'아래 색을 고르고 띠에 찍은 뒤 색점을 옆으로 미세요.',node_ids:['silt_twinkle']}\n  ]);\n  if (!app) return;\n  const compact = v=>Math.round(v*1000)/1000;\n  app.capture=()=>({brightness:twCurve.map(compact),colors:twStops.map(s=>({x:compact(s.x),c:s.c})),twinkle:twEdited});\n  app.restore=s=>{\n    if (!s) return;\n    twCurve=(s.brightness?.length===64?s.brightness:twDefault).slice();\n    twStops=(s.colors?.length?s.colors:twDefaultStops).map(v=>({...v})).sort((a,b)=>a.x-b.x);\n    twEdited=!!s.twinkle; twHistory=[]; twDrag=null;\n  };\n  const end=()=>{twDrag=null; window.dorinLens?.focus([]);};\n  window.addEventListener('dorinlens:tool',end);\n  window.addEventListener('dorinlens:overlay',end);\n  canvas.style.touchAction='none';\n  const pos=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*width/r.width,(e.clientY-r.top)*height/r.height];};\n  const inside=(x,y,b)=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;\n  const phase=(g,x)=>constrain(round((x-g.x)/g.w*1000)/1000,0,.999);\n  const sort=()=>twStops.sort((a,b)=>a.x-b.x);\n  canvas.addEventListener('pointerdown',e=>{\n    if(!window.dorinLens?.overlay || e.button!==0 || twDrag) return;\n    const [x,y]=pos(e), box=twBox(), g=twGraph(box), tool=window.dorinLens?.tool||'inspect';\n    if(!inside(x,y,box)) {\n      let d=26*26, index=twSelected;\n      silt.forEach((p,i)=>{const q=(p.x-x)**2+(p.y-y)**2;if(q<d){d=q;index=i;}});\n      if(index!==twSelected){twSelected=index;twHistory=[];}\n      return;\n    }\n    if(tool==='colors'&&abs(y-(box.y+148))<=10){\n      const i=round((x-box.x-22)/26);\n      if(i>=0&&i<twPalette.length&&abs(x-box.x-22-i*26)<=10){twBrush=i;window.dorinLens?.focus(['silt_twinkle']);}\n      return;\n    }\n    if(tool==='inspect'||!inside(x,y,g))return;\n    twDrag={box,id:e.pointerId,tool};\n    if(tool==='curve') twWrite(g,x,y);\n    else {\n      let best=10, stop=null;\n      for(const s of twStops){const d=abs(g.x+s.x*g.w-x);if(d<best){best=d;stop=s;}}\n      if(!stop){\n        if(twStops.length<24){stop={x:phase(g,x),c:twBrush};twStops.push(stop);sort();twEdited=true;}\n        else {end();return;}\n      }\n      twDrag.stop=stop;\n    }\n    canvas.setPointerCapture(e.pointerId);\n    window.dorinLens?.focus(['silt_twinkle']);\n  });\n  canvas.addEventListener('pointermove',e=>{\n    if(!window.dorinLens?.overlay)return;\n    const [x,y]=pos(e), b=twBox(), g=twGraph(b), tool=window.dorinLens?.tool||'inspect';\n    if(twDrag&&e.pointerId===twDrag.id){\n      if(twDrag.tool==='curve')twWrite(g,x,y);\n      else {const u=phase(g,x);if(!twStops.some(s=>s!==twDrag.stop&&s.x===u)&&u!==twDrag.stop.x){twDrag.stop.x=u;sort();twEdited=true;}}\n    }\n    const overPalette=tool==='colors'&&y>=b.y+138&&y<=b.y+158&&x>=b.x+12&&x<=b.x+162;\n    window.dorinLens?.focus(twDrag||(tool!=='inspect'&&(inside(x,y,g)||overPalette))?['silt_twinkle']:[]);\n  });\n  for(const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type,e=>{if(twDrag?.id===e.pointerId)end();});\n  canvas.addEventListener('pointerleave',()=>{if(!twDrag)window.dorinLens?.focus([]);});\n}\n\n// [silt_fork] 부유 알갱이\nclass Silt {\n  constructor() {\n    this.x = random(-margin, width + margin);\n    this.y = random(-margin, height + margin);\n    this.mint = random() < 0.09;\n    this.diameter = this.mint ? random(1.8, 3.4) : random(0.8, 2.6);\n    this.opacity = this.mint ? random(155, 225) : random(25, 96);\n  }\n\n  display(edge) {\n    if (edge <= 0) return;\n    if (this.mint) {\n      fill(117, 244, 204, this.opacity * edge * 0.12);\n      circle(this.x, this.y, this.diameter * 3.2);\n      fill(188, 255, 224, this.opacity * edge);\n    } else {\n      fill(64, 179, 174, this.opacity * edge * 0.23);\n      circle(this.x, this.y, this.diameter * 2.1);\n      fill(82, 201, 187, this.opacity * edge);\n    }\n    circle(this.x, this.y, this.diameter);\n  }\n}\n\n// [river_drift] 굽이치는 물살\nfunction riverDrift(p, t, dt) {\n  const x = p.x * 0.004;\n  const y = p.y * 0.005;\n  const current = noise(x + 11, y + 19, t * 0.15);\n  const bend = noise(x * 0.8 + 41, y + 73, t * 0.12);\n  p.x += (44 + 82 * (current - 0.5)) * dt;\n  p.y += 125 * (bend - 0.5) * dt;\n\n  if (p.x > width + margin) p.x -= width + 2 * margin;\n  if (p.x < -margin) p.x += width + 2 * margin;\n  if (p.y > height + margin) p.y -= height + 2 * margin;\n  if (p.y < -margin) p.y += height + 2 * margin;\n\n  const distance = min(p.x, width - p.x, p.y, height - p.y);\n  const f = constrain(distance / 86, 0, 1);\n  return f * f * (3 - 2 * f);\n}\n\nlet flowTime = 0;\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n  twSetup(canvas.elt);\n}\n\nfunction draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  const layer = !!window.dorinLens?.overlay;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    if (i === twSelected) {\n      const phase = twPhase(i);\n      const a = p.opacity * edge;\n      p.twLive = { phase, a, b: a * twLevel(phase), rgb: twColor(phase) };\n      twHistory.push(p.twLive);\n      if (twHistory.length > 150) twHistory.shift();\n    }\n    if (twEdited) twPaint(p, edge, i);\n    else p.display(edge);\n  }\n  if (layer) twOverlay();\n}"
+                },
+                "state": "{\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}],\"twinkle\":true}",
+                "saved_at": "2026-12-13T09:33:39.431Z",
+                "id_map": {
+                  "silt": "silt_fork"
+                }
+              }
+            ]
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "river_drift",
+            "name": "굽이치는 물살",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "알갱이들이 한 방향으로 건너가되, 이웃한 알갱이끼리만 잠시 같은 길을 탄다.",
+            "mechanism": "오른쪽으로 미는 기본 속도에 위치와 시간에 따라 부드럽게 변하는 방향과 속도를 더한다. 알갱이가 화면 밖으로 나가면 반대쪽 바깥에서 다시 들어오게 하고, 가장자리에서는 서서히 밝아지거나 어두워지게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#0b1925');\n  const t = millis() / 1000;\n  for (let i = 0; i < 145; i++) {\n    const lane = i % 9;\n    const x = (i * 47 + t * (15 + lane)) % 180 - 10;\n    const y = 22 + lane * 14 + 11 * sin(x / 30 + lane * 0.3 - t * 0.45);\n    fill(i % 8 === 0 ? '#bcebd7' : '#356c73');\n    circle(x, y, i % 8 === 0 ? 3 : 2);\n  }\n}"
+          },
+          {
+            "id": "shoal_breath",
+            "name": "부유층의 호흡",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "무리 전체가 한 번의 느린 호흡처럼 조밀해졌다가 풀어진다. 흩어지는 동안에도 알갱이들은 조금씩 중심을 돌아 서로의 자리를 바꾼다.",
+            "mechanism": "부유층의 중심을 화면 가운데 근처에서 천천히 움직이고, 중심에서 각 알갱이까지의 거리를 늘렸다 줄인다. 중심을 도는 속도는 알갱이마다 조금씩 다르게 하되, 팽창했을 때도 무리 전체가 화면 안에 남게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#0b1925');\n  const t = millis() / 1000;\n  const breath = 0.67 + 0.29 * sin(t * 1.15);\n  for (let i = 0; i < 200; i++) {\n    const r = 58 * pow((i + 1) / 200, 1.2) * breath;\n    const a = i * 2.4 + t * (0.18 + (i % 19) * 0.02);\n    fill(i % 11 === 0 ? '#bcebd7' : '#356c73');\n    circle(80 + 6 * sin(t * 0.5) + r * cos(a), 80 + 0.72 * r * sin(a), 2.5);\n  }\n}"
+          },
+          {
+            "id": "face_current",
+            "name": "물살을 향하는 끝",
+            "tags": [
+              "spatial",
+              "temporal"
+            ],
+            "description": "껍질의 밝은 끝이 흐름의 방향을 가리켜, 물살이 꺾이는 곳을 드러낸다.",
+            "mechanism": "각 껍질의 직전 위치와 현재 위치로 이동 방향을 구하고, 밝은 끝이 그 방향을 향하도록 서서히 돌린다. 이동이 거의 없거나 화면 반대편으로 재진입한 경우에는 직전 각도를 유지한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noFill();\n}\nfunction draw() {\n  background('#0b1925');\n  const t = millis() / 1000;\n  for (let i = 0; i < 7; i++) {\n    const a = t + i * TWO_PI / 7;\n    push();\n    translate(80 + 45 * cos(a), 80 + 45 * sin(a));\n    rotate(a + HALF_PI);\n    stroke('#47878a');\n    arc(0, 0, 20, 10, PI, TWO_PI);\n    stroke('#bcebd7');\n    circle(10, 0, 3);\n    pop();\n  }\n}"
+          },
+          {
+            "id": "silt_twinkle",
+            "name": "엇박자 반짝임",
+            "description": "알갱이마다 어긋나는 색과 밝기의 박자.",
+            "thumbnail_code": "const grains = [];\nconst wave = [.135,.194,.095,.095,.095,.091,.082,.082,.082,.082,.082,.082,.082,.082,.085,.089,.095,.123,.144,.144,.154,.192,.236,.275,.316,.379,.419,.484,.6,.651,.723,.782,.821,.864,.88,.88,.88,.852,.804,.761,.71,.672,.592,.558,.48,.444,.394,.344,.314,.283,.249,.217,.202,.189,.167,.161,.146,.14,.135,.135,.135,.135,.135,.135];\nconst stops = [0, .138, .27, .606, .78, 1];\nlet hues;\n\nfunction setup() {\n  createCanvas(160, 160);\n  noStroke();\n  randomSeed(29);\n  hues = ['#398f9e', '#639bbb', '#44b9ad', '#b1f6d8', '#73cdd5', '#398f9e'].map(h => color(h));\n  for (let i = 0; i < 230; i++) {\n    const x = random(width), y = random(height);\n    const edge = constrain(min(x, y, width - x, height - y) / 18, 0, 1);\n    grains.push({x, y, phase: random(), d: 1 + 3.8 * pow(random(), 4),\n      opacity: random(.42, 1) * edge * edge * (3 - 2 * edge)});\n  }\n}\n\nfunction draw() {\n  background('#071525');\n  const time = millis() / 2800;\n  for (const g of grains) {\n    const p = (time + g.phase) % 1;\n    const w = p * (wave.length - 1), j = floor(w);\n    const a = 255 * g.opacity * lerp(wave[j], wave[j + 1], w - j);\n    let k = 0;\n    while (p >= stops[k + 1]) k++;\n    const c = lerpColor(hues[k], hues[k + 1], (p - stops[k]) / (stops[k + 1] - stops[k]));\n    fill(red(c), green(c), blue(c), a * .10);\n    circle(g.x, g.y, g.d * 3);\n    fill(red(c), green(c), blue(c), a * .20);\n    circle(g.x, g.y, g.d * 1.8);\n    fill(red(c), green(c), blue(c), a);\n    circle(g.x, g.y, g.d);\n  }\n}",
+            "artist_data": "{\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}]}",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "mechanism": "알갱이마다 다른 지점에서 시작해 그린 밝기 곡선을 2.8초마다 되풀이한다. 배치한 색점 사이를 부드럽게 잇고, 곡선의 밝기를 알갱이의 기본 불투명도와 가장자리 흐림에 곱한다."
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "read_the_current",
+            "description": "점이 흘러가는 풍경을, 껍질의 밝은 끝으로 물살의 방향까지 읽을 수 있는 풍경으로 바꾼다. 두 프리셋 모두에서 기존 움직임은 그대로 유지한다.",
+            "replaces": [
+              "silt"
+            ],
+            "with": [
+              "husks",
+              "face_current"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "river_drift",
+                "to": "husks"
+              },
+              {
+                "kind": "member",
+                "from": "husks",
+                "to": "shoal"
+              },
+              {
+                "kind": "target",
+                "from": "face_current",
+                "to": "husks"
+              }
+            ]
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "crossing",
+          "name": "흘러가는 물",
+          "concept": "물이 화면 밖에서도 계속된다고 느껴지는 장면이다. 알갱이들은 같은 쪽으로 건너가지만, 물살의 굽이마다 조금씩 다른 속도로 나아가고 가장자리에서 조용히 사라진다.",
+          "entities": [
+            {
+              "id": "silt_fork",
+              "members": [],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "river_drift",
+              "targets": [
+                "silt_fork"
+              ],
+              "override": {}
+            },
+            {
+              "id": "silt_twinkle",
+              "targets": [
+                "silt_fork"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "breathing_pool",
+          "name": "숨 쉬는 웅덩이",
+          "concept": "흐름은 멀리 가는 대신 한곳에 머물며 무리의 윤곽을 바꾼다. 부유층이 느리게 퍼졌다가 다시 모이는 동안, 알갱이들은 서로의 자리를 바꾸므로 같은 모양으로 돌아오지 않는다.",
+          "entities": [
+            {
+              "id": "silt",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "shoal",
+              "members": [
+                "silt"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "shoal_breath",
+              "targets": [
+                "shoal"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "crossing",
+    "outputs": {
+      "crossing": {
+        "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"silt_twinkle\": {\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}]},\n};\n\nlet silt = [];\nconst margin = 32;\n\n// [silt_twinkle] 엇박자 반짝임\n// [silt_twinkle] 엇박자 반짝임\nconst twCurve = ARTIST_DATA.silt_twinkle.brightness;\nconst twPalette = [[111,250,215],[251,153,224],[255,216,125],[137,183,255],[201,154,255],[248,128,113]];\nconst twStops = ARTIST_DATA.silt_twinkle.colors;\n\n\nfunction twPhase(i) { return (flowTime / 2.8 + i * 0.61803398875) % 1; }\nfunction twLevel(x) {\n  const j = x * 64, k = Math.floor(j);\n  return lerp(twCurve[k % 64], twCurve[(k + 1) % 64], j - k);\n}\nfunction twColor(x) {\n  if (twStops.length === 1) return twPalette[twStops[0].c];\n  let j = twStops.findIndex(s => s.x > x);\n  if (j < 0) j = 0;\n  const b = twStops[j], a = twStops[(j + twStops.length - 1) % twStops.length];\n  const span = (b.x - a.x + 1) % 1;\n  const f = span > 0 ? ((x - a.x + 1) % 1) / span : 0;\n  return twPalette[a.c].map((v,k) => lerp(v, twPalette[b.c][k], f));\n}\nfunction twPaint(p, edge, i) {\n  if (edge <= 0) return;\n  const t = twPhase(i), rgb = twColor(t), a = edge * p.opacity * twLevel(t);\n  noStroke();\n  fill(...rgb, a * .24);\n  circle(p.x, p.y, p.diameter * 2.9);\n  fill(...rgb, a);\n  circle(p.x, p.y, p.diameter);\n}\n\n\n\n\n\n\n// [silt_fork] 부유 알갱이\n// [silt_fork] 부유 알갱이\nclass Silt {\n  constructor() {\n    this.x = random(-margin, width + margin);\n    this.y = random(-margin, height + margin);\n    const bright = random() < 0.09;\n    this.diameter = bright ? random(1.8, 3.4) : random(0.8, 2.6);\n    this.opacity = bright ? random(155, 225) : random(25, 96);\n  }\n}\n\n// [river_drift] 굽이치는 물살\nfunction riverDrift(p, t, dt) {\n  const x = p.x * 0.004;\n  const y = p.y * 0.005;\n  const current = noise(x + 11, y + 19, t * 0.15);\n  const bend = noise(x * 0.8 + 41, y + 73, t * 0.12);\n  p.x += (44 + 82 * (current - 0.5)) * dt;\n  p.y += 125 * (bend - 0.5) * dt;\n\n  if (p.x > width + margin) p.x -= width + 2 * margin;\n  if (p.x < -margin) p.x += width + 2 * margin;\n  if (p.y > height + margin) p.y -= height + 2 * margin;\n  if (p.y < -margin) p.y += height + 2 * margin;\n\n  const distance = min(p.x, width - p.x, p.y, height - p.y);\n  const f = constrain(distance / 86, 0, 1);\n  return f * f * (3 - 2 * f);\n}\n\nlet flowTime = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n}\n\nfunction draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    twPaint(p, edge, i);\n  }\n}",
+        "notes": "그린 밝기 곡선과 다섯 색점을 적용했어요. 알갱이마다 2.8초 주기의 다른 지점에서 시작해 엇갈려 반짝이고, 기존 물살과 가장자리 흐림은 그대로 유지돼요."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "crossing": {
+        "river_drift": {
+          "x": -39.73125884016973,
+          "y": -119.94342291371994
+        },
+        "silt": {
+          "x": 330,
+          "y": 0
+        },
+        "silt_fork": {
+          "x": 330,
+          "y": 0
+        },
+        "silt_twinkle": {
+          "x": -47.18325215066014,
+          "y": 239.65846528204708
+        }
+      },
+      "breathing_pool": {
+        "shoal_breath": {
+          "x": 0,
+          "y": 0
+        },
+        "silt": {
+          "x": 330,
+          "y": 0
+        },
+        "shoal": {
+          "x": 660,
+          "y": 0
+        }
+      }
+    },
+    "lens": {
+      "presetId": "crossing",
+      "concern": "반짝이는 후광 크기랑 밝기 조절하고 싶어",
+      "annotation": null,
+      "analysis": "반짝이는 점은 그대로 두고 후광의 크기와 밝기를 만지고 싶은데, 지금 후광은 점 지름의 2.9배이고 점 밝기의 24%로 함께 반짝여요.",
+      "cards": [
+        {
+          "title": "후광만 키우고 밝히기",
+          "summary": "실제 후광 테두리를 늘리고 빛을 덧칠해요.",
+          "node_ids": [
+            "silt_twinkle"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "점과 후광",
+            "shows": "알갱이를 짚으면 실제 점과 후광의 지름을 동심원으로, 그 순간 각각의 불투명도를 옆에 표시해요."
+          },
+          "tools": [
+            {
+              "name": "후광 늘리기",
+              "gesture": "알갱이 하나를 짚고 바깥 원을 밀거나 당겨요.",
+              "effect": "점 크기는 그대로 두고 모든 알갱이의 후광 지름 비율을 바꿔요.",
+              "node_ids": [
+                "silt_twinkle"
+              ]
+            },
+            {
+              "name": "빛 덧칠하기",
+              "gesture": "선택한 점의 후광 띠에 빛을 덧칠하거나 지워요.",
+              "effect": "점은 그대로 두고 모든 후광이 점의 밝기를 따라가는 비율을 바꿔요.",
+              "node_ids": [
+                "silt_twinkle"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#061222\"/><circle cx=\"77\" cy=\"50\" r=\"22\" fill=\"#6ffad7\" opacity=\".15\"/><circle cx=\"77\" cy=\"50\" r=\"6\" fill=\"#6ffad7\"/><circle cx=\"77\" cy=\"50\" r=\"31\" fill=\"none\" stroke=\"#6ffad7\" stroke-dasharray=\"3 4\"/><path d=\"M99 50h30m-6-5 6 5-6 5\" fill=\"none\" stroke=\"#ffd87d\"/></svg>"
+        },
+        {
+          "title": "후광의 숨결",
+          "summary": "반짝임 한 바퀴에 후광만의 숨결을 그려요.",
+          "node_ids": [
+            "silt_twinkle"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "빛의 한 바퀴",
+            "shows": "현재 반짝임 곡선과 후광의 크기·밝기 띠를 겹쳐 보고, 띠를 짚으면 그 순간을 지나고 있는 알갱이들이 강조돼요."
+          },
+          "tools": [
+            {
+              "name": "퍼지는 박자",
+              "gesture": "시간 띠에 후광이 부풀고 오므라드는 선을 그려요.",
+              "effect": "각 후광의 크기가 같은 선을 저마다의 반짝임 박자로 되풀이해요.",
+              "node_ids": [
+                "silt_twinkle"
+              ]
+            },
+            {
+              "name": "남는 빛",
+              "gesture": "점의 반짝임 곡선 옆에 후광 밝기선을 따로 그려요.",
+              "effect": "점보다 먼저 빛나거나 나중에 잦아드는 후광을 만들어요.",
+              "node_ids": [
+                "silt_twinkle"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#061222\"/><g fill=\"#fbc0e0\"><circle cx=\"32\" cy=\"32\" r=\"2\"/><circle cx=\"78\" cy=\"32\" r=\"5\"/><circle cx=\"125\" cy=\"32\" r=\"2\"/></g><circle cx=\"125\" cy=\"32\" r=\"16\" fill=\"#89b7ff\" opacity=\".24\"/><path d=\"M16 86Q47 86 59 68T94 86H145\" fill=\"none\" stroke=\"#fb99e0\"/><path d=\"M16 87Q69 87 94 71T145 84\" fill=\"none\" stroke=\"#89b7ff\" stroke-dasharray=\"3 3\"/></svg>"
+        },
+        {
+          "title": "가장자리가 녹는 빛",
+          "summary": "후광 단면을 그려 빛이 풀리는 모양을 바꿔요.",
+          "node_ids": [
+            "silt_twinkle"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "후광 단면",
+            "shows": "선택한 알갱이의 후광이 중심에서 바깥까지 실제로 얼마나 불투명한지 단면으로 펼치고, 짚은 곳에 해당하는 고리를 표시해요."
+          },
+          "tools": [
+            {
+              "name": "빛결 그리기",
+              "gesture": "중심에서 바깥으로 이어지는 밝기 단면을 손으로 그려요.",
+              "effect": "균일한 원 대신 그린 단면을 모든 후광에 입혀 부드러운 번짐이나 빛 테를 만들어요.",
+              "node_ids": [
+                "silt_twinkle"
+              ]
+            },
+            {
+              "name": "번짐 폭 잡기",
+              "gesture": "단면 끝에 대응하는 바깥 고리를 끌어요.",
+              "effect": "그린 빛결은 유지하면서 모든 후광의 번짐 폭을 바꿔요.",
+              "node_ids": [
+                "silt_twinkle"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><defs><radialGradient id=\"glow\"><stop stop-color=\"#ffd87d\" stop-opacity=\".8\"/><stop offset=\"1\" stop-color=\"#ffd87d\" stop-opacity=\"0\"/></radialGradient></defs><rect width=\"160\" height=\"100\" fill=\"#061222\"/><circle cx=\"56\" cy=\"49\" r=\"38\" fill=\"url(#glow)\"/><circle cx=\"56\" cy=\"49\" r=\"4\" fill=\"#ffd87d\"/><circle cx=\"56\" cy=\"49\" r=\"24\" fill=\"none\" stroke=\"#ffd87d\" stroke-dasharray=\"2 4\"/><path d=\"M56 66C76 66 83 80 101 83H146\" fill=\"none\" stroke=\"#89b7ff\"/><path d=\"M80 49v27\" stroke=\"#89b7ff\" opacity=\".5\"/></svg>"
+        }
+      ],
+      "built": {
+        "2": {
+          "explanation": "알갱이를 눌러 따라가며 중심부터 바깥까지 후광의 실제 불투명도를 살펴보세요. ‘빛결 그리기’로 모든 후광의 단면을 그리거나 ‘번짐 폭 잡기’로 확대된 바깥 고리를 끌면, 가운데 점은 그대로인 채 후광만 바뀝니다. 점선은 원래 후광이고, 바꾼 빛결과 폭은 앱에서 적용하기 전까지 미리보기입니다.",
+          "edits": [
+            {
+              "target": "setup",
+              "code": "function setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n  haloSetup(canvas.elt);\n}"
+            },
+            {
+              "target": "twPaint",
+              "code": "function twPaint(p, edge, i) {\n  const t = twPhase(i), a = edge * p.opacity * twLevel(t);\n  if (i === haloPick) haloAlpha = a;\n  if (edge <= 0) return;\n  const rgb = twColor(t);\n  haloRender(drawingContext, p.x, p.y, p.diameter * haloWidth / 2, rgb, a);\n  noStroke();\n  fill(...rgb, a);\n  circle(p.x, p.y, p.diameter);\n}"
+            },
+            {
+              "target": "draw",
+              "code": "function draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    twPaint(p, edge, i);\n  }\n  if (window.dorinLens?.overlay) haloOverlay();\n}"
+            }
+          ],
+          "added_code": "// [silt_twinkle] 후광 단면과 번짐 폭\nlet haloWidth = 2.9, haloProfile = null, haloPick = 0, haloAlpha = 0;\nlet haloDrag = null, haloPointer = null, haloFocused = false;\nconst haloBox = {x:42,y:642,w:470,h:100,cx:648,cy:680,scale:20};\nconst haloN = 32;\nfunction haloRender(ctx,x,y,r,rgb,a) {\n  if (a <= 0 || r <= 0) return;\n  const rgba = v => `rgba(${rgb.join(',')},${a*v/255})`;\n  if (haloProfile) {\n    const g = ctx.createRadialGradient(x,y,0,x,y,r);\n    for(let j=0;j<haloN;j++) g.addColorStop(j/(haloN-1),rgba(haloProfile[j]));\n    ctx.fillStyle=g;\n  } else ctx.fillStyle=rgba(.24);\n  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();\n}\nfunction haloTool() { return window.dorinLens?.tool || 'inspect'; }\nfunction haloSetup(el) {\n  const api=window.dorinLens;\n  if (!api) return;\n  api.setTools?.([\n    {id:'inspect',name:'후광 단면',hint:'알갱이를 눌러 따라가고, 단면 위를 짚어 같은 거리의 고리를 보세요.',node_ids:['silt_twinkle']},\n    {id:'draw_light',name:'빛결 그리기',hint:'아래 단면에 빛결을 그리세요. 위로 그릴수록 후광이 밝아집니다.',node_ids:['silt_twinkle']},\n    {id:'spread',name:'번짐 폭 잡기',hint:'오른쪽 확대 후광의 바깥 고리를 안팎으로 끌어 보세요.',node_ids:['silt_twinkle']}\n  ]);\n  const round=v=>Math.round(v*1000)/1000;\n  api.capture=()=>({halo_width:round(haloWidth),halo_profile:haloProfile?.map(round) ?? null});\n  api.restore=s=>{ haloWidth=s?.halo_width ?? 2.9; haloProfile=s?.halo_profile?.slice() ?? null; };\n  el.style.touchAction='none';\n  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height};};\n  const clear=()=>{haloDrag=null;haloPointer=null;haloFocus(false);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.addEventListener('pointerdown',e=>{\n    if(!window.dorinLens?.overlay || haloDrag) return;\n    const q=haloPointer=point(e), b=haloBox, tool=haloTool();\n    if(tool==='draw_light' && haloInGraph(q)) {\n      haloDrag={id:e.pointerId,tool,last:null}; haloStroke(q);\n    } else if(tool==='spread' && haloOnRing(q)) {\n      haloDrag={id:e.pointerId,tool,offset:haloRadius()-Math.hypot(q.x-b.cx,q.y-b.cy)};\n    } else if(q.y<585 && q.y>0 && q.x>=0 && q.x<=width) {\n      let best=26;\n      for(let i=0;i<silt.length;i++) {const p=silt[i]; if(p.x<0||p.x>width||p.y<0||p.y>height) continue; const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<best){ best=d;haloPick=i; }}\n    }\n    if(haloDrag) {el.setPointerCapture(e.pointerId);haloFocus(true);}\n  });\n  el.addEventListener('pointermove',e=>{\n    if(!window.dorinLens?.overlay) return;\n    const q=haloPointer=point(e), b=haloBox;\n    if(haloDrag?.id===e.pointerId) {\n      if(haloDrag.tool==='draw_light') haloStroke(q);\n      else haloWidth=constrain(2*(Math.hypot(q.x-b.cx,q.y-b.cy)+haloDrag.offset)/(b.scale*silt[haloPick].diameter),1,7);\n    }\n    haloFocus(!!haloDrag || (haloTool()==='draw_light' && haloInGraph(q)) || (haloTool()==='spread' && haloOnRing(q)));\n  });\n  const end=e=>{if(haloDrag?.id===e.pointerId) haloDrag=null;};\n  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',clear);el.addEventListener('lostpointercapture',end);\n  el.addEventListener('pointerleave',()=>{if(!haloDrag){haloPointer=null;haloFocus(false);}});\n}\nfunction haloFocus(on) {\n  if(on===haloFocused) return;\n  haloFocused=on; window.dorinLens?.focus?.(on?['silt_twinkle']:[]);\n}\nfunction haloInGraph(q) {\n  const b=haloBox; return q && q.x>=b.x && q.x<=b.x+b.w && q.y>=b.y && q.y<=b.y+b.h;\n}\nfunction haloRadius() {return silt[haloPick].diameter*haloWidth*haloBox.scale/2;}\nfunction haloOnRing(q) {\n  const b=haloBox; return q && Math.abs(Math.hypot(q.x-b.cx,q.y-b.cy)-haloRadius())<=14;\n}\nfunction haloStroke(q) {\n  const b=haloBox;\n  const j=Math.round(constrain((q.x-b.x)/b.w,0,1)*(haloN-1));\n  const v=constrain(1-(q.y-b.y)/b.h,0,1);\n  if(!haloProfile) haloProfile=Array(haloN).fill(.24);\n  const prev=haloDrag.last;\n  if(prev && j!==prev.j) {\n    for(let k=Math.min(j,prev.j);k<=Math.max(j,prev.j);k++) haloProfile[k]=lerp(prev.v,v,(k-prev.j)/(j-prev.j));\n  } else haloProfile[j]=v;\n  haloDrag.last={j,v};\n}\nfunction haloOverlay() {\n  const b=haloBox, tool=haloTool(), p=silt[haloPick], r=haloRadius();\n  const rgb=twColor(twPhase(haloPick));\n  const q=haloPointer, probe=haloInGraph(q)||haloDrag?.tool==='draw_light' ? constrain((q.x-b.x)/b.w,0,1) : null;\n  const actual=tool==='inspect', top=actual ? Math.max(1,haloAlpha) : 1;\n  const vals=haloProfile || Array(haloN).fill(.24);\n  const yAt=v=>b.y+b.h-b.h*v*(actual?haloAlpha/top:1);\n  push();\n  if(p.x>=0&&p.x<=width&&p.y>=0&&p.y<585){\n    noFill();stroke(139,236,235,160);strokeWeight(1);circle(p.x,p.y,16);\n    if(probe!==null) {stroke(255,215,147);circle(p.x,p.y,Math.max(.5,p.diameter*haloWidth*probe));}\n  }\n  noStroke();fill(9,25,43,246);rect(16,585,768,199,14);\n  fill(188,239,234);textSize(13);text('엇박자 반짝임 · 후광   /   silt_twinkle',32,609);\n  textSize(11);fill(153,183,201);\n  text(actual?'현재 불투명도 · 위 눈금 '+(top/255*100).toFixed(1)+'%':tool==='draw_light'?'점 밝기에 대한 비율 · 위 100% / 아래 0% · 모든 후광':'빛결 유지 · 바깥 고리를 끌어 모든 후광의 폭 조절',42,630);\n  noFill();stroke(62,91,113);rect(b.x,b.y,b.w,b.h);\n  stroke(140,157,177);drawingContext.setLineDash([4,5]);line(b.x,yAt(.24),b.x+b.w,yAt(.24));drawingContext.setLineDash([]);\n  stroke(113,242,216);strokeWeight(2);beginShape();for(let j=0;j<haloN;j++) vertex(b.x+b.w*j/(haloN-1),yAt(vals[j]));endShape();\n  haloRender(drawingContext,b.cx,b.cy,r,rgb,haloAlpha);\n  noStroke();fill(...rgb,haloAlpha);circle(b.cx,b.cy,p.diameter*b.scale);\n  noFill();stroke(125,154,174,180);strokeWeight(1);drawingContext.setLineDash([3,4]);circle(b.cx,b.cy,p.diameter*2.9*b.scale);drawingContext.setLineDash([]);\n  if(tool==='spread'){stroke(113,242,216);circle(b.cx,b.cy,r*2);fill(113,242,216);noStroke();circle(b.cx+r,b.cy,8);}\n  if(probe!==null){\n    const f=probe*(haloN-1), k=Math.floor(f), v=lerp(vals[k],vals[Math.min(k+1,haloN-1)],f-k), x=b.x+probe*b.w;\n    stroke(255,215,147);line(x,b.y,x,b.y+b.h);noFill();circle(b.cx,b.cy,Math.max(1,2*r*probe));\n    noStroke();fill(255,215,147);circle(x,yAt(v),6);\n    text('후광 불투명도 '+(100*haloAlpha*v/255).toFixed(1)+'%',b.x+145,763);\n  }\n  noStroke();fill(172,201,218);text('중심',b.x,763);text('바깥',b.x+b.w-24,763);\n  textAlign(CENTER);text('확대 · 점 지름의 '+haloWidth.toFixed(2)+'배',b.cx,763);\n  pop();\n}",
+          "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"silt_twinkle\": {\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}]},\n};\n\nlet silt = [];\nconst margin = 32;\n\n// [silt_twinkle] 엇박자 반짝임\n// [silt_twinkle] 엇박자 반짝임\nconst twCurve = ARTIST_DATA.silt_twinkle.brightness;\nconst twPalette = [[111,250,215],[251,153,224],[255,216,125],[137,183,255],[201,154,255],[248,128,113]];\nconst twStops = ARTIST_DATA.silt_twinkle.colors;\n\n\n// [silt_twinkle] 후광 단면과 번짐 폭\nlet haloWidth = 2.9, haloProfile = null, haloPick = 0, haloAlpha = 0;\nlet haloDrag = null, haloPointer = null, haloFocused = false;\nconst haloBox = {x:42,y:642,w:470,h:100,cx:648,cy:680,scale:20};\nconst haloN = 32;\nfunction haloRender(ctx,x,y,r,rgb,a) {\n  if (a <= 0 || r <= 0) return;\n  const rgba = v => `rgba(${rgb.join(',')},${a*v/255})`;\n  if (haloProfile) {\n    const g = ctx.createRadialGradient(x,y,0,x,y,r);\n    for(let j=0;j<haloN;j++) g.addColorStop(j/(haloN-1),rgba(haloProfile[j]));\n    ctx.fillStyle=g;\n  } else ctx.fillStyle=rgba(.24);\n  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();\n}\nfunction haloTool() { return window.dorinLens?.tool || 'inspect'; }\nfunction haloSetup(el) {\n  const api=window.dorinLens;\n  if (!api) return;\n  api.setTools?.([\n    {id:'inspect',name:'후광 단면',hint:'알갱이를 눌러 따라가고, 단면 위를 짚어 같은 거리의 고리를 보세요.',node_ids:['silt_twinkle']},\n    {id:'draw_light',name:'빛결 그리기',hint:'아래 단면에 빛결을 그리세요. 위로 그릴수록 후광이 밝아집니다.',node_ids:['silt_twinkle']},\n    {id:'spread',name:'번짐 폭 잡기',hint:'오른쪽 확대 후광의 바깥 고리를 안팎으로 끌어 보세요.',node_ids:['silt_twinkle']}\n  ]);\n  const round=v=>Math.round(v*1000)/1000;\n  api.capture=()=>({halo_width:round(haloWidth),halo_profile:haloProfile?.map(round) ?? null});\n  api.restore=s=>{ haloWidth=s?.halo_width ?? 2.9; haloProfile=s?.halo_profile?.slice() ?? null; };\n  el.style.touchAction='none';\n  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height};};\n  const clear=()=>{haloDrag=null;haloPointer=null;haloFocus(false);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.addEventListener('pointerdown',e=>{\n    if(!window.dorinLens?.overlay || haloDrag) return;\n    const q=haloPointer=point(e), b=haloBox, tool=haloTool();\n    if(tool==='draw_light' && haloInGraph(q)) {\n      haloDrag={id:e.pointerId,tool,last:null}; haloStroke(q);\n    } else if(tool==='spread' && haloOnRing(q)) {\n      haloDrag={id:e.pointerId,tool,offset:haloRadius()-Math.hypot(q.x-b.cx,q.y-b.cy)};\n    } else if(q.y<585 && q.y>0 && q.x>=0 && q.x<=width) {\n      let best=26;\n      for(let i=0;i<silt.length;i++) {const p=silt[i]; if(p.x<0||p.x>width||p.y<0||p.y>height) continue; const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<best){ best=d;haloPick=i; }}\n    }\n    if(haloDrag) {el.setPointerCapture(e.pointerId);haloFocus(true);}\n  });\n  el.addEventListener('pointermove',e=>{\n    if(!window.dorinLens?.overlay) return;\n    const q=haloPointer=point(e), b=haloBox;\n    if(haloDrag?.id===e.pointerId) {\n      if(haloDrag.tool==='draw_light') haloStroke(q);\n      else haloWidth=constrain(2*(Math.hypot(q.x-b.cx,q.y-b.cy)+haloDrag.offset)/(b.scale*silt[haloPick].diameter),1,7);\n    }\n    haloFocus(!!haloDrag || (haloTool()==='draw_light' && haloInGraph(q)) || (haloTool()==='spread' && haloOnRing(q)));\n  });\n  const end=e=>{if(haloDrag?.id===e.pointerId) haloDrag=null;};\n  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',clear);el.addEventListener('lostpointercapture',end);\n  el.addEventListener('pointerleave',()=>{if(!haloDrag){haloPointer=null;haloFocus(false);}});\n}\nfunction haloFocus(on) {\n  if(on===haloFocused) return;\n  haloFocused=on; window.dorinLens?.focus?.(on?['silt_twinkle']:[]);\n}\nfunction haloInGraph(q) {\n  const b=haloBox; return q && q.x>=b.x && q.x<=b.x+b.w && q.y>=b.y && q.y<=b.y+b.h;\n}\nfunction haloRadius() {return silt[haloPick].diameter*haloWidth*haloBox.scale/2;}\nfunction haloOnRing(q) {\n  const b=haloBox; return q && Math.abs(Math.hypot(q.x-b.cx,q.y-b.cy)-haloRadius())<=14;\n}\nfunction haloStroke(q) {\n  const b=haloBox;\n  const j=Math.round(constrain((q.x-b.x)/b.w,0,1)*(haloN-1));\n  const v=constrain(1-(q.y-b.y)/b.h,0,1);\n  if(!haloProfile) haloProfile=Array(haloN).fill(.24);\n  const prev=haloDrag.last;\n  if(prev && j!==prev.j) {\n    for(let k=Math.min(j,prev.j);k<=Math.max(j,prev.j);k++) haloProfile[k]=lerp(prev.v,v,(k-prev.j)/(j-prev.j));\n  } else haloProfile[j]=v;\n  haloDrag.last={j,v};\n}\nfunction haloOverlay() {\n  const b=haloBox, tool=haloTool(), p=silt[haloPick], r=haloRadius();\n  const rgb=twColor(twPhase(haloPick));\n  const q=haloPointer, probe=haloInGraph(q)||haloDrag?.tool==='draw_light' ? constrain((q.x-b.x)/b.w,0,1) : null;\n  const actual=tool==='inspect', top=actual ? Math.max(1,haloAlpha) : 1;\n  const vals=haloProfile || Array(haloN).fill(.24);\n  const yAt=v=>b.y+b.h-b.h*v*(actual?haloAlpha/top:1);\n  push();\n  if(p.x>=0&&p.x<=width&&p.y>=0&&p.y<585){\n    noFill();stroke(139,236,235,160);strokeWeight(1);circle(p.x,p.y,16);\n    if(probe!==null) {stroke(255,215,147);circle(p.x,p.y,Math.max(.5,p.diameter*haloWidth*probe));}\n  }\n  noStroke();fill(9,25,43,246);rect(16,585,768,199,14);\n  fill(188,239,234);textSize(13);text('엇박자 반짝임 · 후광   /   silt_twinkle',32,609);\n  textSize(11);fill(153,183,201);\n  text(actual?'현재 불투명도 · 위 눈금 '+(top/255*100).toFixed(1)+'%':tool==='draw_light'?'점 밝기에 대한 비율 · 위 100% / 아래 0% · 모든 후광':'빛결 유지 · 바깥 고리를 끌어 모든 후광의 폭 조절',42,630);\n  noFill();stroke(62,91,113);rect(b.x,b.y,b.w,b.h);\n  stroke(140,157,177);drawingContext.setLineDash([4,5]);line(b.x,yAt(.24),b.x+b.w,yAt(.24));drawingContext.setLineDash([]);\n  stroke(113,242,216);strokeWeight(2);beginShape();for(let j=0;j<haloN;j++) vertex(b.x+b.w*j/(haloN-1),yAt(vals[j]));endShape();\n  haloRender(drawingContext,b.cx,b.cy,r,rgb,haloAlpha);\n  noStroke();fill(...rgb,haloAlpha);circle(b.cx,b.cy,p.diameter*b.scale);\n  noFill();stroke(125,154,174,180);strokeWeight(1);drawingContext.setLineDash([3,4]);circle(b.cx,b.cy,p.diameter*2.9*b.scale);drawingContext.setLineDash([]);\n  if(tool==='spread'){stroke(113,242,216);circle(b.cx,b.cy,r*2);fill(113,242,216);noStroke();circle(b.cx+r,b.cy,8);}\n  if(probe!==null){\n    const f=probe*(haloN-1), k=Math.floor(f), v=lerp(vals[k],vals[Math.min(k+1,haloN-1)],f-k), x=b.x+probe*b.w;\n    stroke(255,215,147);line(x,b.y,x,b.y+b.h);noFill();circle(b.cx,b.cy,Math.max(1,2*r*probe));\n    noStroke();fill(255,215,147);circle(x,yAt(v),6);\n    text('후광 불투명도 '+(100*haloAlpha*v/255).toFixed(1)+'%',b.x+145,763);\n  }\n  noStroke();fill(172,201,218);text('중심',b.x,763);text('바깥',b.x+b.w-24,763);\n  textAlign(CENTER);text('확대 · 점 지름의 '+haloWidth.toFixed(2)+'배',b.cx,763);\n  pop();\n}\n\nfunction twPhase(i) { return (flowTime / 2.8 + i * 0.61803398875) % 1; }\nfunction twLevel(x) {\n  const j = x * 64, k = Math.floor(j);\n  return lerp(twCurve[k % 64], twCurve[(k + 1) % 64], j - k);\n}\nfunction twColor(x) {\n  if (twStops.length === 1) return twPalette[twStops[0].c];\n  let j = twStops.findIndex(s => s.x > x);\n  if (j < 0) j = 0;\n  const b = twStops[j], a = twStops[(j + twStops.length - 1) % twStops.length];\n  const span = (b.x - a.x + 1) % 1;\n  const f = span > 0 ? ((x - a.x + 1) % 1) / span : 0;\n  return twPalette[a.c].map((v,k) => lerp(v, twPalette[b.c][k], f));\n}\nfunction twPaint(p, edge, i) {\n  const t = twPhase(i), a = edge * p.opacity * twLevel(t);\n  if (i === haloPick) haloAlpha = a;\n  if (edge <= 0) return;\n  const rgb = twColor(t);\n  haloRender(drawingContext, p.x, p.y, p.diameter * haloWidth / 2, rgb, a);\n  noStroke();\n  fill(...rgb, a);\n  circle(p.x, p.y, p.diameter);\n}\n\n\n\n\n\n\n// [silt_fork] 부유 알갱이\n// [silt_fork] 부유 알갱이\nclass Silt {\n  constructor() {\n    this.x = random(-margin, width + margin);\n    this.y = random(-margin, height + margin);\n    const bright = random() < 0.09;\n    this.diameter = bright ? random(1.8, 3.4) : random(0.8, 2.6);\n    this.opacity = bright ? random(155, 225) : random(25, 96);\n  }\n}\n\n// [river_drift] 굽이치는 물살\nfunction riverDrift(p, t, dt) {\n  const x = p.x * 0.004;\n  const y = p.y * 0.005;\n  const current = noise(x + 11, y + 19, t * 0.15);\n  const bend = noise(x * 0.8 + 41, y + 73, t * 0.12);\n  p.x += (44 + 82 * (current - 0.5)) * dt;\n  p.y += 125 * (bend - 0.5) * dt;\n\n  if (p.x > width + margin) p.x -= width + 2 * margin;\n  if (p.x < -margin) p.x += width + 2 * margin;\n  if (p.y > height + margin) p.y -= height + 2 * margin;\n  if (p.y < -margin) p.y += height + 2 * margin;\n\n  const distance = min(p.x, width - p.x, p.y, height - p.y);\n  const f = constrain(distance / 86, 0, 1);\n  return f * f * (3 - 2 * f);\n}\n\nlet flowTime = 0;\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n  haloSetup(canvas.elt);\n}\n\nfunction draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    twPaint(p, edge, i);\n  }\n  if (window.dorinLens?.overlay) haloOverlay();\n}",
+          "zoom": {
+            "id": "d2uk7y2jay8",
+            "query": "후광 부드럽기",
+            "axis": "후광의 빛이 풀리는 부드러움",
+            "aspects": [],
+            "levels": [
+              {
+                "name": "모든 빛의 단면",
+                "summary": "빛결을 그려 모든 후광의 번짐을 바꿔요.",
+                "node_ids": [
+                  "silt_twinkle"
+                ],
+                "inspect": {
+                  "name": "공통 빛결",
+                  "shows": "현재 쓰이는 32개 밝기 값과 그 사이를 잇는 선을 펼치고, 짚은 거리에 해당하는 고리를 대표 알갱이들에 표시해요."
+                },
+                "tools": [
+                  {
+                    "name": "빛결 다시 그리기",
+                    "gesture": "중심에서 바깥까지 이어지는 단면 위에 새 빛결을 손으로 그려요.",
+                    "effect": "그린 선을 모든 후광의 공통 단면으로 미리 입히되, 번짐 폭과 반짝임 박자는 그대로 둬요.",
+                    "node_ids": [
+                      "silt_twinkle"
+                    ]
+                  }
+                ],
+                "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" rx=\"10\" fill=\"#061222\"/><g fill=\"#6ffad7\"><circle cx=\"27\" cy=\"25\" r=\"9\" opacity=\".25\"/><circle cx=\"27\" cy=\"25\" r=\"2\"/><circle cx=\"78\" cy=\"22\" r=\"12\" opacity=\".3\"/><circle cx=\"78\" cy=\"22\" r=\"2\"/><circle cx=\"132\" cy=\"30\" r=\"8\" opacity=\".2\"/><circle cx=\"132\" cy=\"30\" r=\"2\"/></g><path d=\"M17 88V49M17 88H145\" fill=\"none\" stroke=\"#526b87\"/><path d=\"M19 75H39Q53 75 62 55H87Q109 58 141 85\" fill=\"none\" stroke=\"#6ffad7\" stroke-width=\"2\"/><circle cx=\"104\" cy=\"61\" r=\"4\" fill=\"#ffd87d\"/></svg>"
+              },
+              {
+                "name": "빛 테의 바깥 굽이",
+                "summary": "밝은 테는 남기고 바깥 끝만 풀어요.",
+                "node_ids": [
+                  "silt_twinkle"
+                ],
+                "inspect": {
+                  "name": "끝에서 꺼지는 빛",
+                  "shows": "실제 단면의 바깥 구간을 펼쳐 마지막 값에서 원 밖의 투명함으로 얼마나 급히 떨어지는지 보여주고, 각 위치를 선택한 알갱이의 고리에 연결해요."
+                },
+                "tools": [
+                  {
+                    "name": "끝자락 쓸기",
+                    "gesture": "확대 고리에서 풀리기 시작할 자리를 짚고, 단면의 그 지점부터 바깥 끝까지 손으로 쓸어 내려요.",
+                    "effect": "공통 단면의 지정한 바깥 구간만 미리 바꾸고 끝값을 0에 붙여, 안쪽 빛결과 폭은 그대로 두면서 경계의 밝기 단절을 없애요.",
+                    "node_ids": [
+                      "silt_twinkle"
+                    ]
+                  }
+                ],
+                "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" rx=\"10\" fill=\"#061222\"/><circle cx=\"42\" cy=\"48\" r=\"29\" fill=\"#6ffad7\" opacity=\".13\"/><circle cx=\"42\" cy=\"48\" r=\"20\" fill=\"none\" stroke=\"#6ffad7\" opacity=\".65\" stroke-width=\"6\"/><circle cx=\"42\" cy=\"48\" r=\"29\" fill=\"none\" stroke=\"#ffd87d\" stroke-dasharray=\"3 3\"/><circle cx=\"42\" cy=\"48\" r=\"3\" fill=\"#6ffad7\"/><path d=\"M83 37C103 37 113 46 128 50L140 61V80\" fill=\"none\" stroke=\"#89b7ff\"/><path d=\"M104 41Q124 49 140 80\" fill=\"none\" stroke=\"#6ffad7\" stroke-width=\"2\" stroke-dasharray=\"3 3\"/><circle cx=\"104\" cy=\"41\" r=\"4\" fill=\"#ffd87d\"/></svg>"
+              },
+              {
+                "name": "한 알갱이의 한 고리",
+                "summary": "지금 보이는 고리 하나를 골라 다듬어요.",
+                "node_ids": [
+                  "silt_twinkle"
+                ],
+                "inspect": {
+                  "name": "고리의 지금 밝기",
+                  "shows": "선택한 알갱이의 현재 반짝임과 화면 가장자리 흐림을 반영한 후광 불투명도를, 짚은 고리와 양옆 고리에서 보여줘요."
+                },
+                "tools": [
+                  {
+                    "name": "한 고리 문지르기",
+                    "gesture": "확대 후광에서 고리 하나를 잡아 위아래로 문질러 밝기를 다듬어요.",
+                    "effect": "이 알갱이에만 공통 단면을 따르는 개별 보정을 미리 얹어, 선택한 고리의 밝기를 바꾸고 이웃 고리 사이의 빛을 다시 이어요.",
+                    "node_ids": [
+                      "silt_twinkle"
+                    ]
+                  }
+                ],
+                "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" rx=\"10\" fill=\"#061222\"/><circle cx=\"72\" cy=\"50\" r=\"39\" fill=\"#89b7ff\" opacity=\".13\"/><g fill=\"none\"><circle cx=\"72\" cy=\"50\" r=\"35\" stroke=\"#89b7ff\" opacity=\".4\"/><circle cx=\"72\" cy=\"50\" r=\"29\" stroke=\"#ffd87d\" stroke-width=\"2\"/><circle cx=\"72\" cy=\"50\" r=\"23\" stroke=\"#6ffad7\" opacity=\".55\"/><path d=\"M111 63V30m-5 6 5-6 5 6\" stroke=\"#ffd87d\" stroke-width=\"2\"/></g><circle cx=\"72\" cy=\"50\" r=\"4\" fill=\"#6ffad7\"/><circle cx=\"101\" cy=\"50\" r=\"4\" fill=\"#ffd87d\"/></svg>"
+              }
+            ],
+            "suggested": 1,
+            "current": 0,
+            "base": {
+              "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"silt_twinkle\": {\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}]},\n};\n\nlet silt = [];\nconst margin = 32;\n\n// [silt_twinkle] 엇박자 반짝임\n// [silt_twinkle] 엇박자 반짝임\nconst twCurve = ARTIST_DATA.silt_twinkle.brightness;\nconst twPalette = [[111,250,215],[251,153,224],[255,216,125],[137,183,255],[201,154,255],[248,128,113]];\nconst twStops = ARTIST_DATA.silt_twinkle.colors;\n\n\n// [silt_twinkle] 후광 단면과 번짐 폭\nlet haloWidth = 2.9, haloProfile = null, haloPick = 0, haloAlpha = 0;\nlet haloDrag = null, haloPointer = null, haloFocused = false;\nconst haloBox = {x:42,y:642,w:470,h:100,cx:648,cy:680,scale:20};\nconst haloN = 32;\nfunction haloRender(ctx,x,y,r,rgb,a) {\n  if (a <= 0 || r <= 0) return;\n  const rgba = v => `rgba(${rgb.join(',')},${a*v/255})`;\n  if (haloProfile) {\n    const g = ctx.createRadialGradient(x,y,0,x,y,r);\n    for(let j=0;j<haloN;j++) g.addColorStop(j/(haloN-1),rgba(haloProfile[j]));\n    ctx.fillStyle=g;\n  } else ctx.fillStyle=rgba(.24);\n  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();\n}\nfunction haloTool() { return window.dorinLens?.tool || 'inspect'; }\nfunction haloSetup(el) {\n  const api=window.dorinLens;\n  if (!api) return;\n  api.setTools?.([\n    {id:'inspect',name:'후광 단면',hint:'알갱이를 눌러 따라가고, 단면 위를 짚어 같은 거리의 고리를 보세요.',node_ids:['silt_twinkle']},\n    {id:'draw_light',name:'빛결 그리기',hint:'아래 단면에 빛결을 그리세요. 위로 그릴수록 후광이 밝아집니다.',node_ids:['silt_twinkle']},\n    {id:'spread',name:'번짐 폭 잡기',hint:'오른쪽 확대 후광의 바깥 고리를 안팎으로 끌어 보세요.',node_ids:['silt_twinkle']}\n  ]);\n  const round=v=>Math.round(v*1000)/1000;\n  api.capture=()=>({halo_width:round(haloWidth),halo_profile:haloProfile?.map(round) ?? null});\n  api.restore=s=>{ haloWidth=s?.halo_width ?? 2.9; haloProfile=s?.halo_profile?.slice() ?? null; };\n  el.style.touchAction='none';\n  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height};};\n  const clear=()=>{haloDrag=null;haloPointer=null;haloFocus(false);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.addEventListener('pointerdown',e=>{\n    if(!window.dorinLens?.overlay || haloDrag) return;\n    const q=haloPointer=point(e), b=haloBox, tool=haloTool();\n    if(tool==='draw_light' && haloInGraph(q)) {\n      haloDrag={id:e.pointerId,tool,last:null}; haloStroke(q);\n    } else if(tool==='spread' && haloOnRing(q)) {\n      haloDrag={id:e.pointerId,tool,offset:haloRadius()-Math.hypot(q.x-b.cx,q.y-b.cy)};\n    } else if(q.y<585 && q.y>0 && q.x>=0 && q.x<=width) {\n      let best=26;\n      for(let i=0;i<silt.length;i++) {const p=silt[i]; if(p.x<0||p.x>width||p.y<0||p.y>height) continue; const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<best){ best=d;haloPick=i; }}\n    }\n    if(haloDrag) {el.setPointerCapture(e.pointerId);haloFocus(true);}\n  });\n  el.addEventListener('pointermove',e=>{\n    if(!window.dorinLens?.overlay) return;\n    const q=haloPointer=point(e), b=haloBox;\n    if(haloDrag?.id===e.pointerId) {\n      if(haloDrag.tool==='draw_light') haloStroke(q);\n      else haloWidth=constrain(2*(Math.hypot(q.x-b.cx,q.y-b.cy)+haloDrag.offset)/(b.scale*silt[haloPick].diameter),1,7);\n    }\n    haloFocus(!!haloDrag || (haloTool()==='draw_light' && haloInGraph(q)) || (haloTool()==='spread' && haloOnRing(q)));\n  });\n  const end=e=>{if(haloDrag?.id===e.pointerId) haloDrag=null;};\n  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',clear);el.addEventListener('lostpointercapture',end);\n  el.addEventListener('pointerleave',()=>{if(!haloDrag){haloPointer=null;haloFocus(false);}});\n}\nfunction haloFocus(on) {\n  if(on===haloFocused) return;\n  haloFocused=on; window.dorinLens?.focus?.(on?['silt_twinkle']:[]);\n}\nfunction haloInGraph(q) {\n  const b=haloBox; return q && q.x>=b.x && q.x<=b.x+b.w && q.y>=b.y && q.y<=b.y+b.h;\n}\nfunction haloRadius() {return silt[haloPick].diameter*haloWidth*haloBox.scale/2;}\nfunction haloOnRing(q) {\n  const b=haloBox; return q && Math.abs(Math.hypot(q.x-b.cx,q.y-b.cy)-haloRadius())<=14;\n}\nfunction haloStroke(q) {\n  const b=haloBox;\n  const j=Math.round(constrain((q.x-b.x)/b.w,0,1)*(haloN-1));\n  const v=constrain(1-(q.y-b.y)/b.h,0,1);\n  if(!haloProfile) haloProfile=Array(haloN).fill(.24);\n  const prev=haloDrag.last;\n  if(prev && j!==prev.j) {\n    for(let k=Math.min(j,prev.j);k<=Math.max(j,prev.j);k++) haloProfile[k]=lerp(prev.v,v,(k-prev.j)/(j-prev.j));\n  } else haloProfile[j]=v;\n  haloDrag.last={j,v};\n}\nfunction haloOverlay() {\n  const b=haloBox, tool=haloTool(), p=silt[haloPick], r=haloRadius();\n  const rgb=twColor(twPhase(haloPick));\n  const q=haloPointer, probe=haloInGraph(q)||haloDrag?.tool==='draw_light' ? constrain((q.x-b.x)/b.w,0,1) : null;\n  const actual=tool==='inspect', top=actual ? Math.max(1,haloAlpha) : 1;\n  const vals=haloProfile || Array(haloN).fill(.24);\n  const yAt=v=>b.y+b.h-b.h*v*(actual?haloAlpha/top:1);\n  push();\n  if(p.x>=0&&p.x<=width&&p.y>=0&&p.y<585){\n    noFill();stroke(139,236,235,160);strokeWeight(1);circle(p.x,p.y,16);\n    if(probe!==null) {stroke(255,215,147);circle(p.x,p.y,Math.max(.5,p.diameter*haloWidth*probe));}\n  }\n  noStroke();fill(9,25,43,246);rect(16,585,768,199,14);\n  fill(188,239,234);textSize(13);text('엇박자 반짝임 · 후광   /   silt_twinkle',32,609);\n  textSize(11);fill(153,183,201);\n  text(actual?'현재 불투명도 · 위 눈금 '+(top/255*100).toFixed(1)+'%':tool==='draw_light'?'점 밝기에 대한 비율 · 위 100% / 아래 0% · 모든 후광':'빛결 유지 · 바깥 고리를 끌어 모든 후광의 폭 조절',42,630);\n  noFill();stroke(62,91,113);rect(b.x,b.y,b.w,b.h);\n  stroke(140,157,177);drawingContext.setLineDash([4,5]);line(b.x,yAt(.24),b.x+b.w,yAt(.24));drawingContext.setLineDash([]);\n  stroke(113,242,216);strokeWeight(2);beginShape();for(let j=0;j<haloN;j++) vertex(b.x+b.w*j/(haloN-1),yAt(vals[j]));endShape();\n  haloRender(drawingContext,b.cx,b.cy,r,rgb,haloAlpha);\n  noStroke();fill(...rgb,haloAlpha);circle(b.cx,b.cy,p.diameter*b.scale);\n  noFill();stroke(125,154,174,180);strokeWeight(1);drawingContext.setLineDash([3,4]);circle(b.cx,b.cy,p.diameter*2.9*b.scale);drawingContext.setLineDash([]);\n  if(tool==='spread'){stroke(113,242,216);circle(b.cx,b.cy,r*2);fill(113,242,216);noStroke();circle(b.cx+r,b.cy,8);}\n  if(probe!==null){\n    const f=probe*(haloN-1), k=Math.floor(f), v=lerp(vals[k],vals[Math.min(k+1,haloN-1)],f-k), x=b.x+probe*b.w;\n    stroke(255,215,147);line(x,b.y,x,b.y+b.h);noFill();circle(b.cx,b.cy,Math.max(1,2*r*probe));\n    noStroke();fill(255,215,147);circle(x,yAt(v),6);\n    text('후광 불투명도 '+(100*haloAlpha*v/255).toFixed(1)+'%',b.x+145,763);\n  }\n  noStroke();fill(172,201,218);text('중심',b.x,763);text('바깥',b.x+b.w-24,763);\n  textAlign(CENTER);text('확대 · 점 지름의 '+haloWidth.toFixed(2)+'배',b.cx,763);\n  pop();\n}\n\nfunction twPhase(i) { return (flowTime / 2.8 + i * 0.61803398875) % 1; }\nfunction twLevel(x) {\n  const j = x * 64, k = Math.floor(j);\n  return lerp(twCurve[k % 64], twCurve[(k + 1) % 64], j - k);\n}\nfunction twColor(x) {\n  if (twStops.length === 1) return twPalette[twStops[0].c];\n  let j = twStops.findIndex(s => s.x > x);\n  if (j < 0) j = 0;\n  const b = twStops[j], a = twStops[(j + twStops.length - 1) % twStops.length];\n  const span = (b.x - a.x + 1) % 1;\n  const f = span > 0 ? ((x - a.x + 1) % 1) / span : 0;\n  return twPalette[a.c].map((v,k) => lerp(v, twPalette[b.c][k], f));\n}\nfunction twPaint(p, edge, i) {\n  const t = twPhase(i), a = edge * p.opacity * twLevel(t);\n  if (i === haloPick) haloAlpha = a;\n  if (edge <= 0) return;\n  const rgb = twColor(t);\n  haloRender(drawingContext, p.x, p.y, p.diameter * haloWidth / 2, rgb, a);\n  noStroke();\n  fill(...rgb, a);\n  circle(p.x, p.y, p.diameter);\n}\n\n\n\n\n\n\n// [silt_fork] 부유 알갱이\n// [silt_fork] 부유 알갱이\nclass Silt {\n  constructor() {\n    this.x = random(-margin, width + margin);\n    this.y = random(-margin, height + margin);\n    const bright = random() < 0.09;\n    this.diameter = bright ? random(1.8, 3.4) : random(0.8, 2.6);\n    this.opacity = bright ? random(155, 225) : random(25, 96);\n  }\n}\n\n// [river_drift] 굽이치는 물살\nfunction riverDrift(p, t, dt) {\n  const x = p.x * 0.004;\n  const y = p.y * 0.005;\n  const current = noise(x + 11, y + 19, t * 0.15);\n  const bend = noise(x * 0.8 + 41, y + 73, t * 0.12);\n  p.x += (44 + 82 * (current - 0.5)) * dt;\n  p.y += 125 * (bend - 0.5) * dt;\n\n  if (p.x > width + margin) p.x -= width + 2 * margin;\n  if (p.x < -margin) p.x += width + 2 * margin;\n  if (p.y > height + margin) p.y -= height + 2 * margin;\n  if (p.y < -margin) p.y += height + 2 * margin;\n\n  const distance = min(p.x, width - p.x, p.y, height - p.y);\n  const f = constrain(distance / 86, 0, 1);\n  return f * f * (3 - 2 * f);\n}\n\nlet flowTime = 0;\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n  haloSetup(canvas.elt);\n}\n\nfunction draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    twPaint(p, edge, i);\n  }\n  if (window.dorinLens?.overlay) haloOverlay();\n}",
+              "state": "{\"halo_width\":5.188,\"halo_profile\":[0.418,0.418,0.418,0.418,0.418,0.437,0.5,0.57,0.658,0.758,0.85,0.937,0.983,1,1,1,1,1,1,0.975,0.931,0.891,0.859,0.821,0.776,0.743,0.703,0.663,0.626,0.586,0.547,0.193]}"
+            },
+            "built": {
+              "0": {
+                "explanation": "모든 후광이 공유하는 32개 밝기 점을 펼쳐 보고, 단면 위를 짚으면 대표 알갱이들에서 같은 상대 거리에 있는 고리가 표시돼요. 단면을 손으로 다시 그리면 모든 후광에 즉시 미리 적용되며, 기존 번짐 폭과 알갱이마다 다른 반짝임 박자는 그대로 유지돼요.",
+                "edits": [
+                  {
+                    "target": "haloWidth",
+                    "code": "let haloWidth = 5.188, haloProfile = [0.418,0.418,0.418,0.418,0.418,0.437,0.5,0.57,0.658,0.758,0.85,0.937,0.983,1,1,1,1,1,1,0.975,0.931,0.891,0.859,0.821,0.776,0.743,0.703,0.663,0.626,0.586,0.547,0.193], haloPick = 0, haloAlpha = 0;"
+                  },
+                  {
+                    "target": "haloBox",
+                    "code": "const haloBox = {x:48,y:646,w:704,h:104};"
+                  },
+                  {
+                    "target": "haloSetup",
+                    "code": "function haloSetup(el) {\n  const api=window.dorinLens;\n  if (!api) return;\n  api.setTools?.([\n    {id:'inspect',name:'공통 빛결',hint:'단면을 짚어 여러 알갱이에서 같은 상대 거리의 고리를 찾으세요.',node_ids:['silt_twinkle']},\n    {id:'draw_light',name:'빛결 다시 그리기',hint:'단면 위에 손으로 그리세요. 위로 그릴수록 그 거리의 빛이 진해져요.',node_ids:['silt_twinkle']}\n  ]);\n  const round=v=>Math.round(v*1000)/1000;\n  api.capture=()=>({halo_width:round(haloWidth),halo_profile:haloProfile?.map(round) ?? null});\n  api.restore=s=>{\n    if(Number.isFinite(s?.halo_width)) haloWidth=s.halo_width;\n    if(s?.halo_profile===null) haloProfile=null;\n    else if(Array.isArray(s?.halo_profile)&&s.halo_profile.length===haloN&&s.halo_profile.every(Number.isFinite)) haloProfile=s.halo_profile.slice();\n  };\n  el.style.touchAction='none';\n  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height};};\n  const clear=()=>{const id=haloDrag?.id;haloDrag=null;haloPointer=null;haloFocus(false);if(id!==undefined&&el.hasPointerCapture(id))el.releasePointerCapture(id);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.addEventListener('pointerdown',e=>{\n    if(!window.dorinLens?.overlay||haloDrag) return;\n    const q=haloPointer=point(e);\n    if(haloTool()!=='draw_light'||!haloInGraph(q)) return;\n    haloDrag={id:e.pointerId,last:null};\n    el.setPointerCapture(e.pointerId);haloStroke(q);haloFocus(true);\n  });\n  el.addEventListener('pointermove',e=>{\n    if(!window.dorinLens?.overlay||(haloDrag&&haloDrag.id!==e.pointerId))return;\n    const q=haloPointer=point(e);\n    if(haloDrag)haloStroke(q);\n    haloFocus(haloTool()==='draw_light'&&(!!haloDrag||haloInGraph(q)));\n  });\n  el.addEventListener('pointerup',e=>{\n    if(haloDrag?.id!==e.pointerId)return;\n    haloPointer=point(e);haloStroke(haloPointer);haloDrag=null;haloFocus(haloInGraph(haloPointer));\n  });\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',e=>{if(haloDrag?.id===e.pointerId)clear();});\n  el.addEventListener('pointerleave',()=>{if(!haloDrag)clear();});\n}"
+                  },
+                  {
+                    "target": "haloOverlay",
+                    "code": "function haloOverlay() {\n  const b=haloBox, q=haloPointer, editing=haloTool()==='draw_light';\n  const probe=haloInGraph(q)||haloDrag ? constrain((q.x-b.x)/b.w,0,1) : null;\n  const vals=haloProfile||Array(haloN).fill(.24);\n  const yAt=v=>b.y+b.h*(1-v);\n  push();\n  if(probe!==null){\n    const zones=[{x:190,y:173},{x:595,y:173},{x:190,y:434},{x:595,y:434}];\n    for(const z of zones){\n      let best=null, cost=Infinity;\n      for(const p of silt){\n        if(Math.abs(p.x-z.x)>155||Math.abs(p.y-z.y)>104)continue;\n        const score=Math.hypot(p.x-z.x,p.y-z.y)-22*p.diameter;\n        if(score<cost){best=p;cost=score;}\n      }\n      if(!best)continue;\n      const r=best.diameter*haloWidth/2;\n      noFill();strokeWeight(1);stroke(113,242,216,150);\n      drawingContext.setLineDash([2,3]);circle(best.x,best.y,2*r);drawingContext.setLineDash([]);\n      stroke(255,215,147);\n      if(probe===0){point(best.x,best.y);}else{circle(best.x,best.y,2*r*probe);}\n      line(best.x+r+3,best.y,best.x+r+11,best.y);\n      noStroke();fill(255,215,147);textSize(11);text(Math.round(probe*100)+'%',best.x+r+14,best.y+4);\n    }\n  }\n  noStroke();fill(9,25,43,247);rect(16,582,768,202,14);\n  fill(188,239,234);textSize(15);text('공통 빛결  /  엇박자 반짝임 · silt_twinkle',32,609);\n  fill(163,191,210);textSize(11);\n  text(editing?'단면 위에 그리기 · 모든 후광에 미리 적용 · 폭과 박자는 유지':'후광에 곱하는 밝기 비율 · 점 32개 · 위 100% / 아래 0%',48,630);\n  if(probe!==null){textAlign(RIGHT);text('점선: 후광 끝   /   금빛: 짚은 거리',752,630);textAlign(LEFT);}\n  noFill();stroke(62,91,113);strokeWeight(1);rect(b.x,b.y,b.w,b.h);\n  stroke(43,68,88);line(b.x,yAt(.5),b.x+b.w,yAt(.5));\n  stroke(113,242,216);strokeWeight(1.6);beginShape();\n  for(let j=0;j<haloN;j++)vertex(b.x+b.w*j/(haloN-1),yAt(vals[j]));\n  endShape();noStroke();fill(113,242,216);\n  for(let j=0;j<haloN;j++)circle(b.x+b.w*j/(haloN-1),yAt(vals[j]),4);\n  if(probe!==null){\n    const f=probe*(haloN-1),k=Math.floor(f),v=lerp(vals[k],vals[Math.min(k+1,haloN-1)],f-k),x=b.x+probe*b.w;\n    stroke(255,215,147,165);strokeWeight(1);line(x,b.y,x,b.y+b.h);\n    noStroke();fill(255,215,147);circle(x,yAt(v),7);\n    textAlign(CENTER);text('거리 '+(100*probe).toFixed(0)+'%  ·  밝기 비율 '+(100*v).toFixed(1)+'%',400,770);textAlign(LEFT);\n  }\n  noStroke();fill(172,201,218);text('중심',b.x,770);textAlign(RIGHT);text('후광 끝',b.x+b.w,770);\n  pop();\n}"
+                  },
+                  {
+                    "target": "haloRadius",
+                    "code": ""
+                  },
+                  {
+                    "target": "haloOnRing",
+                    "code": ""
+                  }
+                ],
+                "added_code": "",
+                "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"silt_twinkle\": {\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}]},\n};\n\nlet silt = [];\nconst margin = 32;\n\n// [silt_twinkle] 엇박자 반짝임\n// [silt_twinkle] 엇박자 반짝임\nconst twCurve = ARTIST_DATA.silt_twinkle.brightness;\nconst twPalette = [[111,250,215],[251,153,224],[255,216,125],[137,183,255],[201,154,255],[248,128,113]];\nconst twStops = ARTIST_DATA.silt_twinkle.colors;\n\n\n// [silt_twinkle] 후광 단면과 번짐 폭\nlet haloWidth = 5.188, haloProfile = [0.418,0.418,0.418,0.418,0.418,0.437,0.5,0.57,0.658,0.758,0.85,0.937,0.983,1,1,1,1,1,1,0.975,0.931,0.891,0.859,0.821,0.776,0.743,0.703,0.663,0.626,0.586,0.547,0.193], haloPick = 0, haloAlpha = 0;\nlet haloDrag = null, haloPointer = null, haloFocused = false;\nconst haloBox = {x:48,y:646,w:704,h:104};\nconst haloN = 32;\nfunction haloRender(ctx,x,y,r,rgb,a) {\n  if (a <= 0 || r <= 0) return;\n  const rgba = v => `rgba(${rgb.join(',')},${a*v/255})`;\n  if (haloProfile) {\n    const g = ctx.createRadialGradient(x,y,0,x,y,r);\n    for(let j=0;j<haloN;j++) g.addColorStop(j/(haloN-1),rgba(haloProfile[j]));\n    ctx.fillStyle=g;\n  } else ctx.fillStyle=rgba(.24);\n  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();\n}\nfunction haloTool() { return window.dorinLens?.tool || 'inspect'; }\nfunction haloSetup(el) {\n  const api=window.dorinLens;\n  if (!api) return;\n  api.setTools?.([\n    {id:'inspect',name:'공통 빛결',hint:'단면을 짚어 여러 알갱이에서 같은 상대 거리의 고리를 찾으세요.',node_ids:['silt_twinkle']},\n    {id:'draw_light',name:'빛결 다시 그리기',hint:'단면 위에 손으로 그리세요. 위로 그릴수록 그 거리의 빛이 진해져요.',node_ids:['silt_twinkle']}\n  ]);\n  const round=v=>Math.round(v*1000)/1000;\n  api.capture=()=>({halo_width:round(haloWidth),halo_profile:haloProfile?.map(round) ?? null});\n  api.restore=s=>{\n    if(Number.isFinite(s?.halo_width)) haloWidth=s.halo_width;\n    if(s?.halo_profile===null) haloProfile=null;\n    else if(Array.isArray(s?.halo_profile)&&s.halo_profile.length===haloN&&s.halo_profile.every(Number.isFinite)) haloProfile=s.halo_profile.slice();\n  };\n  el.style.touchAction='none';\n  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height};};\n  const clear=()=>{const id=haloDrag?.id;haloDrag=null;haloPointer=null;haloFocus(false);if(id!==undefined&&el.hasPointerCapture(id))el.releasePointerCapture(id);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.addEventListener('pointerdown',e=>{\n    if(!window.dorinLens?.overlay||haloDrag) return;\n    const q=haloPointer=point(e);\n    if(haloTool()!=='draw_light'||!haloInGraph(q)) return;\n    haloDrag={id:e.pointerId,last:null};\n    el.setPointerCapture(e.pointerId);haloStroke(q);haloFocus(true);\n  });\n  el.addEventListener('pointermove',e=>{\n    if(!window.dorinLens?.overlay||(haloDrag&&haloDrag.id!==e.pointerId))return;\n    const q=haloPointer=point(e);\n    if(haloDrag)haloStroke(q);\n    haloFocus(haloTool()==='draw_light'&&(!!haloDrag||haloInGraph(q)));\n  });\n  el.addEventListener('pointerup',e=>{\n    if(haloDrag?.id!==e.pointerId)return;\n    haloPointer=point(e);haloStroke(haloPointer);haloDrag=null;haloFocus(haloInGraph(haloPointer));\n  });\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',e=>{if(haloDrag?.id===e.pointerId)clear();});\n  el.addEventListener('pointerleave',()=>{if(!haloDrag)clear();});\n}\nfunction haloFocus(on) {\n  if(on===haloFocused) return;\n  haloFocused=on; window.dorinLens?.focus?.(on?['silt_twinkle']:[]);\n}\nfunction haloInGraph(q) {\n  const b=haloBox; return q && q.x>=b.x && q.x<=b.x+b.w && q.y>=b.y && q.y<=b.y+b.h;\n}\n\n\nfunction haloStroke(q) {\n  const b=haloBox;\n  const j=Math.round(constrain((q.x-b.x)/b.w,0,1)*(haloN-1));\n  const v=constrain(1-(q.y-b.y)/b.h,0,1);\n  if(!haloProfile) haloProfile=Array(haloN).fill(.24);\n  const prev=haloDrag.last;\n  if(prev && j!==prev.j) {\n    for(let k=Math.min(j,prev.j);k<=Math.max(j,prev.j);k++) haloProfile[k]=lerp(prev.v,v,(k-prev.j)/(j-prev.j));\n  } else haloProfile[j]=v;\n  haloDrag.last={j,v};\n}\nfunction haloOverlay() {\n  const b=haloBox, q=haloPointer, editing=haloTool()==='draw_light';\n  const probe=haloInGraph(q)||haloDrag ? constrain((q.x-b.x)/b.w,0,1) : null;\n  const vals=haloProfile||Array(haloN).fill(.24);\n  const yAt=v=>b.y+b.h*(1-v);\n  push();\n  if(probe!==null){\n    const zones=[{x:190,y:173},{x:595,y:173},{x:190,y:434},{x:595,y:434}];\n    for(const z of zones){\n      let best=null, cost=Infinity;\n      for(const p of silt){\n        if(Math.abs(p.x-z.x)>155||Math.abs(p.y-z.y)>104)continue;\n        const score=Math.hypot(p.x-z.x,p.y-z.y)-22*p.diameter;\n        if(score<cost){best=p;cost=score;}\n      }\n      if(!best)continue;\n      const r=best.diameter*haloWidth/2;\n      noFill();strokeWeight(1);stroke(113,242,216,150);\n      drawingContext.setLineDash([2,3]);circle(best.x,best.y,2*r);drawingContext.setLineDash([]);\n      stroke(255,215,147);\n      if(probe===0){point(best.x,best.y);}else{circle(best.x,best.y,2*r*probe);}\n      line(best.x+r+3,best.y,best.x+r+11,best.y);\n      noStroke();fill(255,215,147);textSize(11);text(Math.round(probe*100)+'%',best.x+r+14,best.y+4);\n    }\n  }\n  noStroke();fill(9,25,43,247);rect(16,582,768,202,14);\n  fill(188,239,234);textSize(15);text('공통 빛결  /  엇박자 반짝임 · silt_twinkle',32,609);\n  fill(163,191,210);textSize(11);\n  text(editing?'단면 위에 그리기 · 모든 후광에 미리 적용 · 폭과 박자는 유지':'후광에 곱하는 밝기 비율 · 점 32개 · 위 100% / 아래 0%',48,630);\n  if(probe!==null){textAlign(RIGHT);text('점선: 후광 끝   /   금빛: 짚은 거리',752,630);textAlign(LEFT);}\n  noFill();stroke(62,91,113);strokeWeight(1);rect(b.x,b.y,b.w,b.h);\n  stroke(43,68,88);line(b.x,yAt(.5),b.x+b.w,yAt(.5));\n  stroke(113,242,216);strokeWeight(1.6);beginShape();\n  for(let j=0;j<haloN;j++)vertex(b.x+b.w*j/(haloN-1),yAt(vals[j]));\n  endShape();noStroke();fill(113,242,216);\n  for(let j=0;j<haloN;j++)circle(b.x+b.w*j/(haloN-1),yAt(vals[j]),4);\n  if(probe!==null){\n    const f=probe*(haloN-1),k=Math.floor(f),v=lerp(vals[k],vals[Math.min(k+1,haloN-1)],f-k),x=b.x+probe*b.w;\n    stroke(255,215,147,165);strokeWeight(1);line(x,b.y,x,b.y+b.h);\n    noStroke();fill(255,215,147);circle(x,yAt(v),7);\n    textAlign(CENTER);text('거리 '+(100*probe).toFixed(0)+'%  ·  밝기 비율 '+(100*v).toFixed(1)+'%',400,770);textAlign(LEFT);\n  }\n  noStroke();fill(172,201,218);text('중심',b.x,770);textAlign(RIGHT);text('후광 끝',b.x+b.w,770);\n  pop();\n}\n\nfunction twPhase(i) { return (flowTime / 2.8 + i * 0.61803398875) % 1; }\nfunction twLevel(x) {\n  const j = x * 64, k = Math.floor(j);\n  return lerp(twCurve[k % 64], twCurve[(k + 1) % 64], j - k);\n}\nfunction twColor(x) {\n  if (twStops.length === 1) return twPalette[twStops[0].c];\n  let j = twStops.findIndex(s => s.x > x);\n  if (j < 0) j = 0;\n  const b = twStops[j], a = twStops[(j + twStops.length - 1) % twStops.length];\n  const span = (b.x - a.x + 1) % 1;\n  const f = span > 0 ? ((x - a.x + 1) % 1) / span : 0;\n  return twPalette[a.c].map((v,k) => lerp(v, twPalette[b.c][k], f));\n}\nfunction twPaint(p, edge, i) {\n  const t = twPhase(i), a = edge * p.opacity * twLevel(t);\n  if (i === haloPick) haloAlpha = a;\n  if (edge <= 0) return;\n  const rgb = twColor(t);\n  haloRender(drawingContext, p.x, p.y, p.diameter * haloWidth / 2, rgb, a);\n  noStroke();\n  fill(...rgb, a);\n  circle(p.x, p.y, p.diameter);\n}\n\n\n\n\n\n\n// [silt_fork] 부유 알갱이\n// [silt_fork] 부유 알갱이\nclass Silt {\n  constructor() {\n    this.x = random(-margin, width + margin);\n    this.y = random(-margin, height + margin);\n    const bright = random() < 0.09;\n    this.diameter = bright ? random(1.8, 3.4) : random(0.8, 2.6);\n    this.opacity = bright ? random(155, 225) : random(25, 96);\n  }\n}\n\n// [river_drift] 굽이치는 물살\nfunction riverDrift(p, t, dt) {\n  const x = p.x * 0.004;\n  const y = p.y * 0.005;\n  const current = noise(x + 11, y + 19, t * 0.15);\n  const bend = noise(x * 0.8 + 41, y + 73, t * 0.12);\n  p.x += (44 + 82 * (current - 0.5)) * dt;\n  p.y += 125 * (bend - 0.5) * dt;\n\n  if (p.x > width + margin) p.x -= width + 2 * margin;\n  if (p.x < -margin) p.x += width + 2 * margin;\n  if (p.y > height + margin) p.y -= height + 2 * margin;\n  if (p.y < -margin) p.y += height + 2 * margin;\n\n  const distance = min(p.x, width - p.x, p.y, height - p.y);\n  const f = constrain(distance / 86, 0, 1);\n  return f * f * (3 - 2 * f);\n}\n\nlet flowTime = 0;\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n  haloSetup(canvas.elt);\n}\n\nfunction draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    twPaint(p, edge, i);\n  }\n  if (window.dorinLens?.overlay) haloOverlay();\n}"
+              }
+            }
+          }
+        }
+      },
+      "active": 2
+    }
+  }
+}

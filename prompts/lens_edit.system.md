@@ -1,5 +1,7 @@
 {{include:lens-guide.md}}
 
+{{include:lens-annotation.md}}
+
 # Your task now: change the lens tools as the artist asks
 
 The artist is using a lens program (given below) and has written in their own words how its tools should change. Their request may be about one tool (the selected tool, when they picked one), several, or the lens as a whole: what a tool shows, how it looks, what a gesture does, how fine or coarse a control is, a tool to add, one to remove, or one that does not work. Several ways to realise it were laid out and the artist picked one (`name`, `summary`, and `change`, which says what to implement). Build that option, as edits to the current lens program.

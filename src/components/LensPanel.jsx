@@ -46,8 +46,12 @@ export default function LensPanel({
   const [playing, setPlaying] = useState(true);
   const [error, setError] = useState(null);
   const captureRef = useRef(null);
-  // Free-form annotation over the artwork, sent with the concern.
+  // Free-form annotation over the artwork, sent with the concern; and over the lens shown, sent with an edit or a zoom.
   const [marks, setMarks] = useState(session?.annotation?.marks || []);
+  const [lensMarks, setLensMarks] = useState([]);
+  const [lensSize, setLensSize] = useState(null);
+  const lensSnapRef = useRef(null);
+  const onLensSize = useCallback((w, h) => setLensSize([w, h]), []);
   const [annotating, setAnnotating] = useState(false);
   const [penMode, setPenMode] = useState('pen');
   const [penColor, setPenColor] = useState(COLORS[0].value);
@@ -63,6 +67,7 @@ export default function LensPanel({
   const zoom = built?.zoom || null;
   const program = shownProgram(built);
   const [zoomQuery, setZoomQuery] = useState('');
+  const [showCode, setShowCode] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(true);
   const pastZooms = built?.zoomHistory || [];
   // What the artist set in each program (by its code), kept as it changes and restored whenever that program runs again:
@@ -70,8 +75,9 @@ export default function LensPanel({
   const savedStates = useRef(new Map());
   const onLensState = useCallback((text, code) => savedStates.current.set(code, text), []);
 
-  // A new program (another card, or a repaired one) starts with its own tools.
+  // A new program (another card, or a repaired one) starts with its own tools, and without marks.
   useEffect(() => {
+    setLensMarks([]);
     setTools([]);
     setTool(null);
     setError(null);
@@ -97,13 +103,27 @@ export default function LensPanel({
     const c = await captureRef.current();
     return c.state ?? saved;
   };
+  // The marks drawn on the lens shown, with a frame of it (src/annotate.js), or null; sent once, then cleared.
+  const takeLensAnnotation = async () => {
+    if (!lensMarks.length || !lensSize) return null;
+    setPreparing(true);
+    try {
+      const snap = lensSnapRef.current ? await lensSnapRef.current() : { error: 'the lens is not shown' };
+      return await buildAnnotation(snap, lensMarks, lensSize, 'the lens (the artwork with the lens overlays)');
+    } finally {
+      setPreparing(false);
+      setAnnotating(false);
+      setLensMarks([]);
+    }
+  };
   const zoomTo = async () => {
-    if (jobs.zoom || !program) return;
-    onZoom(zoomQuery.trim(), await captureState());
+    if (jobs.zoom || !program || preparing) return;
+    const state = await captureState();
+    onZoom(zoomQuery.trim(), state, false, await takeLensAnnotation());
   };
   const pickAspect = async (aspect) => {
     if (jobs.zoom) return;
-    onZoom(aspect.axis, zoom?.base?.state ?? (await captureState()), true);
+    onZoom(aspect.axis, zoom?.base?.state ?? (await captureState()), true, zoom?.annotation ?? null);
   };
   // Picking an option builds it on the program of the choice above (with what the artist set there) and opens the finer level under it.
   const pickOption = async (key) => {
@@ -117,11 +137,12 @@ export default function LensPanel({
   const [editRequest, setEditRequest] = useState('');
   const editOptions = program?.editOptions || null;
   const editJob = jobs.edit && (jobs.edit.meta.level ?? null) === (zoom ? zoom.current : null) ? jobs.edit : null;
-  const canEdit = !!program && !program.base && !jobs.edit && !jobs.editOptions;
+  const canEdit = !!program && !program.base && !jobs.edit && !jobs.editOptions && !preparing;
   const editTools = async () => {
-    const request = editRequest.trim();
+    const request = editRequest.trim() || (lensMarks.length ? 'Change the tools for what I marked on the lens.' : '');
     if (!canEdit || !request) return;
-    onEdit(request, tools, tool, await captureState());
+    const state = await captureState();
+    onEdit(request, tools, tool, state, await takeLensAnnotation());
     setEditRequest('');
   };
   // The artist's own option at a level: built on the same program as the other options there.
@@ -141,12 +162,17 @@ export default function LensPanel({
     const captured = compare || !captureRef.current ? { state: null, error: 'the lens is not running (Original view)' } : await captureRef.current();
     // Without the captured state the AI can only use the program's starting values, so what was set by hand would be lost.
     if (captured.error && !window.confirm(`The lens could not report what you set with its tools (${captured.error}).\nApply anyway, using the program's starting values?`)) return;
-    onApply('fork', captured);
+    onApply(captured);
   };
 
   const hint = tools.find((t) => t.id === tool)?.hint;
   const showLens = !!program && !compare;
-  const canAnnotate = !showLens && !!output && !!sketchSize;
+  // On the artwork the marks go with the concern; on the lens, with the next edit or zoom.
+  const canAnnotate = showLens ? !!lensSize : !!output && !!sketchSize;
+  const shownMarks = showLens ? lensMarks : marks;
+  // The source of what the stage shows: the lens program, or the artwork.
+  const shownCode = showLens ? program.code : output?.code || '';
+  const setShownMarks = showLens ? setLensMarks : setMarks;
 
   // A session restored from history (or a new inspect elsewhere) brings its own marks.
   useEffect(() => {
@@ -155,6 +181,7 @@ export default function LensPanel({
   useEffect(() => {
     if (!canAnnotate) setAnnotating(false);
   }, [canAnnotate]);
+  useEffect(() => setAnnotating(false), [showLens]);
 
   const inspect = async () => {
     if (preparing || jobs.ideas) return;
@@ -185,9 +212,14 @@ export default function LensPanel({
       </div>
       <div className="lens-body">
         <div className="lens-stage-col">
-          {!showLens && output && (
+          {output && (
             <div className="lens-toolbar">
-              <button className={annotating ? 'on' : ''} disabled={!canAnnotate} onClick={() => setAnnotating((v) => !v)} title="Draw and write on the artwork to point at what your concern is about">
+              <button
+                className={annotating ? 'on' : ''}
+                disabled={!canAnnotate}
+                onClick={() => setAnnotating((v) => !v)}
+                title={showLens ? 'Draw and write on the lens to point at what your next edit or zoom is about (optional)' : 'Draw and write on the artwork to point at what your concern is about'}
+              >
                 ✎ Annotate
               </button>
               {annotating && (
@@ -206,17 +238,23 @@ export default function LensPanel({
                 </>
               )}
               <span className="spacer" />
-              {marks.length > 0 && (
+              {shownMarks.length > 0 && (
                 <>
-                  <span className="muted small">{marks.length} mark{marks.length > 1 ? 's' : ''}</span>
-                  <button onClick={() => setMarks((m) => m.slice(0, -1))} title="Remove the last mark">
+                  <span className="muted small">
+                    {shownMarks.length} mark{shownMarks.length > 1 ? 's' : ''}
+                    {showLens ? ' · sent with the next edit or zoom' : ''}
+                  </span>
+                  <button onClick={() => setShownMarks((m) => m.slice(0, -1))} title="Remove the last mark">
                     Undo
                   </button>
-                  <button onClick={() => setMarks([])} title="Remove all marks">
+                  <button onClick={() => setShownMarks([])} title="Remove all marks">
                     Clear
                   </button>
                 </>
               )}
+              <button className={showCode ? 'on' : ''} onClick={() => setShowCode((v) => !v)} title={showLens ? 'Show the source of the lens program shown' : 'Show the source of the artwork'}>
+                {'</>'} Code
+              </button>
             </div>
           )}
           {built && (
@@ -257,7 +295,7 @@ export default function LensPanel({
                 }}
                 title="Say how the tools should change: what one shows or does, a tool to add or remove. The selected tool is sent along."
               />
-              <button disabled={!canEdit || !editRequest.trim()} onClick={editTools} title="Change the lens tools as written">
+              <button disabled={!canEdit || !(editRequest.trim() || lensMarks.length)} onClick={editTools} title="Change the lens tools as written (marks drawn on the lens go along)">
                 ✎ Edit tools
               </button>
               {program?.prev && !editJob && (
@@ -318,7 +356,7 @@ export default function LensPanel({
                 }}
                 title="What to zoom on. Leave empty to zoom on this lens's own concern."
               />
-              <button disabled={!!jobs.zoom || !program} onClick={zoomTo} title="Move the lens to another level of abstraction (more concrete or more abstract, chosen for what you asked)">
+              <button disabled={!!jobs.zoom || !program || preparing} onClick={zoomTo} title="Move the lens to another level of abstraction (more concrete or more abstract, chosen for what you asked; marks drawn on the lens go along)">
                 ⌕ Zoom
               </button>
               {jobs.zoom && (
@@ -446,6 +484,8 @@ export default function LensPanel({
                 captureRef={captureRef}
                 savedState={savedStates.current.get(program.code) ?? program.startState ?? null}
                 onState={onLensState}
+                onSize={onLensSize}
+                snapRef={lensSnapRef}
                 className="lens-frame"
               />
             ) : zoom && !program && !compare ? (
@@ -464,8 +504,10 @@ export default function LensPanel({
             ) : (
               <div className="muted pad">Generate the artwork first.</div>
             )}
-            {!showLens && output && (
-              <AnnotationLayer size={sketchSize} marks={marks} onChange={setMarks} active={annotating} mode={penMode} color={penColor} />
+            {showLens ? (
+              <AnnotationLayer size={lensSize} marks={lensMarks} onChange={setLensMarks} active={annotating} mode={penMode} color={penColor} />
+            ) : (
+              output && <AnnotationLayer size={sketchSize} marks={marks} onChange={setMarks} active={annotating} mode={penMode} color={penColor} />
             )}
             {currentLevelJob && (
               <div className="lens-busy">
@@ -483,6 +525,18 @@ export default function LensPanel({
               </div>
             )}
           </div>
+          {showCode && shownCode && (
+            <div className="lens-code">
+              <div className="row small muted">
+                {showLens ? 'Lens program' : 'Artwork'} · {shownCode.split('\n').length} lines
+                <span className="spacer" />
+                <button className="ghost small" onClick={() => navigator.clipboard?.writeText(shownCode)} title="Copy the code">
+                  Copy
+                </button>
+              </div>
+              <textarea className="code" readOnly value={shownCode} spellCheck={false} />
+            </div>
+          )}
           {showLens && hint && <div className="lens-hint">{hint}</div>}
           {showLens && error && (
             <div className="lens-error">
@@ -552,7 +606,7 @@ export default function LensPanel({
                       'Apply to nodes'
                     )}
                   </button>
-                  <div className="muted small">Changed nodes are forked: the originals stay in the palette, and the forks take their place in “{presetName}”.</div>
+                  <div className="muted small">Changed nodes are forked: the originals stay in the palette, and the forks take their place on the canvas.</div>
                 </div>
               )}
             </div>

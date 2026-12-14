@@ -51,14 +51,11 @@ ${safe}
 </body></html>`;
 }
 
-// onSize(w, h): the sketch's canvas size. snapRef.current(): resolves to { url, w, h } (a PNG of the current frame) or { error }.
-export default function SketchFrame({ code, onError, onSize, snapRef, background = '#ffffff', className, title, runKey = 0 }) {
-  const token = useMemo(() => Math.random().toString(36).slice(2), [code, runKey]);
-  const doc = useMemo(() => (code ? buildDoc(code, token, background) : ''), [code, token, background]);
-  const frame = useRef(null);
+// For a frame made with buildDoc: onSize(w, h) gets the sketch's canvas size; snapRef.current() resolves to
+// { url, w, h } (a PNG of the current frame) or { error }. Annotation layers use both.
+export function useFrameSnap(token, frame, onSize, snapRef) {
   const sizeHandler = useRef(onSize);
   sizeHandler.current = onSize;
-
   useEffect(() => {
     const pending = new Map();
     const handler = (e) => {
@@ -86,6 +83,13 @@ export default function SketchFrame({ code, onError, onSize, snapRef, background
       if (snapRef) snapRef.current = null;
     };
   }, [token, snapRef]);
+}
+
+export default function SketchFrame({ code, onError, onSize, snapRef, background = '#ffffff', className, title, runKey = 0 }) {
+  const token = useMemo(() => Math.random().toString(36).slice(2), [code, runKey]);
+  const doc = useMemo(() => (code ? buildDoc(code, token, background) : ''), [code, token, background]);
+  const frame = useRef(null);
+  useFrameSnap(token, frame, onSize, snapRef);
 
   useEffect(() => {
     if (!onError) return;

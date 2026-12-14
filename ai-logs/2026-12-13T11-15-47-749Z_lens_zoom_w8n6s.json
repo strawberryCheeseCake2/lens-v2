@@ -1,0 +1,739 @@
+{
+  "task": "lens_zoom",
+  "timestamp": "2026-12-13T11:15:27.516Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘",
+    "structure": {
+      "title": "나선의 행로",
+      "concept": "청록색 나선 입자만 화면 중앙의 넓고 낮은 띠를 따라 왼쪽에서 오른쪽으로 흐른다. 서로 다른 회전 위상 덕분에 띠 안에서는 입자가 계속 자리를 바꾸지만, 전체 흐름은 한 방향으로 이어진다.",
+      "entities": [
+        {
+          "id": "teal_grain",
+          "name": "청록 나선 입자",
+          "kind": "primitive",
+          "description": "오른쪽으로 향하는 흐름의 최소 단위. 나선의 밝은 끝이 각 입자의 진행 방향을 가리킨다.",
+          "appearance": "먹빛 바탕 위에 밝은 끝점을 가진 작은 청록색 나선이다. 열린 곡선이 바깥쪽에서 안쪽으로 한 바퀴 남짓 감긴다.",
+          "members": []
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "corkscrew_drift_fork",
+          "name": "전진하는 감김 (1)",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.",
+          "mechanism": "입자는 서로 다른 위상과 박자로 중앙축 둘레를 돌며 오른쪽으로 전진하고, 화면 밖에서 반대편으로 돌아온다. 저장된 높이 배율은 큰 궤도가 화면 위아래 가장자리 가까이 닿도록 너울을 넓히고, 전진 배율은 기존 속도를 유지한다. 깊이에 따라 크기가 조금 달라지고, 밝은 끝은 순간 이동 방향을 향한다.",
+          "artist_data": "{\"height\":6.276,\"advance\":1.355}",
+          "forked_from": "corkscrew_drift",
+          "targets": [
+            "teal_grain"
+          ]
+        }
+      ]
+    },
+    "concern": "입자크기를 크게해줘",
+    "card": {
+      "title": "작은 입자부터 키우기",
+      "summary": "작은 쪽만 들어 올려 크기 차이 좁히기",
+      "node_ids": [
+        "teal_grain"
+      ],
+      "new_nodes": [],
+      "new_links": [],
+      "inspect": {
+        "name": "크기 견본 줄",
+        "shows": "실제 기본 크기순으로 입자 견본을 놓고 현재 그려지는 크기로 표시하며, 견본을 가리키면 해당 입자가 캔버스에서 빛납니다."
+      },
+      "tools": [
+        {
+          "name": "작은 쪽 들어 올리기",
+          "gesture": "견본 줄에서 가장 작은 나선의 둘레를 바깥으로 끌기",
+          "effect": "가장 큰 기본 크기는 그대로 두고, 작게 태어난 입자일수록 더 많이 키웁니다.",
+          "node_ids": [
+            "teal_grain"
+          ]
+        }
+      ]
+    },
+    "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"corkscrew_drift_fork\": {\"height\":6.276,\"advance\":1.355},\n};\n\nconst grains = [];\nlet elapsed = 0;\n\nlet waveHeight;\nconst waveAdvance = ARTIST_DATA.corkscrew_drift_fork.advance;\n\n\n\n\n\n\n\n\n// [teal_grain] 청록 나선 입자 — 작은 쪽 크기 미리보기\nlet sizeOrder = [], sizeLow = 0, sizeHigh = 0, sizeLift = 0;\nlet sizePointer = null, sizeDrag = null, sizeFocus = false;\nconst sizeFirst = 75, sizeStep = 65, sizeRowY = 87, sizeZoom = 3.3;\n\nfunction sizeRaisedBase(original) {\n  return original + sizeLift * (sizeHigh - original);\n}\n\nfunction sizeLensEditing() { return window.dorinLens?.tool === 'lift_small'; }\n\nfunction sizeLensHandle() { return sizeRaisedBase(sizeLow) * sizeZoom; }\n\nfunction sizeLensFocus(active) {\n  if (active === sizeFocus) return;\n  sizeFocus = active;\n  window.dorinLens?.focus(active ? ['teal_grain'] : []);\n}\n\nfunction sizeLensSetup(elt) {\n  const app = window.dorinLens;\n  if (!app) return;\n  app.setTools([\n    { id: 'inspect', name: '크기 견본 줄', hint: '견본에 마우스를 올려 흐름 속 같은 입자를 찾아보세요.', node_ids: ['teal_grain'] },\n    { id: 'lift_small', name: '작은 쪽 들어 올리기', hint: '맨 왼쪽 점선 둘레를 바깥으로 끌어 작은 입자부터 키우세요.', node_ids: ['teal_grain'] }\n  ]);\n  app.capture = () => ({ lift: +sizeLift.toFixed(3) });\n  app.restore = snapshot => {\n    sizeLift = Number.isFinite(snapshot?.lift) ? constrain(snapshot.lift, 0, 1) : 0;\n  };\n  elt.style.touchAction = 'none';\n  const locate = e => {\n    const rect = elt.getBoundingClientRect();\n    return { x: (e.clientX - rect.left) * width / rect.width, y: (e.clientY - rect.top) * height / rect.height };\n  };\n  const end = () => {\n    const drag = sizeDrag;\n    sizeDrag = null;\n    if (drag && elt.hasPointerCapture(drag.id)) elt.releasePointerCapture(drag.id);\n  };\n  const clear = () => { end(); sizePointer = null; sizeLensFocus(false); };\n  elt.addEventListener('pointerdown', e => {\n    if (!window.dorinLens?.overlay) return;\n    sizePointer = locate(e);\n    if (!sizeLensEditing() || sizeDrag || e.button !== 0) return;\n    const r = dist(sizePointer.x, sizePointer.y, sizeFirst, sizeRowY);\n    if (abs(r - sizeLensHandle()) > 9) return;\n    sizeDrag = { id: e.pointerId, start: r, radius: sizeLensHandle() };\n    elt.setPointerCapture(e.pointerId);\n    sizeLensFocus(true);\n    e.preventDefault();\n  });\n  elt.addEventListener('pointermove', e => {\n    if (!window.dorinLens?.overlay || (sizeDrag && sizeDrag.id !== e.pointerId)) return;\n    sizePointer = locate(e);\n    if (!sizeDrag || !sizeLensEditing()) return;\n    const r = dist(sizePointer.x, sizePointer.y, sizeFirst, sizeRowY);\n    const base = (sizeDrag.radius + r - sizeDrag.start) / sizeZoom;\n    sizeLift = constrain((base - sizeLow) / (sizeHigh - sizeLow), 0, 1);\n  });\n  elt.addEventListener('pointerup', e => {\n    if (sizeDrag?.id === e.pointerId) end();\n    if (e.pointerType !== 'mouse') sizePointer = null;\n  });\n  elt.addEventListener('pointercancel', clear);\n  elt.addEventListener('lostpointercapture', () => { sizeDrag = null; });\n  elt.addEventListener('pointerleave', () => { if (!sizeDrag) sizePointer = null; });\n  window.addEventListener('dorinlens:tool', clear);\n  window.addEventListener('dorinlens:overlay', clear);\n}\n\nfunction sizeLensDraw(projected) {\n  const editing = sizeLensEditing();\n  let hover = -1;\n  if (sizeDrag) hover = 0;\n  else if (sizePointer) {\n    const j = Math.round((sizePointer.x - sizeFirst) / sizeStep);\n    if (j >= 0 && j < 11 && dist(sizePointer.x, sizePointer.y, sizeFirst + j * sizeStep, sizeRowY) <= 30) hover = j;\n  }\n  sizeLensFocus(editing && hover === 0);\n  const sampleIndex = j => sizeOrder[Math.round(j * (sizeOrder.length - 1) / 10)];\n  push();\n  if (hover >= 0) {\n    const p = projected[sampleIndex(hover)];\n    const x = constrain(p.x, 15, width - 15);\n    const y = constrain(p.y, 15, height - 15);\n    noFill(); stroke(255, 211, 128); strokeWeight(1.4);\n    circle(x, y, 2 * p.size + 12);\n    if (x !== p.x || y !== p.y) line(x, y, p.x, p.y);\n    else tealGrain(p);\n  }\n  // Keep a narrow translucent instrument strip in the artwork's space.\n  noStroke(); fill(9, 24, 27, 238); rect(28, 20, 744, 146, 12);\n  fill(173, 237, 221); textSize(13); textAlign(LEFT, CENTER);\n  text('청록 나선 입자 · 태어날 때의 크기순', 48, 40);\n  textAlign(RIGHT, CENTER);\n  text(editing ? '기본 반경 · 점선 둘레를 끌기' : '현재 반경 · px', 752, 40);\n  for (let j = 0; j < 11; j++) {\n    const i = sampleIndex(j), p = projected[i];\n    const x = sizeFirst + j * sizeStep;\n    if (j === hover) {\n      noStroke(); fill(255, 211, 128, 28); rect(x - 29, 54, 58, 81, 7);\n    }\n    if (editing) {\n      const radius = sizeRaisedBase(grains[i].size) * sizeZoom;\n      noFill(); stroke(j === 0 ? color(255, 211, 128) : color(110, 184, 170, 120)); strokeWeight(1);\n      drawingContext.setLineDash([3, 4]);\n      circle(x, sizeRowY, 2 * radius);\n      drawingContext.setLineDash([]);\n      if (j === 0) {\n        noStroke(); fill(255, 211, 128); circle(x + radius, sizeRowY, 6);\n      }\n    }\n    tealGrain({ ...p, x, y: sizeRowY, size: p.size * sizeZoom });\n    noStroke(); fill(j === hover ? color(255, 211, 128) : color(165, 202, 194));\n    textAlign(CENTER, CENTER); textSize(11);\n    text((editing ? sizeRaisedBase(grains[i].size) : p.size).toFixed(2), x, 124);\n  }\n  fill(152, 196, 187); textSize(11); textAlign(LEFT, CENTER);\n  text(editing ? '모든 입자에 적용 · 작은 입자일수록 더 많이' : '견본은 같은 배율로 확대 · 앞뒤 움직임에 따라 크기가 변합니다', 48, 150);\n  textAlign(RIGHT, CENTER); text(editing ? '가장 큰 기본 반경은 고정' : '작은 입자 → 큰 입자', 752, 150);\n  pop();\n}\n\nfunction waveWrap(x) { return ((x % 896) + 896) % 896; }\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n  const limit = (height / 2) / Math.max(...grains.map(g => g.radius));\n  const savedHeight = ARTIST_DATA.corkscrew_drift_fork.height;\n  waveHeight = savedHeight === +limit.toFixed(3) ? limit : constrain(savedHeight, 0.2, limit);\n  sizeOrder = grains.map((_, i) => i).sort((a, b) => grains[a].size - grains[b].size);\n  sizeLow = grains[sizeOrder[0]].size;\n  sizeHigh = grains[sizeOrder[sizeOrder.length - 1]].size;\n  sizeLensSetup(canvas.elt);\n}\n\n// [corkscrew_drift_fork] 전진하는 감김\n// [corkscrew_drift_fork] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77 * waveAdvance;\n  const depth = g.radius * c / 62;\n  const vx = speed - 0.19 * g.radius * g.omega * s;\n  const vy = waveHeight * g.radius * g.omega * c;\n  return {\n    x: waveWrap(g.offset + speed * t) - 48 + 0.19 * g.radius * c,\n    y: height / 2 + waveHeight * g.radius * s,\n    heading: atan2(vy, vx),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain] 청록 나선 입자\nfunction tealGrain(p) {\n  const sweep = TWO_PI * 1.12;\n  const inner = 0.23;\n  // Align the tangent at the inner tip with the instantaneous velocity.\n  const end = p.heading - atan2(inner * sweep, inner - 1);\n  const shade = (p.depth + 1) / 2;\n  let px, py;\n  strokeCap(ROUND);\n  for (let j = 0; j <= 24; j++) {\n    const u = j / 24;\n    const a = end - sweep * (1 - u);\n    const r = p.size * lerp(1, inner, u);\n    const x = p.x + cos(a) * r;\n    const y = p.y + sin(a) * r;\n    if (j > 0) {\n      const light = u * u;\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\n      line(px, py, x, y);\n    }\n    px = x;\n    py = y;\n  }\n  noStroke();\n  fill(143, 255, 231, 202 + 53 * shade);\n  circle(px, py, 1.5 + p.size * 0.14);\n}\n\nfunction draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  if (sizeLift > 0) {\n    for (let i = 0; i < projected.length; i++) {\n      const original = grains[i].size;\n      projected[i].size *= sizeRaisedBase(original) / original;\n    }\n  }\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) sizeLensDraw(projected);\n}",
+    "state": "{\"lift\":0}",
+    "query": "none (zoom on the current lens's concern)"
+  },
+  "system": "# Lens: design guide\n\nYou are an interaction designer and creative coding engineer, specialized in generative systems, information visualization and direct manipulation interfaces.\n\nThe person you work for is a visual artist with limited programming knowledge. They have a p5.js artwork that was generated from a semantic structure of entity and behavior nodes, and they have named a **concern**: something about the artwork they want to understand or change. Rather than editing code or numbers, they want to *see* the logic behind that concern and reshape it with direct gestures (sketching, dragging, painting, demonstrating, and so on).\n\nThe goal is not one finished answer to the concern. It is an interactive design space, inside the artwork, in which the artist can reveal and manipulate the generative logic that produces what they care about, and explore other ways it could work. Many examples are given below; they illustrate the kind of thinking wanted. Build what fits this artwork and this concern.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\nThe sketch mirrors the structure: each entity and behavior has its own block of code marked with a comment `// [node_id] Name`. Use those markers to tie every piece of logic you find to the node(s) it belongs to. A node may also carry `artist_data`: values the artist set by hand in an earlier lens (painted regions, drawn curves, demonstrated paths, chosen values) that the sketch uses as data.\n\n## 1. Find the logic behind the concern\n\nLook at the logic most likely to produce, or to have to change for, what the concern is about, not at the whole program. As needed, consider: graphical objects and collections, object properties, spatial / temporal / stylistic transformations, relations between objects and between objects and collections, constraints, rules and algorithms, triggers and conditions, state variables and transitions, stochastic processes, and runtime state. This list is a reference, not a checklist.\n\nFor each piece of logic, know: what it takes as input, by what rule it computes, what it changes, what visual character it produces, how it causes what the concern is about, where it lives in the code, and **which node(s)** it belongs to.\n\nReason about the semantic and computational mechanism that produces the visual result, not about the code's syntax.\n\n## 2. Ways the logic could change\n\n**Parametric changes** keep the mechanism and change values such as a parameter, range, probability, threshold, frequency, magnitude, distribution, weight or duration.\n\n**Structural changes** change the mechanism itself: add, remove or replace a logic; compose logics; change dependencies; introduce new state or new relationships; change evaluation order; introduce or modify conditions and triggers; change the scope of a rule; turn a shared rule into individual rules or the reverse. Different values for the same algorithm are not a structural change.\n\nEach alternative must be a meaningfully different reading of the concern or a different generative mechanism. Do not pad with alternatives that have little to do with the concern.\n\n## 3. Show the logic, not only the output\n\nReveal the logic, relations, functions, states, conditions and intermediate computations behind the output, so the artist can see why the current result happens, what controls it, what would change if that logic changed, and how another logic would produce something different.\n\nDo not default to flowcharts, node-link diagrams or execution-order diagrams. Choose or invent a representation that suits the computational character of each piece of logic, for example: a spatial field, vectors, an influence region, a geometric boundary, a distribution of sampled values, spatial density, motion trajectories, temporal traces, a function curve, probabilities, neighbourhoods, constraint boundaries, repetition patterns, state-dependent appearance, before/after transformations, intermediate results, runtime values drawn on the objects, ghosts, counterfactual previews.\n\n**Ground symbolic representations.** When you draw a graph, number, distribution or function, connect it to the artwork: when the artist points at or changes a value, highlight the objects, positions or moments it affects.\n\n**Runtime fidelity.** Take what you visualize from the program's actual runtime state and actual computed values. Never present an arbitrary illustration as if it were the logic. Where an exact value helps, you may also show the actual numbers from the program state (for example on or beside the objects they belong to), updating live.\n\n**Which node.** Every visualization and every tool must make clear which entity or behavior node it concerns and affects, both on the canvas (e.g. a colour or label per node) and through the app's node highlight (see the program contract).\n\n## 4. Direct manipulation tools\n\nTools must not require knowing code, algorithm names or mathematical parameters. Sliders, number fields and dropdowns may exist only as secondary fine adjustment. Prefer gestures such as brushing, sketching, demonstrating a desired behavior, recording a gesture, dragging, painting, rubbing, stretching, bending, rotating, resizing, selecting, grouping, connecting, separating, erasing. When a graph or rigid handles fit, also let the artist draw the shape by hand (for example, draw the curve itself). Bring in as much hand-made quality as possible; overlay-style manipulation on the artwork is good.\n\nBe clear about what a gesture manipulates: an instance's runtime state, a general parameter, a generative function, a transformation rule, a relation between objects, a constraint, a condition or trigger, a state transition, or the structural composition of logic. Changing one object's current state is not the same as changing the rule that will apply to every related object from now on. Make the scope explicit: one object, a selected group, a region of space or time, or the whole system.\n\nFor each tool, know: what becomes visible when it is selected, what can be grabbed, which gesture, which computational entity the gesture targets, how the gesture becomes a logic change, its scope, how the effect is shown, whether it is parametric or structural, and which node(s) it changes.\n\nWhen logic has to be inferred from a sketch or a demonstration, one example rarely determines one logic. If several interpretations are possible, offer them as candidates the artist can compare and manipulate.\n\n## 5. One shared, tool-conditioned environment\n\nBuild one environment in the artwork's own visual space, not separate screens per logic. Selecting a tool changes, together: the representation (which mechanism is revealed), the affordance (what can be manipulated and how), and the structural possibility (which logic can be changed or added). Keep semantic layers (hidden, contextual, visible, highlighted, editable) and show the layers the current tool needs, keeping only enough of the rest as context. Switching tools may add or remove representations, handles, regions or traces, not only change colours.\n\nSwitching tools must not change the generative logic or the runtime state, and must not restart the simulation. Preserve object identity, selection, arrangement, time, and earlier changes.\n\n## 6. Make structural alternatives manipulable\n\nAlternatives that do not exist in the program yet are explored in the same environment, not described in text. Show them as ghosts (dashed lines, translucent regions, ghost handles, provisional trajectories, temporary layers) distinguishable from existing logic, and let the artist manipulate them. Keep distinct: existing logic, candidate logic, previewed change, committed logic.\n\nEach tool supports **reveal → manipulate → preview → commit**: selecting it reveals the logic; the artist manipulates the representation; the result of the changed logic shows in the actual artwork right away (where possible, run existing and candidate logic from the same state to show the difference, never a fake approximation); committing is the app's Apply, so nothing in the program is permanent until then.\n\n## 7. Keep logic, visualization and interaction consistent\n\nThe visualization matches the actual computed values, and gestures change the actual logic (or candidate logic), not only the drawing. Avoid: interactions that only change the visualization; decorative graphs unrelated to runtime state; vectors or relations the computation does not use; replaying a predetermined result; resetting the simulation on tool switch; changing parts of the program unrelated to the concern.\n\nThe visualization is an interactive representation of the computation that produces the artwork, and the tools are context-sensitive interfaces that reveal, manipulate and extend it.\n\n## Semantic zoom\n\nA lens can be zoomed. Zooming does not magnify the image: it changes the **granularity of abstraction** at which one aspect of a subject in the artwork's logic is seen and shaped. The subject can be anything in the artwork: one thing, a kind of thing, a group, a region, a process, the whole piece. The aspect is one property or quality of it (its speed, its size, the edge of its glow, its rhythm).\n\n**The subject and the aspect stay the same at every level; only the grain of abstraction changes.** Each level opens a part of the program's design space for that aspect for the artist to explore, and zooming in opens a finer-grained one: the lower-level decisions in the logic that the level above treats as a single choice. Toward the abstract end, the artist shapes the aspect through a few high-level choices: its overall character, the pattern or rule that produces it. Toward the concrete end, they shape the finer decisions those choices are made of: the parameters, curves, conditions, orderings, timings and individual values inside that logic, down to the value it has right now. These are directions, not a fixed ladder: find the grains that actually exist in this artwork's logic for this aspect, and name them in the artist's visual terms.\n\nEach level:\n- reveals the aspect at that grain with its own representation, taken from the program's runtime state and grounded on the artwork (see \"Show the logic, not only the output\");\n- has direct manipulation tools whose scope matches the grain (see \"Direct manipulation tools\");\n- differs from its neighbours in grain, not only in detail, and never turns to another aspect or another subject.\n\nMoving between levels keeps the artwork, the logic it currently previews and what the artist already set; only the representation and the tools change.\n\n# Your task now: zoom the lens\n\nThe artist has a lens open and pressed Zoom, with or without typing what to zoom on. This is a quick step: lay out the levels, do not write a program. The artist will pick a level, and only then is it built.\n\n1. **Aspect.** Take the zoom query, or without one the current lens's concern, and find which aspect of which subject in this artwork's logic it means.\n   - If it clearly means one, that is the axis: go on to the levels and leave `aspects` empty.\n   - If it could mean several distinct aspects (a glow's \"style\" could be its size, its edge, its colour or its direction), do not guess: return two to four of them as `aspects`, leave `levels` empty and `start` 0. The artist picks one and you are called again with it. Each aspect has `axis` (a short phrase in the artist's words), `summary` (a few plain words, at most about ten: what zooming on it would let them shape) and `thumbnail` (as for levels below, showing that aspect on the element).\n   - If the query says the artist already picked the aspect, never return aspects.\n2. **Levels.** Lay out the grains of abstraction at which that aspect exists, ordered from the most abstract to the most concrete (typically three to five). Each level:\n   - `name`: a short name in visual terms (about six words at most), never variable or function names.\n   - `summary`: very short, a few plain words (at most about ten): what the artist sees and does there. The artist reads it at a glance next to the thumbnail.\n   - `node_ids`: only the entity and behavior nodes whose content or rules this level's tools change. Only ids that exist in the structure.\n   - `inspect`: `name`, `shows`: the level's read-only overlay of the program's actual runtime state. `tools`: `name`, `gesture` (what the artist does on the canvas), `effect` (which logic the gesture changes and how the artwork responds), `node_ids`. These are not shown to the artist; they tell the later build what to implement, so keep each to one short plain sentence.\n   - `thumbnail`: a small self-contained SVG, `<svg viewBox=\"0 0 160 100\">…</svg>`, that sketches the level: a simplified impression of the subject with the level's representation and gesture on top, drawn so that the levels read as steps from the whole to the detail and are easy to tell apart. A few simple shapes in the artwork's palette, under about 2,500 characters, no text, no scripts, no links, no images.\n3. **Recommended start.** `start` is the index of the level you recommend the artist look at first; you decide, not the artist. Place the current lens on the ladder, then take the level the artist most needs next: with a query, the level at which what they typed is best seen and shaped; without one, usually a neighbour of the current lens's level that reveals the most about the concern that the current lens does not already show.\n\nReturn `axis` (a short phrase in the artist's words naming the aspect and its subject; empty when asking), `aspects`, `levels` and `start`.\n",
+  "user": "Artwork prompt:\n나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘\n\nStructure (the active preset):\n{\n  \"title\": \"나선의 행로\",\n  \"concept\": \"청록색 나선 입자만 화면 중앙의 넓고 낮은 띠를 따라 왼쪽에서 오른쪽으로 흐른다. 서로 다른 회전 위상 덕분에 띠 안에서는 입자가 계속 자리를 바꾸지만, 전체 흐름은 한 방향으로 이어진다.\",\n  \"entities\": [\n    {\n      \"id\": \"teal_grain\",\n      \"name\": \"청록 나선 입자\",\n      \"kind\": \"primitive\",\n      \"description\": \"오른쪽으로 향하는 흐름의 최소 단위. 나선의 밝은 끝이 각 입자의 진행 방향을 가리킨다.\",\n      \"appearance\": \"먹빛 바탕 위에 밝은 끝점을 가진 작은 청록색 나선이다. 열린 곡선이 바깥쪽에서 안쪽으로 한 바퀴 남짓 감긴다.\",\n      \"members\": []\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"corkscrew_drift_fork\",\n      \"name\": \"전진하는 감김 (1)\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.\",\n      \"mechanism\": \"입자는 서로 다른 위상과 박자로 중앙축 둘레를 돌며 오른쪽으로 전진하고, 화면 밖에서 반대편으로 돌아온다. 저장된 높이 배율은 큰 궤도가 화면 위아래 가장자리 가까이 닿도록 너울을 넓히고, 전진 배율은 기존 속도를 유지한다. 깊이에 따라 크기가 조금 달라지고, 밝은 끝은 순간 이동 방향을 향한다.\",\n      \"artist_data\": \"{\\\"height\\\":6.276,\\\"advance\\\":1.355}\",\n      \"forked_from\": \"corkscrew_drift\",\n      \"targets\": [\n        \"teal_grain\"\n      ]\n    }\n  ]\n}\n\nThe artist's concern when the lens was made:\n입자크기를 크게해줘\n\nWhat the current lens is (the card it was built from, and the zoom level it shows, if any):\n{\n  \"title\": \"작은 입자부터 키우기\",\n  \"summary\": \"작은 쪽만 들어 올려 크기 차이 좁히기\",\n  \"node_ids\": [\n    \"teal_grain\"\n  ],\n  \"new_nodes\": [],\n  \"new_links\": [],\n  \"inspect\": {\n    \"name\": \"크기 견본 줄\",\n    \"shows\": \"실제 기본 크기순으로 입자 견본을 놓고 현재 그려지는 크기로 표시하며, 견본을 가리키면 해당 입자가 캔버스에서 빛납니다.\"\n  },\n  \"tools\": [\n    {\n      \"name\": \"작은 쪽 들어 올리기\",\n      \"gesture\": \"견본 줄에서 가장 작은 나선의 둘레를 바깥으로 끌기\",\n      \"effect\": \"가장 큰 기본 크기는 그대로 두고, 작게 태어난 입자일수록 더 많이 키웁니다.\",\n      \"node_ids\": [\n        \"teal_grain\"\n      ]\n    }\n  ]\n}\n\nCurrent lens program:\n// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"corkscrew_drift_fork\": {\"height\":6.276,\"advance\":1.355},\n};\n\nconst grains = [];\nlet elapsed = 0;\n\nlet waveHeight;\nconst waveAdvance = ARTIST_DATA.corkscrew_drift_fork.advance;\n\n\n\n\n\n\n\n\n// [teal_grain] 청록 나선 입자 — 작은 쪽 크기 미리보기\nlet sizeOrder = [], sizeLow = 0, sizeHigh = 0, sizeLift = 0;\nlet sizePointer = null, sizeDrag = null, sizeFocus = false;\nconst sizeFirst = 75, sizeStep = 65, sizeRowY = 87, sizeZoom = 3.3;\n\nfunction sizeRaisedBase(original) {\n  return original + sizeLift * (sizeHigh - original);\n}\n\nfunction sizeLensEditing() { return window.dorinLens?.tool === 'lift_small'; }\n\nfunction sizeLensHandle() { return sizeRaisedBase(sizeLow) * sizeZoom; }\n\nfunction sizeLensFocus(active) {\n  if (active === sizeFocus) return;\n  sizeFocus = active;\n  window.dorinLens?.focus(active ? ['teal_grain'] : []);\n}\n\nfunction sizeLensSetup(elt) {\n  const app = window.dorinLens;\n  if (!app) return;\n  app.setTools([\n    { id: 'inspect', name: '크기 견본 줄', hint: '견본에 마우스를 올려 흐름 속 같은 입자를 찾아보세요.', node_ids: ['teal_grain'] },\n    { id: 'lift_small', name: '작은 쪽 들어 올리기', hint: '맨 왼쪽 점선 둘레를 바깥으로 끌어 작은 입자부터 키우세요.', node_ids: ['teal_grain'] }\n  ]);\n  app.capture = () => ({ lift: +sizeLift.toFixed(3) });\n  app.restore = snapshot => {\n    sizeLift = Number.isFinite(snapshot?.lift) ? constrain(snapshot.lift, 0, 1) : 0;\n  };\n  elt.style.touchAction = 'none';\n  const locate = e => {\n    const rect = elt.getBoundingClientRect();\n    return { x: (e.clientX - rect.left) * width / rect.width, y: (e.clientY - rect.top) * height / rect.height };\n  };\n  const end = () => {\n    const drag = sizeDrag;\n    sizeDrag = null;\n    if (drag && elt.hasPointerCapture(drag.id)) elt.releasePointerCapture(drag.id);\n  };\n  const clear = () => { end(); sizePointer = null; sizeLensFocus(false); };\n  elt.addEventListener('pointerdown', e => {\n    if (!window.dorinLens?.overlay) return;\n    sizePointer = locate(e);\n    if (!sizeLensEditing() || sizeDrag || e.button !== 0) return;\n    const r = dist(sizePointer.x, sizePointer.y, sizeFirst, sizeRowY);\n    if (abs(r - sizeLensHandle()) > 9) return;\n    sizeDrag = { id: e.pointerId, start: r, radius: sizeLensHandle() };\n    elt.setPointerCapture(e.pointerId);\n    sizeLensFocus(true);\n    e.preventDefault();\n  });\n  elt.addEventListener('pointermove', e => {\n    if (!window.dorinLens?.overlay || (sizeDrag && sizeDrag.id !== e.pointerId)) return;\n    sizePointer = locate(e);\n    if (!sizeDrag || !sizeLensEditing()) return;\n    const r = dist(sizePointer.x, sizePointer.y, sizeFirst, sizeRowY);\n    const base = (sizeDrag.radius + r - sizeDrag.start) / sizeZoom;\n    sizeLift = constrain((base - sizeLow) / (sizeHigh - sizeLow), 0, 1);\n  });\n  elt.addEventListener('pointerup', e => {\n    if (sizeDrag?.id === e.pointerId) end();\n    if (e.pointerType !== 'mouse') sizePointer = null;\n  });\n  elt.addEventListener('pointercancel', clear);\n  elt.addEventListener('lostpointercapture', () => { sizeDrag = null; });\n  elt.addEventListener('pointerleave', () => { if (!sizeDrag) sizePointer = null; });\n  window.addEventListener('dorinlens:tool', clear);\n  window.addEventListener('dorinlens:overlay', clear);\n}\n\nfunction sizeLensDraw(projected) {\n  const editing = sizeLensEditing();\n  let hover = -1;\n  if (sizeDrag) hover = 0;\n  else if (sizePointer) {\n    const j = Math.round((sizePointer.x - sizeFirst) / sizeStep);\n    if (j >= 0 && j < 11 && dist(sizePointer.x, sizePointer.y, sizeFirst + j * sizeStep, sizeRowY) <= 30) hover = j;\n  }\n  sizeLensFocus(editing && hover === 0);\n  const sampleIndex = j => sizeOrder[Math.round(j * (sizeOrder.length - 1) / 10)];\n  push();\n  if (hover >= 0) {\n    const p = projected[sampleIndex(hover)];\n    const x = constrain(p.x, 15, width - 15);\n    const y = constrain(p.y, 15, height - 15);\n    noFill(); stroke(255, 211, 128); strokeWeight(1.4);\n    circle(x, y, 2 * p.size + 12);\n    if (x !== p.x || y !== p.y) line(x, y, p.x, p.y);\n    else tealGrain(p);\n  }\n  // Keep a narrow translucent instrument strip in the artwork's space.\n  noStroke(); fill(9, 24, 27, 238); rect(28, 20, 744, 146, 12);\n  fill(173, 237, 221); textSize(13); textAlign(LEFT, CENTER);\n  text('청록 나선 입자 · 태어날 때의 크기순', 48, 40);\n  textAlign(RIGHT, CENTER);\n  text(editing ? '기본 반경 · 점선 둘레를 끌기' : '현재 반경 · px', 752, 40);\n  for (let j = 0; j < 11; j++) {\n    const i = sampleIndex(j), p = projected[i];\n    const x = sizeFirst + j * sizeStep;\n    if (j === hover) {\n      noStroke(); fill(255, 211, 128, 28); rect(x - 29, 54, 58, 81, 7);\n    }\n    if (editing) {\n      const radius = sizeRaisedBase(grains[i].size) * sizeZoom;\n      noFill(); stroke(j === 0 ? color(255, 211, 128) : color(110, 184, 170, 120)); strokeWeight(1);\n      drawingContext.setLineDash([3, 4]);\n      circle(x, sizeRowY, 2 * radius);\n      drawingContext.setLineDash([]);\n      if (j === 0) {\n        noStroke(); fill(255, 211, 128); circle(x + radius, sizeRowY, 6);\n      }\n    }\n    tealGrain({ ...p, x, y: sizeRowY, size: p.size * sizeZoom });\n    noStroke(); fill(j === hover ? color(255, 211, 128) : color(165, 202, 194));\n    textAlign(CENTER, CENTER); textSize(11);\n    text((editing ? sizeRaisedBase(grains[i].size) : p.size).toFixed(2), x, 124);\n  }\n  fill(152, 196, 187); textSize(11); textAlign(LEFT, CENTER);\n  text(editing ? '모든 입자에 적용 · 작은 입자일수록 더 많이' : '견본은 같은 배율로 확대 · 앞뒤 움직임에 따라 크기가 변합니다', 48, 150);\n  textAlign(RIGHT, CENTER); text(editing ? '가장 큰 기본 반경은 고정' : '작은 입자 → 큰 입자', 752, 150);\n  pop();\n}\n\nfunction waveWrap(x) { return ((x % 896) + 896) % 896; }\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n  const limit = (height / 2) / Math.max(...grains.map(g => g.radius));\n  const savedHeight = ARTIST_DATA.corkscrew_drift_fork.height;\n  waveHeight = savedHeight === +limit.toFixed(3) ? limit : constrain(savedHeight, 0.2, limit);\n  sizeOrder = grains.map((_, i) => i).sort((a, b) => grains[a].size - grains[b].size);\n  sizeLow = grains[sizeOrder[0]].size;\n  sizeHigh = grains[sizeOrder[sizeOrder.length - 1]].size;\n  sizeLensSetup(canvas.elt);\n}\n\n// [corkscrew_drift_fork] 전진하는 감김\n// [corkscrew_drift_fork] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77 * waveAdvance;\n  const depth = g.radius * c / 62;\n  const vx = speed - 0.19 * g.radius * g.omega * s;\n  const vy = waveHeight * g.radius * g.omega * c;\n  return {\n    x: waveWrap(g.offset + speed * t) - 48 + 0.19 * g.radius * c,\n    y: height / 2 + waveHeight * g.radius * s,\n    heading: atan2(vy, vx),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain] 청록 나선 입자\nfunction tealGrain(p) {\n  const sweep = TWO_PI * 1.12;\n  const inner = 0.23;\n  // Align the tangent at the inner tip with the instantaneous velocity.\n  const end = p.heading - atan2(inner * sweep, inner - 1);\n  const shade = (p.depth + 1) / 2;\n  let px, py;\n  strokeCap(ROUND);\n  for (let j = 0; j <= 24; j++) {\n    const u = j / 24;\n    const a = end - sweep * (1 - u);\n    const r = p.size * lerp(1, inner, u);\n    const x = p.x + cos(a) * r;\n    const y = p.y + sin(a) * r;\n    if (j > 0) {\n      const light = u * u;\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\n      line(px, py, x, y);\n    }\n    px = x;\n    py = y;\n  }\n  noStroke();\n  fill(143, 255, 231, 202 + 53 * shade);\n  circle(px, py, 1.5 + p.size * 0.14);\n}\n\nfunction draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  if (sizeLift > 0) {\n    for (let i = 0; i < projected.length; i++) {\n      const original = grains[i].size;\n      projected[i].size *= sizeRaisedBase(original) / original;\n    }\n  }\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) sizeLensDraw(projected);\n}\n\nWhat the artist has set in the current lens:\n{\"lift\":0}\n\nZoom query:\nnone (zoom on the current lens's concern)\n",
+  "duration_ms": 20233,
+  "usage": {
+    "input_tokens": 6957,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 6954,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 6954,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 1703,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 8660
+  },
+  "response_id": "resp_0c1c8cde7857e629006b1e7e4fe66c87d0aa028c625a400f47",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0c1c8cde7857e629006b1e7e4fe66c87d0aa028c625a400f47",
+    "object": "response",
+    "created_at": 1797160528,
+    "completed_at": 1797160547,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_0c1c8cde7857e629006b1e7e508e5487d0b1610b1e5b0d6874",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"axis\": \"청록 나선 입자의 크기\",\n  \"aspects\": [],\n  \"levels\": [\n    {\n      \"name\": \"무리째 키우기\",\n      \"summary\": \"크기 차이는 살리고 다 같이 키우기\",\n      \"node_ids\": [\"teal_grain\"],\n      \"inspect\": {\n        \"name\": \"흐름 속 겹보기\",\n        \"shows\": \"같은 순간, 같은 위치에서 현재 나선과 크기 조정 전 나선을 겹쳐 보여 줍니다.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"무리 둘레 늘리기\",\n          \"gesture\": \"흐름 속 대표 나선에 붙은 둘레 손잡이를 바깥으로 당깁니다.\",\n          \"effect\": \"작은 입자 키우기 설정은 그대로 두고 모든 입자의 반경을 같은 비율로 늘려 즉시 미리 봅니다.\",\n          \"node_ids\": [\"teal_grain\"]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#080d10\\\"/><g fill=\\\"none\\\" stroke=\\\"#45cdbc\\\"><path d=\\\"M17 45q-8-10 3-15t11 10q-4 8-10 2M48 70q-9-9 1-15t13 9q-3 9-11 3M112 40q-11-12 1-20t17 11q-5 12-14 5M76 54q-16-10-7-24t28 0q7 16-9 19t-9-12\\\"/><circle cx=\\\"81\\\" cy=\\\"39\\\" r=\\\"24\\\" stroke-dasharray=\\\"3 4\\\"/></g><path d=\\\"M101 53l20 15m-9-1 9 1-4-8\\\" fill=\\\"none\\\" stroke=\\\"#ffd380\\\"/></svg>\"\n    },\n    {\n      \"name\": \"작은 쪽부터 키우기\",\n      \"summary\": \"작은 견본을 늘려 크기 차이 좁히기\",\n      \"node_ids\": [\"teal_grain\"],\n      \"inspect\": {\n        \"name\": \"크기 견본 줄\",\n        \"shows\": \"태어날 때의 반경순으로 실제 입자의 조정된 기본 둘레와 현재 나선을 보여 주고, 가리킨 견본을 흐름 속에서 밝힙니다.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"작은 둘레 들어 올리기\",\n          \"gesture\": \"견본 줄 맨 왼쪽의 점선 둘레를 바깥으로 끕니다.\",\n          \"effect\": \"가장 큰 기본 반경을 고정하고 원래 작았던 입자일수록 더 많이 키우는 기존 규칙을 조정합니다.\",\n          \"node_ids\": [\"teal_grain\"]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#080d10\\\"/><rect x=\\\"8\\\" y=\\\"27\\\" width=\\\"144\\\" height=\\\"46\\\" rx=\\\"8\\\" fill=\\\"#102528\\\"/><g fill=\\\"none\\\" stroke=\\\"#54ddc7\\\"><circle cx=\\\"29\\\" cy=\\\"50\\\" r=\\\"7\\\"/><circle cx=\\\"62\\\" cy=\\\"50\\\" r=\\\"10\\\"/><circle cx=\\\"96\\\" cy=\\\"50\\\" r=\\\"13\\\"/><circle cx=\\\"132\\\" cy=\\\"50\\\" r=\\\"16\\\"/></g><circle cx=\\\"29\\\" cy=\\\"50\\\" r=\\\"14\\\" fill=\\\"none\\\" stroke=\\\"#ffd380\\\" stroke-dasharray=\\\"3 3\\\"/><path d=\\\"M34 44l12-12m-8 1 8-1-1 8\\\" fill=\\\"none\\\" stroke=\\\"#ffd380\\\"/></svg>\"\n    },\n    {\n      \"name\": \"크기 구간마다 다르게\",\n      \"summary\": \"견본 사이를 그려 원하는 크기만 키우기\",\n      \"node_ids\": [\"teal_grain\"],\n      \"inspect\": {\n        \"name\": \"크기가 바뀌는 선\",\n        \"shows\": \"원래 기본 반경에 따라 실제로 적용되는 조정값을 선으로 보여 주고, 짚은 구간의 입자들을 흐름 속에서 밝힙니다.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"크기선 다시 그리기\",\n          \"gesture\": \"크기순 견본 위에서 키우고 싶은 구간의 선을 위로 다시 그립니다.\",\n          \"effect\": \"기존 크기선을 점선으로 남겨 두고 다시 그린 구간만 새 반경 규칙으로 미리 보며, 깊이 변화는 그대로 유지합니다.\",\n          \"node_ids\": [\"teal_grain\"]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#080d10\\\"/><path d=\\\"M16 16v57h130\\\" fill=\\\"none\\\" stroke=\\\"#315958\\\"/><path d=\\\"M20 65L141 28\\\" fill=\\\"none\\\" stroke=\\\"#5a9e95\\\" stroke-dasharray=\\\"3 4\\\"/><path d=\\\"M20 65Q44 61 56 44T83 34Q100 41 141 28\\\" fill=\\\"none\\\" stroke=\\\"#ffd380\\\" stroke-width=\\\"2\\\"/><g fill=\\\"none\\\" stroke=\\\"#54ddc7\\\"><circle cx=\\\"26\\\" cy=\\\"86\\\" r=\\\"3\\\"/><circle cx=\\\"58\\\" cy=\\\"86\\\" r=\\\"5\\\"/><circle cx=\\\"86\\\" cy=\\\"86\\\" r=\\\"7\\\"/><circle cx=\\\"129\\\" cy=\\\"86\\\" r=\\\"9\\\"/></g></svg>\"\n    },\n    {\n      \"name\": \"한 입자의 둘레\",\n      \"summary\": \"흐르는 나선 하나를 잡아 크기 맞추기\",\n      \"node_ids\": [\"teal_grain\"],\n      \"inspect\": {\n        \"name\": \"따라가는 두 둘레\",\n        \"shows\": \"선택한 나선을 따라 조정된 기본 반경과 깊이가 반영된 현재 반경을 두 둘레로 보여 줍니다.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"한 나선 늘리기\",\n          \"gesture\": \"흐름 속 나선 하나를 찍고 따라붙는 기본 둘레를 바깥으로 당깁니다.\",\n          \"effect\": \"선택한 입자에만 기본 반경 보정을 미리 적용해 화면을 돌아와도 보정이 이어지고 깊이에 따른 크기 변화도 남게 합니다.\",\n          \"node_ids\": [\"teal_grain\"]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#080d10\\\"/><circle cx=\\\"79\\\" cy=\\\"50\\\" r=\\\"23\\\" fill=\\\"none\\\" stroke=\\\"#56978e\\\"/><circle cx=\\\"79\\\" cy=\\\"50\\\" r=\\\"32\\\" fill=\\\"none\\\" stroke=\\\"#ffd380\\\" stroke-dasharray=\\\"3 4\\\"/><path d=\\\"M61 62q-17-27 9-32t28 20q-4 17-18 11t-2-15q9-2 7 6\\\" fill=\\\"none\\\" stroke=\\\"#54ddc7\\\" stroke-width=\\\"2\\\"/><circle cx=\\\"85\\\" cy=\\\"52\\\" r=\\\"2\\\" fill=\\\"#baffef\\\"/><path d=\\\"M111 50h24m-7-5 7 5-7 5\\\" fill=\\\"none\\\" stroke=\\\"#ffd380\\\"/></svg>\"\n    }\n  ],\n  \"start\": 0\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "lens_zoom",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "axis",
+            "aspects",
+            "levels",
+            "start"
+          ],
+          "properties": {
+            "axis": {
+              "type": "string"
+            },
+            "aspects": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "axis",
+                  "summary",
+                  "thumbnail"
+                ],
+                "properties": {
+                  "axis": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "thumbnail": {
+                    "type": "string",
+                    "description": "<svg viewBox=\"0 0 160 100\">…</svg>"
+                  }
+                }
+              }
+            },
+            "levels": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "summary",
+                  "node_ids",
+                  "inspect",
+                  "tools",
+                  "thumbnail"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "node_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "inspect": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "shows"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "shows": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "gesture",
+                        "effect",
+                        "node_ids"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "gesture": {
+                          "type": "string",
+                          "description": "What the artist does on the canvas."
+                        },
+                        "effect": {
+                          "type": "string",
+                          "description": "Which logic the gesture changes and how the artwork responds."
+                        },
+                        "node_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "thumbnail": {
+                    "type": "string",
+                    "description": "<svg viewBox=\"0 0 160 100\">…</svg>"
+                  }
+                }
+              },
+              "description": "Most abstract first."
+            },
+            "start": {
+              "type": "integer",
+              "description": "Index into levels of the level recommended to look at first."
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 6957,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 6954,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 6954,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 1703,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 8660
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "axis": "청록 나선 입자의 크기",
+    "aspects": [],
+    "levels": [
+      {
+        "name": "무리째 키우기",
+        "summary": "크기 차이는 살리고 다 같이 키우기",
+        "node_ids": [
+          "teal_grain"
+        ],
+        "inspect": {
+          "name": "흐름 속 겹보기",
+          "shows": "같은 순간, 같은 위치에서 현재 나선과 크기 조정 전 나선을 겹쳐 보여 줍니다."
+        },
+        "tools": [
+          {
+            "name": "무리 둘레 늘리기",
+            "gesture": "흐름 속 대표 나선에 붙은 둘레 손잡이를 바깥으로 당깁니다.",
+            "effect": "작은 입자 키우기 설정은 그대로 두고 모든 입자의 반경을 같은 비율로 늘려 즉시 미리 봅니다.",
+            "node_ids": [
+              "teal_grain"
+            ]
+          }
+        ],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><g fill=\"none\" stroke=\"#45cdbc\"><path d=\"M17 45q-8-10 3-15t11 10q-4 8-10 2M48 70q-9-9 1-15t13 9q-3 9-11 3M112 40q-11-12 1-20t17 11q-5 12-14 5M76 54q-16-10-7-24t28 0q7 16-9 19t-9-12\"/><circle cx=\"81\" cy=\"39\" r=\"24\" stroke-dasharray=\"3 4\"/></g><path d=\"M101 53l20 15m-9-1 9 1-4-8\" fill=\"none\" stroke=\"#ffd380\"/></svg>"
+      },
+      {
+        "name": "작은 쪽부터 키우기",
+        "summary": "작은 견본을 늘려 크기 차이 좁히기",
+        "node_ids": [
+          "teal_grain"
+        ],
+        "inspect": {
+          "name": "크기 견본 줄",
+          "shows": "태어날 때의 반경순으로 실제 입자의 조정된 기본 둘레와 현재 나선을 보여 주고, 가리킨 견본을 흐름 속에서 밝힙니다."
+        },
+        "tools": [
+          {
+            "name": "작은 둘레 들어 올리기",
+            "gesture": "견본 줄 맨 왼쪽의 점선 둘레를 바깥으로 끕니다.",
+            "effect": "가장 큰 기본 반경을 고정하고 원래 작았던 입자일수록 더 많이 키우는 기존 규칙을 조정합니다.",
+            "node_ids": [
+              "teal_grain"
+            ]
+          }
+        ],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><rect x=\"8\" y=\"27\" width=\"144\" height=\"46\" rx=\"8\" fill=\"#102528\"/><g fill=\"none\" stroke=\"#54ddc7\"><circle cx=\"29\" cy=\"50\" r=\"7\"/><circle cx=\"62\" cy=\"50\" r=\"10\"/><circle cx=\"96\" cy=\"50\" r=\"13\"/><circle cx=\"132\" cy=\"50\" r=\"16\"/></g><circle cx=\"29\" cy=\"50\" r=\"14\" fill=\"none\" stroke=\"#ffd380\" stroke-dasharray=\"3 3\"/><path d=\"M34 44l12-12m-8 1 8-1-1 8\" fill=\"none\" stroke=\"#ffd380\"/></svg>"
+      },
+      {
+        "name": "크기 구간마다 다르게",
+        "summary": "견본 사이를 그려 원하는 크기만 키우기",
+        "node_ids": [
+          "teal_grain"
+        ],
+        "inspect": {
+          "name": "크기가 바뀌는 선",
+          "shows": "원래 기본 반경에 따라 실제로 적용되는 조정값을 선으로 보여 주고, 짚은 구간의 입자들을 흐름 속에서 밝힙니다."
+        },
+        "tools": [
+          {
+            "name": "크기선 다시 그리기",
+            "gesture": "크기순 견본 위에서 키우고 싶은 구간의 선을 위로 다시 그립니다.",
+            "effect": "기존 크기선을 점선으로 남겨 두고 다시 그린 구간만 새 반경 규칙으로 미리 보며, 깊이 변화는 그대로 유지합니다.",
+            "node_ids": [
+              "teal_grain"
+            ]
+          }
+        ],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><path d=\"M16 16v57h130\" fill=\"none\" stroke=\"#315958\"/><path d=\"M20 65L141 28\" fill=\"none\" stroke=\"#5a9e95\" stroke-dasharray=\"3 4\"/><path d=\"M20 65Q44 61 56 44T83 34Q100 41 141 28\" fill=\"none\" stroke=\"#ffd380\" stroke-width=\"2\"/><g fill=\"none\" stroke=\"#54ddc7\"><circle cx=\"26\" cy=\"86\" r=\"3\"/><circle cx=\"58\" cy=\"86\" r=\"5\"/><circle cx=\"86\" cy=\"86\" r=\"7\"/><circle cx=\"129\" cy=\"86\" r=\"9\"/></g></svg>"
+      },
+      {
+        "name": "한 입자의 둘레",
+        "summary": "흐르는 나선 하나를 잡아 크기 맞추기",
+        "node_ids": [
+          "teal_grain"
+        ],
+        "inspect": {
+          "name": "따라가는 두 둘레",
+          "shows": "선택한 나선을 따라 조정된 기본 반경과 깊이가 반영된 현재 반경을 두 둘레로 보여 줍니다."
+        },
+        "tools": [
+          {
+            "name": "한 나선 늘리기",
+            "gesture": "흐름 속 나선 하나를 찍고 따라붙는 기본 둘레를 바깥으로 당깁니다.",
+            "effect": "선택한 입자에만 기본 반경 보정을 미리 적용해 화면을 돌아와도 보정이 이어지고 깊이에 따른 크기 변화도 남게 합니다.",
+            "node_ids": [
+              "teal_grain"
+            ]
+          }
+        ],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><circle cx=\"79\" cy=\"50\" r=\"23\" fill=\"none\" stroke=\"#56978e\"/><circle cx=\"79\" cy=\"50\" r=\"32\" fill=\"none\" stroke=\"#ffd380\" stroke-dasharray=\"3 4\"/><path d=\"M61 62q-17-27 9-32t28 20q-4 17-18 11t-2-15q9-2 7 6\" fill=\"none\" stroke=\"#54ddc7\" stroke-width=\"2\"/><circle cx=\"85\" cy=\"52\" r=\"2\" fill=\"#baffef\"/><path d=\"M111 50h24m-7-5 7 5-7 5\" fill=\"none\" stroke=\"#ffd380\"/></svg>"
+      }
+    ],
+    "start": 0
+  },
+  "app_meta": {
+    "label": "Lens: zoom",
+    "presetId": "one_current",
+    "index": 1,
+    "query": "",
+    "picked": false,
+    "base_state": "{\"lift\":0}"
+  },
+  "app_state": {
+    "prompt": "나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘",
+    "plan": {
+      "title": "나선의 행로",
+      "concept": "입자는 제자리에서 맴도는 대신, 회전할 때마다 한 방향으로 조금씩 나아간다. 첫 번째 구성에서는 모든 입자가 같은 방향으로 흘러가고, 두 번째 구성에서는 반대 방향의 두 흐름이 중앙에서 서로를 통과한다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "teal_grain",
+            "name": "청록 나선 입자",
+            "kind": "primitive",
+            "description": "오른쪽으로 향하는 흐름의 최소 단위. 나선의 밝은 끝이 각 입자의 진행 방향을 가리킨다.",
+            "appearance": "먹빛 바탕 위에 밝은 끝점을 가진 작은 청록색 나선이다. 열린 곡선이 바깥쪽에서 안쪽으로 한 바퀴 남짓 감긴다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101820');\n  noFill();\n  stroke('#63e5d3');\n  strokeWeight(2);\n  beginShape();\n  for (let i = 0; i <= 48; i++) {\n    let a = i * TWO_PI * 1.2 / 48;\n    let r = lerp(27, 4, i / 48);\n    vertex(80 + r*cos(a), 80 + r*sin(a));\n  }\n  endShape();\n  noStroke();\n  fill('#cefff4');\n  circle(107, 80, 6);\n}"
+          },
+          {
+            "id": "amber_grain",
+            "name": "호박 나선 입자",
+            "kind": "primitive",
+            "description": "왼쪽으로 향하는 입자. 같은 나선 형태를 공유하지만 청록 입자와 반대 방향으로 감긴다.",
+            "appearance": "먹빛 바탕 위에 밝은 끝점을 가진 작은 호박색 나선이다. 청록 나선을 좌우로 뒤집은 모양이다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101820');\n  noFill();\n  stroke('#ffc077');\n  strokeWeight(2);\n  beginShape();\n  for (let i = 0; i <= 48; i++) {\n    let a = i * TWO_PI * 1.2 / 48;\n    let r = lerp(27, 4, i / 48);\n    vertex(80 - r*cos(a), 80 + r*sin(a));\n  }\n  endShape();\n  noStroke();\n  fill('#fff1d3');\n  circle(53, 80, 6);\n}"
+          },
+          {
+            "id": "crossing",
+            "name": "교차 수로",
+            "kind": "collection",
+            "description": "반대 방향으로 움직이는 두 입자 무리가 중앙의 한 지점을 공유한다. 그곳에서 어느 쪽도 상대를 밀어내거나 방향을 양보하지 않는다.",
+            "appearance": "청록색 띠와 호박색 띠가 서로 다른 대각선을 따라 화면 중앙에서 X자로 겹친다. 수로의 외곽선은 없고 입자만 보인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101820');\n  noStroke();\n  for (let side of [-1, 1]) {\n    fill(side === 1 ? '#63e5d3' : '#ffc077');\n    for (let i = -5; i <= 5; i++) {\n      let x = 80 + i*11;\n      let y = 80 + side*i*7;\n      circle(x, y, 5);\n      circle(x + side*4, y + 5, 2);\n    }\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "corkscrew_drift",
+            "name": "전진하는 감김",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.",
+            "mechanism": "입자는 각자 어긋난 위상으로 띠의 축 둘레를 돌면서, 축을 따라 일정한 속도로 전진한다. 회전 궤도를 옆에서 비스듬히 본 것처럼 그려 중심 위치는 좌우로 흔들고 크기는 깊이에 따라 조금씩 바꾼다. 밝은 끝은 순간 이동 방향을 향하며, 화면 밖으로 나간 입자는 반대편 화면 밖에서 다시 들어온다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101820');\n  let t = millis()/1000;\n  for (let i = 0; i < 11; i++) {\n    let x = (i*17 + t*34)%188 - 14;\n    let a = x*0.09 + i*0.27;\n    let y = 80 + 18*sin(a);\n    fill('#63e5d3');\n    circle(x, y, 5 + 2*cos(a));\n    fill('#cefff4');\n    circle(x+4, y+3*cos(a), 2);\n  }\n}"
+          },
+          {
+            "id": "pass_through",
+            "name": "서로를 통과하기",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "교차점은 입자가 쌓이는 곳이 아니라 두 방향이 잠깐 동시에 보이는 곳이다.",
+            "mechanism": "청록 입자는 왼쪽 위에서 오른쪽 아래로, 호박 입자는 오른쪽 위에서 왼쪽 아래로 흐르도록 두 전진 축을 화면 중앙에서 교차시킨다. 중앙 부근에서는 입자를 조금 투명하게 겹쳐 그리고, 거리나 충돌에 따라 속도나 궤도를 바꾸지 않는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101820');\n  let t = millis()/1000;\n  for (let d of [1, -1]) {\n    for (let i = 0; i < 8; i++) {\n      let s = ((t*36+i*24)%192)-96;\n      let x = 80+d*s;\n      let y = 80+s*0.67;\n      let c = color(d === 1 ? '#63e5d3' : '#ffc077');\n      c.setAlpha(abs(s)<19 ? 150 : 255);\n      fill(c);\n      circle(x, y, 7);\n    }\n  }\n}"
+          },
+          {
+            "id": "pulse_release",
+            "name": "파동처럼 풀려나기",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "꾸준한 흐름을 짧은 방출과 쉼이 반복되는 리듬으로 바꾼다. 아무 입자도 지나가지 않는 간격이 다음 무리의 도착을 예고한다.",
+            "mechanism": "각 흐름의 입구에서 한 묶음을 짧은 간격으로 내보낸 뒤, 다음 묶음이 나올 때까지 더 길게 쉰다. 나온 입자는 지정된 축을 따라 일정한 속도로 회전하며 전진하고, 출구에서 사라진다. 나선의 밝은 끝은 이동 방향을 향한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101820');\n  let t = millis()/1000;\n  for (let i = 0; i < 6; i++) {\n    let age = (t+4-i*0.11)%4;\n    let x = -8+age*76;\n    let a = age*10+i*0.4;\n    if (x > 168) continue;\n    fill('#63e5d3');\n    circle(x, 80+12*sin(a), 5+2*cos(a));\n  }\n}"
+          },
+          {
+            "id": "corkscrew_drift_fork",
+            "name": "전진하는 감김 (1)",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.",
+            "mechanism": "입자는 서로 다른 위상과 박자로 중앙축 둘레를 돌며 오른쪽으로 전진하고, 화면 밖에서 반대편으로 돌아온다. 저장된 높이 배율은 큰 궤도가 화면 위아래 가장자리 가까이 닿도록 너울을 넓히고, 전진 배율은 기존 속도를 유지한다. 깊이에 따라 크기가 조금 달라지고, 밝은 끝은 순간 이동 방향을 향한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  strokeCap(ROUND);\n}\n\nfunction draw() {\n  background('#10191d');\n  let t = millis() / 1000;\n  let speed = 24 * 1.355;\n  for (let i = 0; i < 9; i++) {\n    let rate = 0.95 + 0.13 * i;\n    let phase = t * rate + i * 2.4;\n    let height = 10.5 * 6.276;\n    let depth = cos(phase);\n    let x = (t * speed + i * 22) % 198 - 19 + 5 * depth;\n    let y = 80 + height * sin(phase);\n    push();\n    translate(x, y);\n    rotate(atan2(height * rate * depth, speed - 5 * rate * sin(phase)));\n    scale(1 + 0.19 * depth);\n    noFill();\n    stroke('#42c8b8');\n    strokeWeight(1.5);\n    beginShape();\n    for (let j = 0; j <= 34; j++) {\n      let u = j / 34;\n      let a = (u - 1) * TWO_PI * 1.19;\n      let r = lerp(8, 2.4, u);\n      vertex(r * cos(a), r * sin(a));\n    }\n    endShape();\n    noStroke();\n    fill('#cbfff1');\n    circle(2.4, 0, 3.2);\n    pop();\n  }\n}",
+            "artist_data": "{\"height\":6.276,\"advance\":1.355}",
+            "forked_from": "corkscrew_drift"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "flow_to_bursts",
+            "description": "끊임없이 이어지는 흐름을 띄엄띄엄 지나가는 입자 무리로 바꾼다. 교차 수로에서는 두 무리가 중앙에 함께 도착하도록 양쪽 방출 박자를 맞춘다.",
+            "replaces": [
+              "corkscrew_drift"
+            ],
+            "with": [
+              "pulse_release"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "one_current",
+          "name": "한 방향의 물결",
+          "concept": "청록색 나선 입자만 화면 중앙의 넓고 낮은 띠를 따라 왼쪽에서 오른쪽으로 흐른다. 서로 다른 회전 위상 덕분에 띠 안에서는 입자가 계속 자리를 바꾸지만, 전체 흐름은 한 방향으로 이어진다.",
+          "entities": [
+            {
+              "id": "teal_grain",
+              "members": [],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "corkscrew_drift_fork",
+              "targets": [
+                "teal_grain"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "opposed_currents",
+          "name": "엇갈리는 물결",
+          "concept": "청록 입자와 호박 입자가 각각 반대쪽을 향해 회전하며 전진한다. 두 흐름은 중앙에서 잠깐 겹치지만 섞여 다른 색이 되거나 한쪽으로 쓸려가지 않고, 각자의 방향을 유지한 채 화면을 빠져나간다.",
+          "entities": [
+            {
+              "id": "teal_grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "amber_grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "crossing",
+              "members": [
+                "teal_grain",
+                "amber_grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "corkscrew_drift",
+              "targets": [
+                "teal_grain",
+                "amber_grain"
+              ],
+              "override": {}
+            },
+            {
+              "id": "pass_through",
+              "targets": [
+                "crossing",
+                "teal_grain",
+                "amber_grain"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "one_current",
+    "outputs": {
+      "one_current": {
+        "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"corkscrew_drift_fork\": {\"height\":6.276,\"advance\":1.355},\n};\n\nconst grains = [];\nlet elapsed = 0;\n\nlet waveHeight;\nconst waveAdvance = ARTIST_DATA.corkscrew_drift_fork.advance;\n\n\n\n\n\n\n\n\nfunction waveWrap(x) { return ((x % 896) + 896) % 896; }\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n  const limit = (height / 2) / Math.max(...grains.map(g => g.radius));\n  const savedHeight = ARTIST_DATA.corkscrew_drift_fork.height;\n  waveHeight = savedHeight === +limit.toFixed(3) ? limit : constrain(savedHeight, 0.2, limit);\n}\n\n// [corkscrew_drift_fork] 전진하는 감김\n// [corkscrew_drift_fork] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77 * waveAdvance;\n  const depth = g.radius * c / 62;\n  const vx = speed - 0.19 * g.radius * g.omega * s;\n  const vy = waveHeight * g.radius * g.omega * c;\n  return {\n    x: waveWrap(g.offset + speed * t) - 48 + 0.19 * g.radius * c,\n    y: height / 2 + waveHeight * g.radius * s,\n    heading: atan2(vy, vx),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain] 청록 나선 입자\nfunction tealGrain(p) {\n  const sweep = TWO_PI * 1.12;\n  const inner = 0.23;\n  // Align the tangent at the inner tip with the instantaneous velocity.\n  const end = p.heading - atan2(inner * sweep, inner - 1);\n  const shade = (p.depth + 1) / 2;\n  let px, py;\n  strokeCap(ROUND);\n  for (let j = 0; j <= 24; j++) {\n    const u = j / 24;\n    const a = end - sweep * (1 - u);\n    const r = p.size * lerp(1, inner, u);\n    const x = p.x + cos(a) * r;\n    const y = p.y + sin(a) * r;\n    if (j > 0) {\n      const light = u * u;\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\n      line(px, py, x, y);\n    }\n    px = x;\n    py = y;\n  }\n  noStroke();\n  fill(143, 255, 231, 202 + 53 * shade);\n  circle(px, py, 1.5 + p.size * 0.14);\n}\n\nfunction draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n}",
+        "notes": "청록 나선 입자의 상하 너울을 화면 위아래 가장자리 가까이까지 넓혔어요. 오른쪽으로 흐르는 속도와 입자마다 다른 회전 박자는 그대로 유지했어요.\n\n렌즈에서 선택한 입자의 표시와 편집 손잡이는 최종 애니메이션에 나타나지 않아요."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "one_current": {
+        "corkscrew_drift": {
+          "x": 0,
+          "y": 0
+        },
+        "teal_grain": {
+          "x": 330,
+          "y": 0
+        },
+        "corkscrew_drift_fork": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "opposed_currents": {
+        "corkscrew_drift": {
+          "x": 0,
+          "y": 0
+        },
+        "pass_through": {
+          "x": 0,
+          "y": 250
+        },
+        "teal_grain": {
+          "x": 330,
+          "y": 0
+        },
+        "amber_grain": {
+          "x": 330,
+          "y": 250
+        },
+        "crossing": {
+          "x": 660,
+          "y": 125
+        }
+      }
+    },
+    "lens": {
+      "presetId": "one_current",
+      "concern": "입자크기를 크게해줘",
+      "annotation": null,
+      "analysis": "입자를 더 크게 보고 싶으시군요. 지금은 입자마다 기본 크기가 다르고, 회전하며 앞뒤로 움직일 때 크기가 조금씩 달라집니다.",
+      "cards": [
+        {
+          "title": "모두 한 번에 키우기",
+          "summary": "입자 하나를 벌려 전체를 같은 비율로 키우기",
+          "node_ids": [
+            "teal_grain"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "현재 크기",
+            "shows": "입자마다 그리는 데 쓰인 나선 반지름을 원으로 표시하고, 가리킨 입자의 기본 크기와 현재 크기를 나란히 보여줍니다."
+          },
+          "tools": [
+            {
+              "name": "크기 손잡이",
+              "gesture": "입자를 고르고 둘레 손잡이를 바깥으로 끌기",
+              "effect": "크기 차이와 움직임은 그대로 두고 모든 나선과 밝은 끝점을 같은 비율로 키웁니다.",
+              "node_ids": [
+                "teal_grain"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><g fill=\"none\" stroke=\"#4de0cc\"><circle cx=\"78\" cy=\"50\" r=\"27\" stroke-dasharray=\"3 4\" opacity=\".5\"/><path d=\"M59 61c-14-19 9-38 28-28 17 9 12 34-5 34-14 0-16-16-6-20 7-3 11 5 6 9M26 34c-10-8-1-18 7-13 7 5 0 13-4 9M123 75c-10-8-1-18 7-13 7 5 0 13-4 9\"/><path d=\"M105 50h24m-6-5 6 5-6 5\"/></g><circle cx=\"105\" cy=\"50\" r=\"3\" fill=\"#8fffe7\"/></svg>"
+        },
+        {
+          "title": "작은 입자부터 키우기",
+          "summary": "작은 쪽만 들어 올려 크기 차이 좁히기",
+          "node_ids": [
+            "teal_grain"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "크기 견본 줄",
+            "shows": "실제 기본 크기순으로 입자 견본을 놓고 현재 그려지는 크기로 표시하며, 견본을 가리키면 해당 입자가 캔버스에서 빛납니다."
+          },
+          "tools": [
+            {
+              "name": "작은 쪽 들어 올리기",
+              "gesture": "견본 줄에서 가장 작은 나선의 둘레를 바깥으로 끌기",
+              "effect": "가장 큰 기본 크기는 그대로 두고, 작게 태어난 입자일수록 더 많이 키웁니다.",
+              "node_ids": [
+                "teal_grain"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><path d=\"M18 72h124\" stroke=\"#21504e\"/><g fill=\"none\" stroke=\"#4de0cc\"><path d=\"M28 55c-5-6 5-11 8-5 2 4-4 6-4 2M65 57c-11-10 2-23 13-14 8 7-2 17-7 10M109 62c-18-13-3-36 14-27 15 8 4 28-6 20-5-4 0-10 4-7\"/><circle cx=\"32\" cy=\"52\" r=\"15\" stroke-dasharray=\"3 3\"/><path d=\"M32 35V17m-5 5 5-5 5 5\"/></g></svg>"
+        },
+        {
+          "title": "큰 나선이 흐르는 자리",
+          "summary": "크기 띠를 칠해 지나가는 입자만 키우기",
+          "node_ids": [
+            "teal_grain"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "크기가 바뀌는 자리",
+            "shows": "처음에는 실제 입자 크기만 원으로 표시하고, 칠한 뒤에는 위치별 확대량과 그 자리를 지나는 입자의 크기 변화를 함께 보여줍니다."
+          },
+          "tools": [
+            {
+              "name": "크기 칠하기",
+              "gesture": "큰 나선이 나타났으면 하는 곳을 붓으로 쓸고 덧칠하기",
+              "effect": "칠한 곳을 지나는 입자가 커지고 밖으로 나가면 원래 크기로 돌아옵니다.",
+              "node_ids": [
+                "teal_grain"
+              ]
+            },
+            {
+              "name": "크기 지우기",
+              "gesture": "칠한 자리의 일부를 문질러 지우기",
+              "effect": "문지른 자리의 확대를 걷어내되 입자의 경로는 그대로 둡니다.",
+              "node_ids": [
+                "teal_grain"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><path d=\"M13 68Q68 18 143 40\" fill=\"none\" stroke=\"#168c81\" stroke-width=\"29\" stroke-opacity=\".3\" stroke-linecap=\"round\"/><path d=\"M13 68Q68 18 143 40\" fill=\"none\" stroke=\"#4de0cc\" stroke-dasharray=\"3 5\"/><g fill=\"none\" stroke=\"#4de0cc\"><path d=\"M53 52c-9-13 6-24 16-16 10 8-4 19-9 12M94 42c-12-14 6-29 18-19 11 9-2 23-10 16-3-4 3-8 5-4M121 77c-6-7 5-12 8-6 2 4-3 6-4 2\"/></g><circle cx=\"143\" cy=\"40\" r=\"6\" fill=\"none\" stroke=\"#8fffe7\"/></svg>"
+        }
+      ],
+      "built": {
+        "1": {
+          "explanation": "견본 줄은 입자를 기본 크기순으로 보여 주되, 각 나선은 앞뒤로 움직이며 달라지는 지금의 크기로 그립니다. 견본에 마우스를 올리면 화면 속 같은 입자가 표시됩니다. 편집 도구에서 맨 왼쪽 나선의 점선 둘레를 바깥으로 끌면 가장 큰 입자의 기본 크기는 그대로 두고 작은 입자일수록 더 많이 키웁니다. 흐름은 계속 움직이며, 변경은 적용하기 전까지 미리보기입니다.",
+          "edits": [
+            {
+              "target": "setup",
+              "code": "function setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n  const limit = (height / 2) / Math.max(...grains.map(g => g.radius));\n  const savedHeight = ARTIST_DATA.corkscrew_drift_fork.height;\n  waveHeight = savedHeight === +limit.toFixed(3) ? limit : constrain(savedHeight, 0.2, limit);\n  sizeOrder = grains.map((_, i) => i).sort((a, b) => grains[a].size - grains[b].size);\n  sizeLow = grains[sizeOrder[0]].size;\n  sizeHigh = grains[sizeOrder[sizeOrder.length - 1]].size;\n  sizeLensSetup(canvas.elt);\n}"
+            },
+            {
+              "target": "draw",
+              "code": "function draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  if (sizeLift > 0) {\n    for (let i = 0; i < projected.length; i++) {\n      const original = grains[i].size;\n      projected[i].size *= sizeRaisedBase(original) / original;\n    }\n  }\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) sizeLensDraw(projected);\n}"
+            }
+          ],
+          "added_code": "// [teal_grain] 청록 나선 입자 — 작은 쪽 크기 미리보기\nlet sizeOrder = [], sizeLow = 0, sizeHigh = 0, sizeLift = 0;\nlet sizePointer = null, sizeDrag = null, sizeFocus = false;\nconst sizeFirst = 75, sizeStep = 65, sizeRowY = 87, sizeZoom = 3.3;\n\nfunction sizeRaisedBase(original) {\n  return original + sizeLift * (sizeHigh - original);\n}\n\nfunction sizeLensEditing() { return window.dorinLens?.tool === 'lift_small'; }\n\nfunction sizeLensHandle() { return sizeRaisedBase(sizeLow) * sizeZoom; }\n\nfunction sizeLensFocus(active) {\n  if (active === sizeFocus) return;\n  sizeFocus = active;\n  window.dorinLens?.focus(active ? ['teal_grain'] : []);\n}\n\nfunction sizeLensSetup(elt) {\n  const app = window.dorinLens;\n  if (!app) return;\n  app.setTools([\n    { id: 'inspect', name: '크기 견본 줄', hint: '견본에 마우스를 올려 흐름 속 같은 입자를 찾아보세요.', node_ids: ['teal_grain'] },\n    { id: 'lift_small', name: '작은 쪽 들어 올리기', hint: '맨 왼쪽 점선 둘레를 바깥으로 끌어 작은 입자부터 키우세요.', node_ids: ['teal_grain'] }\n  ]);\n  app.capture = () => ({ lift: +sizeLift.toFixed(3) });\n  app.restore = snapshot => {\n    sizeLift = Number.isFinite(snapshot?.lift) ? constrain(snapshot.lift, 0, 1) : 0;\n  };\n  elt.style.touchAction = 'none';\n  const locate = e => {\n    const rect = elt.getBoundingClientRect();\n    return { x: (e.clientX - rect.left) * width / rect.width, y: (e.clientY - rect.top) * height / rect.height };\n  };\n  const end = () => {\n    const drag = sizeDrag;\n    sizeDrag = null;\n    if (drag && elt.hasPointerCapture(drag.id)) elt.releasePointerCapture(drag.id);\n  };\n  const clear = () => { end(); sizePointer = null; sizeLensFocus(false); };\n  elt.addEventListener('pointerdown', e => {\n    if (!window.dorinLens?.overlay) return;\n    sizePointer = locate(e);\n    if (!sizeLensEditing() || sizeDrag || e.button !== 0) return;\n    const r = dist(sizePointer.x, sizePointer.y, sizeFirst, sizeRowY);\n    if (abs(r - sizeLensHandle()) > 9) return;\n    sizeDrag = { id: e.pointerId, start: r, radius: sizeLensHandle() };\n    elt.setPointerCapture(e.pointerId);\n    sizeLensFocus(true);\n    e.preventDefault();\n  });\n  elt.addEventListener('pointermove', e => {\n    if (!window.dorinLens?.overlay || (sizeDrag && sizeDrag.id !== e.pointerId)) return;\n    sizePointer = locate(e);\n    if (!sizeDrag || !sizeLensEditing()) return;\n    const r = dist(sizePointer.x, sizePointer.y, sizeFirst, sizeRowY);\n    const base = (sizeDrag.radius + r - sizeDrag.start) / sizeZoom;\n    sizeLift = constrain((base - sizeLow) / (sizeHigh - sizeLow), 0, 1);\n  });\n  elt.addEventListener('pointerup', e => {\n    if (sizeDrag?.id === e.pointerId) end();\n    if (e.pointerType !== 'mouse') sizePointer = null;\n  });\n  elt.addEventListener('pointercancel', clear);\n  elt.addEventListener('lostpointercapture', () => { sizeDrag = null; });\n  elt.addEventListener('pointerleave', () => { if (!sizeDrag) sizePointer = null; });\n  window.addEventListener('dorinlens:tool', clear);\n  window.addEventListener('dorinlens:overlay', clear);\n}\n\nfunction sizeLensDraw(projected) {\n  const editing = sizeLensEditing();\n  let hover = -1;\n  if (sizeDrag) hover = 0;\n  else if (sizePointer) {\n    const j = Math.round((sizePointer.x - sizeFirst) / sizeStep);\n    if (j >= 0 && j < 11 && dist(sizePointer.x, sizePointer.y, sizeFirst + j * sizeStep, sizeRowY) <= 30) hover = j;\n  }\n  sizeLensFocus(editing && hover === 0);\n  const sampleIndex = j => sizeOrder[Math.round(j * (sizeOrder.length - 1) / 10)];\n  push();\n  if (hover >= 0) {\n    const p = projected[sampleIndex(hover)];\n    const x = constrain(p.x, 15, width - 15);\n    const y = constrain(p.y, 15, height - 15);\n    noFill(); stroke(255, 211, 128); strokeWeight(1.4);\n    circle(x, y, 2 * p.size + 12);\n    if (x !== p.x || y !== p.y) line(x, y, p.x, p.y);\n    else tealGrain(p);\n  }\n  // Keep a narrow translucent instrument strip in the artwork's space.\n  noStroke(); fill(9, 24, 27, 238); rect(28, 20, 744, 146, 12);\n  fill(173, 237, 221); textSize(13); textAlign(LEFT, CENTER);\n  text('청록 나선 입자 · 태어날 때의 크기순', 48, 40);\n  textAlign(RIGHT, CENTER);\n  text(editing ? '기본 반경 · 점선 둘레를 끌기' : '현재 반경 · px', 752, 40);\n  for (let j = 0; j < 11; j++) {\n    const i = sampleIndex(j), p = projected[i];\n    const x = sizeFirst + j * sizeStep;\n    if (j === hover) {\n      noStroke(); fill(255, 211, 128, 28); rect(x - 29, 54, 58, 81, 7);\n    }\n    if (editing) {\n      const radius = sizeRaisedBase(grains[i].size) * sizeZoom;\n      noFill(); stroke(j === 0 ? color(255, 211, 128) : color(110, 184, 170, 120)); strokeWeight(1);\n      drawingContext.setLineDash([3, 4]);\n      circle(x, sizeRowY, 2 * radius);\n      drawingContext.setLineDash([]);\n      if (j === 0) {\n        noStroke(); fill(255, 211, 128); circle(x + radius, sizeRowY, 6);\n      }\n    }\n    tealGrain({ ...p, x, y: sizeRowY, size: p.size * sizeZoom });\n    noStroke(); fill(j === hover ? color(255, 211, 128) : color(165, 202, 194));\n    textAlign(CENTER, CENTER); textSize(11);\n    text((editing ? sizeRaisedBase(grains[i].size) : p.size).toFixed(2), x, 124);\n  }\n  fill(152, 196, 187); textSize(11); textAlign(LEFT, CENTER);\n  text(editing ? '모든 입자에 적용 · 작은 입자일수록 더 많이' : '견본은 같은 배율로 확대 · 앞뒤 움직임에 따라 크기가 변합니다', 48, 150);\n  textAlign(RIGHT, CENTER); text(editing ? '가장 큰 기본 반경은 고정' : '작은 입자 → 큰 입자', 752, 150);\n  pop();\n}",
+          "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"corkscrew_drift_fork\": {\"height\":6.276,\"advance\":1.355},\n};\n\nconst grains = [];\nlet elapsed = 0;\n\nlet waveHeight;\nconst waveAdvance = ARTIST_DATA.corkscrew_drift_fork.advance;\n\n\n\n\n\n\n\n\n// [teal_grain] 청록 나선 입자 — 작은 쪽 크기 미리보기\nlet sizeOrder = [], sizeLow = 0, sizeHigh = 0, sizeLift = 0;\nlet sizePointer = null, sizeDrag = null, sizeFocus = false;\nconst sizeFirst = 75, sizeStep = 65, sizeRowY = 87, sizeZoom = 3.3;\n\nfunction sizeRaisedBase(original) {\n  return original + sizeLift * (sizeHigh - original);\n}\n\nfunction sizeLensEditing() { return window.dorinLens?.tool === 'lift_small'; }\n\nfunction sizeLensHandle() { return sizeRaisedBase(sizeLow) * sizeZoom; }\n\nfunction sizeLensFocus(active) {\n  if (active === sizeFocus) return;\n  sizeFocus = active;\n  window.dorinLens?.focus(active ? ['teal_grain'] : []);\n}\n\nfunction sizeLensSetup(elt) {\n  const app = window.dorinLens;\n  if (!app) return;\n  app.setTools([\n    { id: 'inspect', name: '크기 견본 줄', hint: '견본에 마우스를 올려 흐름 속 같은 입자를 찾아보세요.', node_ids: ['teal_grain'] },\n    { id: 'lift_small', name: '작은 쪽 들어 올리기', hint: '맨 왼쪽 점선 둘레를 바깥으로 끌어 작은 입자부터 키우세요.', node_ids: ['teal_grain'] }\n  ]);\n  app.capture = () => ({ lift: +sizeLift.toFixed(3) });\n  app.restore = snapshot => {\n    sizeLift = Number.isFinite(snapshot?.lift) ? constrain(snapshot.lift, 0, 1) : 0;\n  };\n  elt.style.touchAction = 'none';\n  const locate = e => {\n    const rect = elt.getBoundingClientRect();\n    return { x: (e.clientX - rect.left) * width / rect.width, y: (e.clientY - rect.top) * height / rect.height };\n  };\n  const end = () => {\n    const drag = sizeDrag;\n    sizeDrag = null;\n    if (drag && elt.hasPointerCapture(drag.id)) elt.releasePointerCapture(drag.id);\n  };\n  const clear = () => { end(); sizePointer = null; sizeLensFocus(false); };\n  elt.addEventListener('pointerdown', e => {\n    if (!window.dorinLens?.overlay) return;\n    sizePointer = locate(e);\n    if (!sizeLensEditing() || sizeDrag || e.button !== 0) return;\n    const r = dist(sizePointer.x, sizePointer.y, sizeFirst, sizeRowY);\n    if (abs(r - sizeLensHandle()) > 9) return;\n    sizeDrag = { id: e.pointerId, start: r, radius: sizeLensHandle() };\n    elt.setPointerCapture(e.pointerId);\n    sizeLensFocus(true);\n    e.preventDefault();\n  });\n  elt.addEventListener('pointermove', e => {\n    if (!window.dorinLens?.overlay || (sizeDrag && sizeDrag.id !== e.pointerId)) return;\n    sizePointer = locate(e);\n    if (!sizeDrag || !sizeLensEditing()) return;\n    const r = dist(sizePointer.x, sizePointer.y, sizeFirst, sizeRowY);\n    const base = (sizeDrag.radius + r - sizeDrag.start) / sizeZoom;\n    sizeLift = constrain((base - sizeLow) / (sizeHigh - sizeLow), 0, 1);\n  });\n  elt.addEventListener('pointerup', e => {\n    if (sizeDrag?.id === e.pointerId) end();\n    if (e.pointerType !== 'mouse') sizePointer = null;\n  });\n  elt.addEventListener('pointercancel', clear);\n  elt.addEventListener('lostpointercapture', () => { sizeDrag = null; });\n  elt.addEventListener('pointerleave', () => { if (!sizeDrag) sizePointer = null; });\n  window.addEventListener('dorinlens:tool', clear);\n  window.addEventListener('dorinlens:overlay', clear);\n}\n\nfunction sizeLensDraw(projected) {\n  const editing = sizeLensEditing();\n  let hover = -1;\n  if (sizeDrag) hover = 0;\n  else if (sizePointer) {\n    const j = Math.round((sizePointer.x - sizeFirst) / sizeStep);\n    if (j >= 0 && j < 11 && dist(sizePointer.x, sizePointer.y, sizeFirst + j * sizeStep, sizeRowY) <= 30) hover = j;\n  }\n  sizeLensFocus(editing && hover === 0);\n  const sampleIndex = j => sizeOrder[Math.round(j * (sizeOrder.length - 1) / 10)];\n  push();\n  if (hover >= 0) {\n    const p = projected[sampleIndex(hover)];\n    const x = constrain(p.x, 15, width - 15);\n    const y = constrain(p.y, 15, height - 15);\n    noFill(); stroke(255, 211, 128); strokeWeight(1.4);\n    circle(x, y, 2 * p.size + 12);\n    if (x !== p.x || y !== p.y) line(x, y, p.x, p.y);\n    else tealGrain(p);\n  }\n  // Keep a narrow translucent instrument strip in the artwork's space.\n  noStroke(); fill(9, 24, 27, 238); rect(28, 20, 744, 146, 12);\n  fill(173, 237, 221); textSize(13); textAlign(LEFT, CENTER);\n  text('청록 나선 입자 · 태어날 때의 크기순', 48, 40);\n  textAlign(RIGHT, CENTER);\n  text(editing ? '기본 반경 · 점선 둘레를 끌기' : '현재 반경 · px', 752, 40);\n  for (let j = 0; j < 11; j++) {\n    const i = sampleIndex(j), p = projected[i];\n    const x = sizeFirst + j * sizeStep;\n    if (j === hover) {\n      noStroke(); fill(255, 211, 128, 28); rect(x - 29, 54, 58, 81, 7);\n    }\n    if (editing) {\n      const radius = sizeRaisedBase(grains[i].size) * sizeZoom;\n      noFill(); stroke(j === 0 ? color(255, 211, 128) : color(110, 184, 170, 120)); strokeWeight(1);\n      drawingContext.setLineDash([3, 4]);\n      circle(x, sizeRowY, 2 * radius);\n      drawingContext.setLineDash([]);\n      if (j === 0) {\n        noStroke(); fill(255, 211, 128); circle(x + radius, sizeRowY, 6);\n      }\n    }\n    tealGrain({ ...p, x, y: sizeRowY, size: p.size * sizeZoom });\n    noStroke(); fill(j === hover ? color(255, 211, 128) : color(165, 202, 194));\n    textAlign(CENTER, CENTER); textSize(11);\n    text((editing ? sizeRaisedBase(grains[i].size) : p.size).toFixed(2), x, 124);\n  }\n  fill(152, 196, 187); textSize(11); textAlign(LEFT, CENTER);\n  text(editing ? '모든 입자에 적용 · 작은 입자일수록 더 많이' : '견본은 같은 배율로 확대 · 앞뒤 움직임에 따라 크기가 변합니다', 48, 150);\n  textAlign(RIGHT, CENTER); text(editing ? '가장 큰 기본 반경은 고정' : '작은 입자 → 큰 입자', 752, 150);\n  pop();\n}\n\nfunction waveWrap(x) { return ((x % 896) + 896) % 896; }\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n  const limit = (height / 2) / Math.max(...grains.map(g => g.radius));\n  const savedHeight = ARTIST_DATA.corkscrew_drift_fork.height;\n  waveHeight = savedHeight === +limit.toFixed(3) ? limit : constrain(savedHeight, 0.2, limit);\n  sizeOrder = grains.map((_, i) => i).sort((a, b) => grains[a].size - grains[b].size);\n  sizeLow = grains[sizeOrder[0]].size;\n  sizeHigh = grains[sizeOrder[sizeOrder.length - 1]].size;\n  sizeLensSetup(canvas.elt);\n}\n\n// [corkscrew_drift_fork] 전진하는 감김\n// [corkscrew_drift_fork] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77 * waveAdvance;\n  const depth = g.radius * c / 62;\n  const vx = speed - 0.19 * g.radius * g.omega * s;\n  const vy = waveHeight * g.radius * g.omega * c;\n  return {\n    x: waveWrap(g.offset + speed * t) - 48 + 0.19 * g.radius * c,\n    y: height / 2 + waveHeight * g.radius * s,\n    heading: atan2(vy, vx),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain] 청록 나선 입자\nfunction tealGrain(p) {\n  const sweep = TWO_PI * 1.12;\n  const inner = 0.23;\n  // Align the tangent at the inner tip with the instantaneous velocity.\n  const end = p.heading - atan2(inner * sweep, inner - 1);\n  const shade = (p.depth + 1) / 2;\n  let px, py;\n  strokeCap(ROUND);\n  for (let j = 0; j <= 24; j++) {\n    const u = j / 24;\n    const a = end - sweep * (1 - u);\n    const r = p.size * lerp(1, inner, u);\n    const x = p.x + cos(a) * r;\n    const y = p.y + sin(a) * r;\n    if (j > 0) {\n      const light = u * u;\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\n      line(px, py, x, y);\n    }\n    px = x;\n    py = y;\n  }\n  noStroke();\n  fill(143, 255, 231, 202 + 53 * shade);\n  circle(px, py, 1.5 + p.size * 0.14);\n}\n\nfunction draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  if (sizeLift > 0) {\n    for (let i = 0; i < projected.length; i++) {\n      const original = grains[i].size;\n      projected[i].size *= sizeRaisedBase(original) / original;\n    }\n  }\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) sizeLensDraw(projected);\n}"
+        }
+      },
+      "active": 1
+    }
+  }
+}

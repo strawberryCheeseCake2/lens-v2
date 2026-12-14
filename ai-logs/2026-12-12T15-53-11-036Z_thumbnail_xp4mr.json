@@ -1,0 +1,1839 @@
+{
+  "task": "thumbnail",
+  "timestamp": "2026-12-12T15:52:55.287Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "물결과 숨결",
+      "concept": "파티클 하나의 움직임보다, 작은 움직임들이 모여 살아 있는 흐름처럼 보이는 순간에 초점을 둔다. 한 장면에서는 입자가 지나간 자리가 물길을 드러내고, 다른 장면에서는 입자가 잠시 모이는 자리가 무리의 맥박을 드러낸다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "grain",
+            "name": "물빛 알갱이",
+            "kind": "primitive",
+            "description": "흐름에 실려 움직이는 작은 빛이다. 알갱이 하나만으로는 전체 흐름의 모양을 알 수 없다.",
+            "appearance": "짙은 남색 바탕 위에 크기가 조금씩 다른 작은 청록색 점이 떠 있다. 가장 작은 점은 바늘 끝처럼 가늘다."
+          },
+          {
+            "id": "braid",
+            "name": "겹물길",
+            "kind": "collection",
+            "description": "흐르는 방향은 같지만 간격과 휘어짐이 조금씩 다른 입자 띠의 묶음이다. 물길 자체에는 윤곽선이 없다.",
+            "appearance": "청록색 점들이 화면을 가로지르는 서너 줄의 느슨한 띠를 이룬다. 띠는 나란히 휘면서 서로 가까워졌다 멀어진다."
+          },
+          {
+            "id": "shoal",
+            "name": "부유 무리",
+            "kind": "collection",
+            "description": "입자들이 단단한 몸체 없이 잠시 같은 덩어리로 읽히는 군집이다. 무리 사이의 빈 공간도 입자만큼 중요하다.",
+            "appearance": "청록색 점들이 크기가 다른 세 덩어리로 모여 있다. 가장자리로 갈수록 점이 드물어지고, 덩어리 사이에는 짙은 남색 여백이 남는다."
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "bank_bend",
+            "name": "함께 휘는 물살",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "물길이 한 방향으로 계속 흐르는 동안 띠 전체가 느리게 몸을 틀듯 휘어진다.",
+            "mechanism": "입자마다 띠 번호와 작은 높이 편차를 고정하고, 가로 위치는 각기 조금 다른 일정한 속도로 오른쪽으로 전진시킨다. 띠의 높이는 가로 위치와 시간에 따른 사인 곡선으로 정하고, 이웃한 띠에는 작은 위상차를 둔다. 화면 오른쪽 바깥으로 나간 입자는 왼쪽 바깥에서 같은 띠로 돌아온다."
+          },
+          {
+            "id": "water_memory",
+            "name": "물의 잔상",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "알갱이가 지나간 방향을 짧은 붓 자국처럼 남긴다. 가장 오래된 자국부터 사라져 화면이 선으로 굳지 않는다.",
+            "mechanism": "각 입자의 최근 0.5초 위치를 가는 청록 선으로 잇고, 현재 위치에서 멀어질수록 선을 투명하게 한다. 입자가 화면 반대편으로 돌아올 때는 그 입자의 위치 기록을 비운다."
+          },
+          {
+            "id": "shoal_breath",
+            "name": "세 무리의 호흡",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "무리마다 다른 때에 오므라들고 풀어진다. 입자는 한곳에 박혀 있지 않지만 자기 무리를 떠나지도 않는다.",
+            "mechanism": "세 무리의 중심을 화면 안쪽에 삼각형으로 놓고, 각 중심을 작은 타원 위에서 서로 다른 속도로 움직인다. 입자는 소속 중심을 각자 정해진 기본 반경과 각속도로 돌며, 기본 반경은 작은 값이 더 자주 나오게 분포시킨다. 같은 무리의 반경에는 공통 배율을 적용해 서서히 늘이고 줄이되, 무리마다 그 주기의 시작점을 어긋나게 한다."
+          },
+          {
+            "id": "crowd_glow",
+            "name": "모일 때 나는 빛",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "점들이 가까워지는 순간에만 무리 속에서 따뜻한 빛이 올라온다. 빛의 위치는 중심점이 아니라 실제로 입자가 몰린 자리에서 결정된다.",
+            "mechanism": "각 입자에서 화면 짧은 변의 약 4% 안에 있는 다른 입자의 수를 센다. 이웃이 늘수록 색을 옅은 청록에서 밝은 살구색으로 바꾸고, 이웃 수를 짧게 평균 내어 색이 깜빡이지 않게 한다."
+          },
+          {
+            "id": "upstream_shine",
+            "name": "거슬러 오는 빛",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "입자는 계속 오른쪽으로 흐르지만 표면을 스치는 빛은 왼쪽으로 간다. 지나온 자리를 보여주는 대신 한 물길에서 두 방향을 느끼게 한다.",
+            "mechanism": "오른쪽에서 왼쪽으로 천천히 이동하는 넓은 밝기 띠 하나를 겹물길 전체에 적용한다. 띠의 중심에 가까운 입자일수록 옅은 민트색으로 밝히고, 띠가 화면을 벗어나면 오른쪽 바깥에서 다시 시작한다."
+          },
+          {
+            "id": "fleeting_ties",
+            "name": "스치는 인연",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "무리 전체가 달아오르는 대신, 서로 스치는 두 입자 사이에만 가는 실이 잠깐 생긴다.",
+            "mechanism": "같은 무리 안에서 서로가 가장 가까운 이웃인 두 입자만 잇는다. 거리가 화면 짧은 변의 약 6% 이내일 때 가는 청록 선을 그리며, 그 한계에 가까울수록 선을 투명하게 한다."
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "reverse_light",
+            "description": "잔상을 걷어내고 물살을 거슬러 가는 빛을 얹는다. 입자의 궤적보다 물살과 빛이 엇갈리는 방향이 두드러진다.",
+            "replaces": [
+              "water_memory"
+            ],
+            "with": [
+              "upstream_shine"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "upstream_shine",
+                "to": "braid"
+              }
+            ]
+          },
+          {
+            "id": "brief_encounters",
+            "description": "밀집한 곳이 살구색으로 빛나는 대신, 가까워진 두 입자 사이에만 가는 실이 나타난다. 무리의 맥박보다 만남과 헤어짐에 시선이 간다.",
+            "replaces": [
+              "crowd_glow"
+            ],
+            "with": [
+              "fleeting_ties"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "flowing_channels",
+          "name": "흐르는 물길",
+          "concept": "잔잔한 물이 한 방향으로 흐르면서도 같은 모양을 되풀이하지 않는 장면이다. 네 갈래의 물길은 조금씩 다른 때에 휘어지고, 알갱이 뒤의 짧은 잔상이 눈에 보이지 않는 물살을 그려 낸다.",
+          "entities": [
+            {
+              "id": "grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "braid",
+              "members": [
+                "grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "bank_bend",
+              "targets": [
+                "braid"
+              ],
+              "override": {
+                "mechanism": "네 물길은 원래처럼 오른쪽으로 흐르며 천천히 휜다. 칠해 둔 방향장 격자를 보간해, 어느 띠에서 온 알갱이든 그 자리에 칠한 방향과 세기에 따라 서서히 틀게 한다. 칠하지 않은 곳에선 원래 띠로 부드럽게 돌아오고, 화면을 돌아올 때는 원래 띠에서 다시 시작한다.",
+                "artist_data": "{\"gridSize\":41,\"field\":[[589,0.005,-0.007],[590,0.069,-0.103],[591,0.083,-0.125],[592,0.025,-0.038],[626,0.002,0.002],[629,0.011,-0.016],[630,0.302,-0.455],[631,0.456,-0.688],[632,0.451,-0.68],[633,0.3,-0.454],[634,0.055,-0.082],[665,0.06,0.079],[666,0.237,0.301],[667,0.335,0.388],[668,0.226,0.254],[669,0.006,0.007],[670,0.378,-0.524],[671,0.546,-0.816],[672,0.552,-0.832],[673,0.551,-0.83],[674,0.513,-0.774],[675,0.226,-0.342],[676,0.001,-0.001],[705,0.033,0.044],[706,0.369,0.446],[707,0.674,0.632],[708,0.786,0.572],[709,0.849,0.399],[710,0.795,-0.294],[711,0.581,-0.801],[712,0.552,-0.834],[713,0.553,-0.833],[714,0.553,-0.833],[715,0.547,-0.824],[716,0.325,-0.491],[717,0.003,-0.004],[746,0.119,0.157],[747,0.612,0.611],[748,0.818,0.555],[749,0.929,0.295],[750,0.931,-0.213],[751,0.759,-0.624],[752,0.577,-0.813],[753,0.552,-0.834],[754,0.552,-0.834],[755,0.552,-0.834],[756,0.547,-0.822],[757,0.268,-0.403],[787,0.119,0.153],[788,0.667,0.601],[789,0.869,0.464],[790,0.972,0.082],[791,0.896,-0.389],[792,0.773,-0.62],[793,0.61,-0.785],[794,0.56,-0.828],[795,0.553,-0.833],[796,0.554,-0.832],[797,0.519,-0.747],[798,0.049,-0.073],[828,0.016,0.021],[829,0.535,0.492],[830,0.865,0.453],[831,0.975,0.058],[832,0.905,-0.369],[833,0.822,-0.563],[834,0.708,-0.69],[835,0.617,-0.778],[836,0.593,-0.799],[837,0.593,-0.75],[838,0.224,-0.269],[870,0.092,0.09],[871,0.66,0.44],[872,0.939,0.205],[873,0.95,-0.194],[874,0.873,-0.459],[875,0.825,-0.555],[876,0.78,-0.606],[877,0.72,-0.574],[878,0.271,-0.226],[912,0.015,0.01],[913,0.371,0.166],[914,0.765,0.103],[915,0.87,-0.12],[916,0.822,-0.255],[917,0.596,-0.236],[918,0.095,-0.052],[956,0.009,0.001],[957,0.003,0],[962,0.001,0],[1001,0.041,0.016],[1002,0.28,0.151],[1003,0.445,0.285],[1004,0.371,0.252],[1005,0.068,0.046],[1041,0.011,0.004],[1042,0.376,0.21],[1043,0.709,0.543],[1044,0.709,0.675],[1045,0.677,0.706],[1046,0.613,0.617],[1047,0.137,0.137],[1082,0.07,0.03],[1083,0.62,0.424],[1084,0.7,0.701],[1085,0.62,0.781],[1086,0.584,0.81],[1087,0.581,0.811],[1088,0.544,0.701],[1089,0.036,0.049],[1123,0.06,0.027],[1124,0.631,0.476],[1125,0.646,0.756],[1126,0.57,0.82],[1127,0.554,0.832],[1128,0.552,0.834],[1129,0.554,0.829],[1130,0.379,0.555],[1164,0.001,0],[1165,0.431,0.317],[1166,0.623,0.763],[1167,0.557,0.83],[1168,0.55,0.835],[1169,0.557,0.83],[1170,0.567,0.823],[1171,0.55,0.8],[1172,0.18,0.267],[1206,0.012,0.007],[1207,0.518,0.601],[1208,0.555,0.829],[1209,0.56,0.828],[1210,0.594,0.804],[1211,0.62,0.783],[1212,0.632,0.772],[1213,0.564,0.708],[1214,0.063,0.078],[1248,0.023,0.033],[1249,0.49,0.728],[1250,0.58,0.813],[1251,0.631,0.775],[1252,0.678,0.732],[1253,0.716,0.694],[1254,0.725,0.683],[1255,0.605,0.589],[1256,0.061,0.054],[1290,0.154,0.233],[1291,0.569,0.773],[1292,0.661,0.748],[1293,0.73,0.68],[1294,0.755,0.655],[1295,0.757,0.653],[1296,0.762,0.642],[1297,0.666,0.547],[1298,0.152,0.121],[1332,0.352,0.471],[1333,0.669,0.726],[1334,0.748,0.662],[1335,0.758,0.652],[1336,0.784,0.616],[1337,0.823,0.562],[1338,0.834,0.545],[1339,0.762,0.505],[1340,0.279,0.178],[1373,0.008,0.01],[1374,0.505,0.554],[1375,0.741,0.661],[1376,0.767,0.64],[1377,0.823,0.562],[1378,0.85,0.526],[1379,0.853,0.521],[1380,0.848,0.522],[1381,0.681,0.427],[1382,0.104,0.064],[1415,0.03,0.032],[1416,0.547,0.501],[1417,0.765,0.626],[1418,0.835,0.546],[1419,0.853,0.521],[1420,0.854,0.52],[1421,0.853,0.52],[1422,0.766,0.473],[1423,0.223,0.136],[1457,0.011,0.009],[1458,0.492,0.409],[1459,0.805,0.546],[1460,0.849,0.524],[1461,0.853,0.52],[1462,0.845,0.517],[1463,0.687,0.422],[1464,0.16,0.098],[1500,0.36,0.255],[1501,0.702,0.452],[1502,0.765,0.476],[1503,0.679,0.418],[1504,0.348,0.212],[1505,0.024,0.014],[1542,0.056,0.034],[1543,0.17,0.103],[1544,0.122,0.074],[1545,0.016,0.01]]}"
+              }
+            },
+            {
+              "id": "water_memory",
+              "targets": [
+                "grain"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "breathing_shoals",
+          "name": "숨 쉬는 무리",
+          "concept": "한쪽으로 흘러가는 대신, 세 무리가 조금씩 떠돌며 제각기 다른 박자로 오므라들고 풀어진다. 잔상이 없는 어두운 여백 사이로 입자가 모일 때만 살구빛이 올라와, 시선이 한 무리에서 다음 무리로 옮겨 간다.",
+          "entities": [
+            {
+              "id": "grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "shoal",
+              "members": [
+                "grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "shoal_breath",
+              "targets": [
+                "shoal"
+              ],
+              "override": {}
+            },
+            {
+              "id": "crowd_glow",
+              "targets": [
+                "shoal"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "node": {
+      "id": "bank_bend",
+      "name": "함께 휘는 물살",
+      "tags": [
+        "temporal",
+        "spatial"
+      ],
+      "description": "물길이 한 방향으로 계속 흐르는 동안 띠 전체가 느리게 몸을 틀듯 휘어진다.",
+      "mechanism": "네 물길은 원래처럼 오른쪽으로 흐르며 천천히 휜다. 칠해 둔 방향장 격자를 보간해, 어느 띠에서 온 알갱이든 그 자리에 칠한 방향과 세기에 따라 서서히 틀게 한다. 칠하지 않은 곳에선 원래 띠로 부드럽게 돌아오고, 화면을 돌아올 때는 원래 띠에서 다시 시작한다.",
+      "artist_data": "{\"gridSize\":41,\"field\":[[589,0.005,-0.007],[590,0.069,-0.103],[591,0.083,-0.125],[592,0.025,-0.038],[626,0.002,0.002],[629,0.011,-0.016],[630,0.302,-0.455],[631,0.456,-0.688],[632,0.451,-0.68],[633,0.3,-0.454],[634,0.055,-0.082],[665,0.06,0.079],[666,0.237,0.301],[667,0.335,0.388],[668,0.226,0.254],[669,0.006,0.007],[670,0.378,-0.524],[671,0.546,-0.816],[672,0.552,-0.832],[673,0.551,-0.83],[674,0.513,-0.774],[675,0.226,-0.342],[676,0.001,-0.001],[705,0.033,0.044],[706,0.369,0.446],[707,0.674,0.632],[708,0.786,0.572],[709,0.849,0.399],[710,0.795,-0.294],[711,0.581,-0.801],[712,0.552,-0.834],[713,0.553,-0.833],[714,0.553,-0.833],[715,0.547,-0.824],[716,0.325,-0.491],[717,0.003,-0.004],[746,0.119,0.157],[747,0.612,0.611],[748,0.818,0.555],[749,0.929,0.295],[750,0.931,-0.213],[751,0.759,-0.624],[752,0.577,-0.813],[753,0.552,-0.834],[754,0.552,-0.834],[755,0.552,-0.834],[756,0.547,-0.822],[757,0.268,-0.403],[787,0.119,0.153],[788,0.667,0.601],[789,0.869,0.464],[790,0.972,0.082],[791,0.896,-0.389],[792,0.773,-0.62],[793,0.61,-0.785],[794,0.56,-0.828],[795,0.553,-0.833],[796,0.554,-0.832],[797,0.519,-0.747],[798,0.049,-0.073],[828,0.016,0.021],[829,0.535,0.492],[830,0.865,0.453],[831,0.975,0.058],[832,0.905,-0.369],[833,0.822,-0.563],[834,0.708,-0.69],[835,0.617,-0.778],[836,0.593,-0.799],[837,0.593,-0.75],[838,0.224,-0.269],[870,0.092,0.09],[871,0.66,0.44],[872,0.939,0.205],[873,0.95,-0.194],[874,0.873,-0.459],[875,0.825,-0.555],[876,0.78,-0.606],[877,0.72,-0.574],[878,0.271,-0.226],[912,0.015,0.01],[913,0.371,0.166],[914,0.765,0.103],[915,0.87,-0.12],[916,0.822,-0.255],[917,0.596,-0.236],[918,0.095,-0.052],[956,0.009,0.001],[957,0.003,0],[962,0.001,0],[1001,0.041,0.016],[1002,0.28,0.151],[1003,0.445,0.285],[1004,0.371,0.252],[1005,0.068,0.046],[1041,0.011,0.004],[1042,0.376,0.21],[1043,0.709,0.543],[1044,0.709,0.675],[1045,0.677,0.706],[1046,0.613,0.617],[1047,0.137,0.137],[1082,0.07,0.03],[1083,0.62,0.424],[1084,0.7,0.701],[1085,0.62,0.781],[1086,0.584,0.81],[1087,0.581,0.811],[1088,0.544,0.701],[1089,0.036,0.049],[1123,0.06,0.027],[1124,0.631,0.476],[1125,0.646,0.756],[1126,0.57,0.82],[1127,0.554,0.832],[1128,0.552,0.834],[1129,0.554,0.829],[1130,0.379,0.555],[1164,0.001,0],[1165,0.431,0.317],[1166,0.623,0.763],[1167,0.557,0.83],[1168,0.55,0.835],[1169,0.557,0.83],[1170,0.567,0.823],[1171,0.55,0.8],[1172,0.18,0.267],[1206,0.012,0.007],[1207,0.518,0.601],[1208,0.555,0.829],[1209,0.56,0.828],[1210,0.594,0.804],[1211,0.62,0.783],[1212,0.632,0.772],[1213,0.564,0.708],[1214,0.063,0.078],[1248,0.023,0.033],[1249,0.49,0.728],[1250,0.58,0.813],[1251,0.631,0.775],[1252,0.678,0.732],[1253,0.716,0.694],[1254,0.725,0.683],[1255,0.605,0.589],[1256,0.061,0.054],[1290,0.154,0.233],[1291,0.569,0.773],[1292,0.661,0.748],[1293,0.73,0.68],[1294,0.755,0.655],[1295,0.757,0.653],[1296,0.762,0.642],[1297,0.666,0.547],[1298,0.152,0.121],[1332,0.352,0.471],[1333,0.669,0.726],[1334,0.748,0.662],[1335,0.758,0.652],[1336,0.784,0.616],[1337,0.823,0.562],[1338,0.834,0.545],[1339,0.762,0.505],[1340,0.279,0.178],[1373,0.008,0.01],[1374,0.505,0.554],[1375,0.741,0.661],[1376,0.767,0.64],[1377,0.823,0.562],[1378,0.85,0.526],[1379,0.853,0.521],[1380,0.848,0.522],[1381,0.681,0.427],[1382,0.104,0.064],[1415,0.03,0.032],[1416,0.547,0.501],[1417,0.765,0.626],[1418,0.835,0.546],[1419,0.853,0.521],[1420,0.854,0.52],[1421,0.853,0.52],[1422,0.766,0.473],[1423,0.223,0.136],[1457,0.011,0.009],[1458,0.492,0.409],[1459,0.805,0.546],[1460,0.849,0.524],[1461,0.853,0.52],[1462,0.845,0.517],[1463,0.687,0.422],[1464,0.16,0.098],[1500,0.36,0.255],[1501,0.702,0.452],[1502,0.765,0.476],[1503,0.679,0.418],[1504,0.348,0.212],[1505,0.024,0.014],[1542,0.056,0.034],[1543,0.17,0.103],[1544,0.122,0.074],[1545,0.016,0.01]]}",
+      "targets": [
+        "braid"
+      ]
+    },
+    "node_type": "behavior"
+  },
+  "system": "You draw thumbnails for the materials of a procedural artwork's design. The design has been made already; you depict one material of it.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## Palette and presets\n\nThe design has two layers.\n\n**Palette**: every material (entity or behavior) designed for this artwork, plus the alternatives between them. A material's content in the palette is its default; materials carry no links, because links belong to presets.\n\n**Alternatives**: each alternative says that the materials in `replaces` can be replaced by the materials in `with`, and `description` says what that change does to the piece. Either side may hold any number of entities and behaviors, mixed: one material for one, several for one, an entity for a behavior, and so on. An alternative with an empty `replaces` is an addition: its `with` materials can be added to a preset without removing anything. `links` lists the links to make when the alternative is applied (`target`: behavior `from` acts on entity `to`; `member`: entity `from` belongs to collection `to`); they may point at materials outside the alternative and are made wherever both ends are in the preset. With empty `links`, the links of the replaced materials are carried over to the incoming materials of the same type.\n\n**Preset**: one complete, coherent artwork structure built from the palette. It lists the entities it uses (with each collection's `members`) and the behaviors it uses (with each behavior's `targets`). Links in a preset only point at entities in that same preset. Each listed material may carry an `override`: the fields that differ from the palette default in this preset only; a null field keeps the default.\n\n## Thumbnail sketches\n\nEvery node carries `thumbnail_code`: a tiny, self-contained p5.js 1.11 sketch in global mode that shows what the node is at a glance, like an icon that moves.\n\n- Define `setup()` and call `createCanvas(160, 160)` in it. Define `draw()` if the thumbnail moves.\n- No external assets, no DOM elements, no `loadX` calls, no libraries other than p5.\n- Keep it simple and readable: roughly 10 to 40 lines.\n- An entity thumbnail draws the thing itself, as it will look in the artwork, isolated on a plain background.\n- A behavior thumbnail shows the change it causes, acting on simple stand-ins for its targets. If the behavior is temporal, animate it. If it responds to the user, simulate the input (for example a cursor that moves on its own) so the response is visible without anyone touching it.\n- Use colors that belong to this artwork, so the thumbnails read as parts of one piece.\n- Return code only, as a string: no Markdown fences, no `<script>` tags.\n\nDepict the material exactly as its current description says, even when that description differs from what its name suggests: the user may have edited it.\n",
+  "user": "Artwork prompt:\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n\nFull design, palette and presets (for context and palette of colors):\n{\n  \"title\": \"물결과 숨결\",\n  \"concept\": \"파티클 하나의 움직임보다, 작은 움직임들이 모여 살아 있는 흐름처럼 보이는 순간에 초점을 둔다. 한 장면에서는 입자가 지나간 자리가 물길을 드러내고, 다른 장면에서는 입자가 잠시 모이는 자리가 무리의 맥박을 드러낸다.\",\n  \"palette\": {\n    \"entities\": [\n      {\n        \"id\": \"grain\",\n        \"name\": \"물빛 알갱이\",\n        \"kind\": \"primitive\",\n        \"description\": \"흐름에 실려 움직이는 작은 빛이다. 알갱이 하나만으로는 전체 흐름의 모양을 알 수 없다.\",\n        \"appearance\": \"짙은 남색 바탕 위에 크기가 조금씩 다른 작은 청록색 점이 떠 있다. 가장 작은 점은 바늘 끝처럼 가늘다.\"\n      },\n      {\n        \"id\": \"braid\",\n        \"name\": \"겹물길\",\n        \"kind\": \"collection\",\n        \"description\": \"흐르는 방향은 같지만 간격과 휘어짐이 조금씩 다른 입자 띠의 묶음이다. 물길 자체에는 윤곽선이 없다.\",\n        \"appearance\": \"청록색 점들이 화면을 가로지르는 서너 줄의 느슨한 띠를 이룬다. 띠는 나란히 휘면서 서로 가까워졌다 멀어진다.\"\n      },\n      {\n        \"id\": \"shoal\",\n        \"name\": \"부유 무리\",\n        \"kind\": \"collection\",\n        \"description\": \"입자들이 단단한 몸체 없이 잠시 같은 덩어리로 읽히는 군집이다. 무리 사이의 빈 공간도 입자만큼 중요하다.\",\n        \"appearance\": \"청록색 점들이 크기가 다른 세 덩어리로 모여 있다. 가장자리로 갈수록 점이 드물어지고, 덩어리 사이에는 짙은 남색 여백이 남는다.\"\n      }\n    ],\n    \"behaviors\": [\n      {\n        \"id\": \"bank_bend\",\n        \"name\": \"함께 휘는 물살\",\n        \"tags\": [\n          \"temporal\",\n          \"spatial\"\n        ],\n        \"description\": \"물길이 한 방향으로 계속 흐르는 동안 띠 전체가 느리게 몸을 틀듯 휘어진다.\",\n        \"mechanism\": \"입자마다 띠 번호와 작은 높이 편차를 고정하고, 가로 위치는 각기 조금 다른 일정한 속도로 오른쪽으로 전진시킨다. 띠의 높이는 가로 위치와 시간에 따른 사인 곡선으로 정하고, 이웃한 띠에는 작은 위상차를 둔다. 화면 오른쪽 바깥으로 나간 입자는 왼쪽 바깥에서 같은 띠로 돌아온다.\"\n      },\n      {\n        \"id\": \"water_memory\",\n        \"name\": \"물의 잔상\",\n        \"tags\": [\n          \"temporal\",\n          \"stylistic\"\n        ],\n        \"description\": \"알갱이가 지나간 방향을 짧은 붓 자국처럼 남긴다. 가장 오래된 자국부터 사라져 화면이 선으로 굳지 않는다.\",\n        \"mechanism\": \"각 입자의 최근 0.5초 위치를 가는 청록 선으로 잇고, 현재 위치에서 멀어질수록 선을 투명하게 한다. 입자가 화면 반대편으로 돌아올 때는 그 입자의 위치 기록을 비운다.\"\n      },\n      {\n        \"id\": \"shoal_breath\",\n        \"name\": \"세 무리의 호흡\",\n        \"tags\": [\n          \"temporal\",\n          \"spatial\"\n        ],\n        \"description\": \"무리마다 다른 때에 오므라들고 풀어진다. 입자는 한곳에 박혀 있지 않지만 자기 무리를 떠나지도 않는다.\",\n        \"mechanism\": \"세 무리의 중심을 화면 안쪽에 삼각형으로 놓고, 각 중심을 작은 타원 위에서 서로 다른 속도로 움직인다. 입자는 소속 중심을 각자 정해진 기본 반경과 각속도로 돌며, 기본 반경은 작은 값이 더 자주 나오게 분포시킨다. 같은 무리의 반경에는 공통 배율을 적용해 서서히 늘이고 줄이되, 무리마다 그 주기의 시작점을 어긋나게 한다.\"\n      },\n      {\n        \"id\": \"crowd_glow\",\n        \"name\": \"모일 때 나는 빛\",\n        \"tags\": [\n          \"temporal\",\n          \"spatial\",\n          \"stylistic\"\n        ],\n        \"description\": \"점들이 가까워지는 순간에만 무리 속에서 따뜻한 빛이 올라온다. 빛의 위치는 중심점이 아니라 실제로 입자가 몰린 자리에서 결정된다.\",\n        \"mechanism\": \"각 입자에서 화면 짧은 변의 약 4% 안에 있는 다른 입자의 수를 센다. 이웃이 늘수록 색을 옅은 청록에서 밝은 살구색으로 바꾸고, 이웃 수를 짧게 평균 내어 색이 깜빡이지 않게 한다.\"\n      },\n      {\n        \"id\": \"upstream_shine\",\n        \"name\": \"거슬러 오는 빛\",\n        \"tags\": [\n          \"temporal\",\n          \"stylistic\"\n        ],\n        \"description\": \"입자는 계속 오른쪽으로 흐르지만 표면을 스치는 빛은 왼쪽으로 간다. 지나온 자리를 보여주는 대신 한 물길에서 두 방향을 느끼게 한다.\",\n        \"mechanism\": \"오른쪽에서 왼쪽으로 천천히 이동하는 넓은 밝기 띠 하나를 겹물길 전체에 적용한다. 띠의 중심에 가까운 입자일수록 옅은 민트색으로 밝히고, 띠가 화면을 벗어나면 오른쪽 바깥에서 다시 시작한다.\"\n      },\n      {\n        \"id\": \"fleeting_ties\",\n        \"name\": \"스치는 인연\",\n        \"tags\": [\n          \"temporal\",\n          \"spatial\",\n          \"stylistic\"\n        ],\n        \"description\": \"무리 전체가 달아오르는 대신, 서로 스치는 두 입자 사이에만 가는 실이 잠깐 생긴다.\",\n        \"mechanism\": \"같은 무리 안에서 서로가 가장 가까운 이웃인 두 입자만 잇는다. 거리가 화면 짧은 변의 약 6% 이내일 때 가는 청록 선을 그리며, 그 한계에 가까울수록 선을 투명하게 한다.\"\n      }\n    ],\n    \"alternatives\": [\n      {\n        \"id\": \"reverse_light\",\n        \"description\": \"잔상을 걷어내고 물살을 거슬러 가는 빛을 얹는다. 입자의 궤적보다 물살과 빛이 엇갈리는 방향이 두드러진다.\",\n        \"replaces\": [\n          \"water_memory\"\n        ],\n        \"with\": [\n          \"upstream_shine\"\n        ],\n        \"links\": [\n          {\n            \"kind\": \"target\",\n            \"from\": \"upstream_shine\",\n            \"to\": \"braid\"\n          }\n        ]\n      },\n      {\n        \"id\": \"brief_encounters\",\n        \"description\": \"밀집한 곳이 살구색으로 빛나는 대신, 가까워진 두 입자 사이에만 가는 실이 나타난다. 무리의 맥박보다 만남과 헤어짐에 시선이 간다.\",\n        \"replaces\": [\n          \"crowd_glow\"\n        ],\n        \"with\": [\n          \"fleeting_ties\"\n        ],\n        \"links\": []\n      }\n    ]\n  },\n  \"presets\": [\n    {\n      \"id\": \"flowing_channels\",\n      \"name\": \"흐르는 물길\",\n      \"concept\": \"잔잔한 물이 한 방향으로 흐르면서도 같은 모양을 되풀이하지 않는 장면이다. 네 갈래의 물길은 조금씩 다른 때에 휘어지고, 알갱이 뒤의 짧은 잔상이 눈에 보이지 않는 물살을 그려 낸다.\",\n      \"entities\": [\n        {\n          \"id\": \"grain\",\n          \"members\": [],\n          \"override\": {}\n        },\n        {\n          \"id\": \"braid\",\n          \"members\": [\n            \"grain\"\n          ],\n          \"override\": {}\n        }\n      ],\n      \"behaviors\": [\n        {\n          \"id\": \"bank_bend\",\n          \"targets\": [\n            \"braid\"\n          ],\n          \"override\": {\n            \"mechanism\": \"네 물길은 원래처럼 오른쪽으로 흐르며 천천히 휜다. 칠해 둔 방향장 격자를 보간해, 어느 띠에서 온 알갱이든 그 자리에 칠한 방향과 세기에 따라 서서히 틀게 한다. 칠하지 않은 곳에선 원래 띠로 부드럽게 돌아오고, 화면을 돌아올 때는 원래 띠에서 다시 시작한다.\",\n            \"artist_data\": \"{\\\"gridSize\\\":41,\\\"field\\\":[[589,0.005,-0.007],[590,0.069,-0.103],[591,0.083,-0.125],[592,0.025,-0.038],[626,0.002,0.002],[629,0.011,-0.016],[630,0.302,-0.455],[631,0.456,-0.688],[632,0.451,-0.68],[633,0.3,-0.454],[634,0.055,-0.082],[665,0.06,0.079],[666,0.237,0.301],[667,0.335,0.388],[668,0.226,0.254],[669,0.006,0.007],[670,0.378,-0.524],[671,0.546,-0.816],[672,0.552,-0.832],[673,0.551,-0.83],[674,0.513,-0.774],[675,0.226,-0.342],[676,0.001,-0.001],[705,0.033,0.044],[706,0.369,0.446],[707,0.674,0.632],[708,0.786,0.572],[709,0.849,0.399],[710,0.795,-0.294],[711,0.581,-0.801],[712,0.552,-0.834],[713,0.553,-0.833],[714,0.553,-0.833],[715,0.547,-0.824],[716,0.325,-0.491],[717,0.003,-0.004],[746,0.119,0.157],[747,0.612,0.611],[748,0.818,0.555],[749,0.929,0.295],[750,0.931,-0.213],[751,0.759,-0.624],[752,0.577,-0.813],[753,0.552,-0.834],[754,0.552,-0.834],[755,0.552,-0.834],[756,0.547,-0.822],[757,0.268,-0.403],[787,0.119,0.153],[788,0.667,0.601],[789,0.869,0.464],[790,0.972,0.082],[791,0.896,-0.389],[792,0.773,-0.62],[793,0.61,-0.785],[794,0.56,-0.828],[795,0.553,-0.833],[796,0.554,-0.832],[797,0.519,-0.747],[798,0.049,-0.073],[828,0.016,0.021],[829,0.535,0.492],[830,0.865,0.453],[831,0.975,0.058],[832,0.905,-0.369],[833,0.822,-0.563],[834,0.708,-0.69],[835,0.617,-0.778],[836,0.593,-0.799],[837,0.593,-0.75],[838,0.224,-0.269],[870,0.092,0.09],[871,0.66,0.44],[872,0.939,0.205],[873,0.95,-0.194],[874,0.873,-0.459],[875,0.825,-0.555],[876,0.78,-0.606],[877,0.72,-0.574],[878,0.271,-0.226],[912,0.015,0.01],[913,0.371,0.166],[914,0.765,0.103],[915,0.87,-0.12],[916,0.822,-0.255],[917,0.596,-0.236],[918,0.095,-0.052],[956,0.009,0.001],[957,0.003,0],[962,0.001,0],[1001,0.041,0.016],[1002,0.28,0.151],[1003,0.445,0.285],[1004,0.371,0.252],[1005,0.068,0.046],[1041,0.011,0.004],[1042,0.376,0.21],[1043,0.709,0.543],[1044,0.709,0.675],[1045,0.677,0.706],[1046,0.613,0.617],[1047,0.137,0.137],[1082,0.07,0.03],[1083,0.62,0.424],[1084,0.7,0.701],[1085,0.62,0.781],[1086,0.584,0.81],[1087,0.581,0.811],[1088,0.544,0.701],[1089,0.036,0.049],[1123,0.06,0.027],[1124,0.631,0.476],[1125,0.646,0.756],[1126,0.57,0.82],[1127,0.554,0.832],[1128,0.552,0.834],[1129,0.554,0.829],[1130,0.379,0.555],[1164,0.001,0],[1165,0.431,0.317],[1166,0.623,0.763],[1167,0.557,0.83],[1168,0.55,0.835],[1169,0.557,0.83],[1170,0.567,0.823],[1171,0.55,0.8],[1172,0.18,0.267],[1206,0.012,0.007],[1207,0.518,0.601],[1208,0.555,0.829],[1209,0.56,0.828],[1210,0.594,0.804],[1211,0.62,0.783],[1212,0.632,0.772],[1213,0.564,0.708],[1214,0.063,0.078],[1248,0.023,0.033],[1249,0.49,0.728],[1250,0.58,0.813],[1251,0.631,0.775],[1252,0.678,0.732],[1253,0.716,0.694],[1254,0.725,0.683],[1255,0.605,0.589],[1256,0.061,0.054],[1290,0.154,0.233],[1291,0.569,0.773],[1292,0.661,0.748],[1293,0.73,0.68],[1294,0.755,0.655],[1295,0.757,0.653],[1296,0.762,0.642],[1297,0.666,0.547],[1298,0.152,0.121],[1332,0.352,0.471],[1333,0.669,0.726],[1334,0.748,0.662],[1335,0.758,0.652],[1336,0.784,0.616],[1337,0.823,0.562],[1338,0.834,0.545],[1339,0.762,0.505],[1340,0.279,0.178],[1373,0.008,0.01],[1374,0.505,0.554],[1375,0.741,0.661],[1376,0.767,0.64],[1377,0.823,0.562],[1378,0.85,0.526],[1379,0.853,0.521],[1380,0.848,0.522],[1381,0.681,0.427],[1382,0.104,0.064],[1415,0.03,0.032],[1416,0.547,0.501],[1417,0.765,0.626],[1418,0.835,0.546],[1419,0.853,0.521],[1420,0.854,0.52],[1421,0.853,0.52],[1422,0.766,0.473],[1423,0.223,0.136],[1457,0.011,0.009],[1458,0.492,0.409],[1459,0.805,0.546],[1460,0.849,0.524],[1461,0.853,0.52],[1462,0.845,0.517],[1463,0.687,0.422],[1464,0.16,0.098],[1500,0.36,0.255],[1501,0.702,0.452],[1502,0.765,0.476],[1503,0.679,0.418],[1504,0.348,0.212],[1505,0.024,0.014],[1542,0.056,0.034],[1543,0.17,0.103],[1544,0.122,0.074],[1545,0.016,0.01]]}\"\n          }\n        },\n        {\n          \"id\": \"water_memory\",\n          \"targets\": [\n            \"grain\"\n          ],\n          \"override\": {}\n        }\n      ]\n    },\n    {\n      \"id\": \"breathing_shoals\",\n      \"name\": \"숨 쉬는 무리\",\n      \"concept\": \"한쪽으로 흘러가는 대신, 세 무리가 조금씩 떠돌며 제각기 다른 박자로 오므라들고 풀어진다. 잔상이 없는 어두운 여백 사이로 입자가 모일 때만 살구빛이 올라와, 시선이 한 무리에서 다음 무리로 옮겨 간다.\",\n      \"entities\": [\n        {\n          \"id\": \"grain\",\n          \"members\": [],\n          \"override\": {}\n        },\n        {\n          \"id\": \"shoal\",\n          \"members\": [\n            \"grain\"\n          ],\n          \"override\": {}\n        }\n      ],\n      \"behaviors\": [\n        {\n          \"id\": \"shoal_breath\",\n          \"targets\": [\n            \"shoal\"\n          ],\n          \"override\": {}\n        },\n        {\n          \"id\": \"crowd_glow\",\n          \"targets\": [\n            \"shoal\"\n          ],\n          \"override\": {}\n        }\n      ]\n    }\n  ]\n}\n\nDraw the thumbnail for this behavior:\n{\n  \"id\": \"bank_bend\",\n  \"name\": \"함께 휘는 물살\",\n  \"tags\": [\n    \"temporal\",\n    \"spatial\"\n  ],\n  \"description\": \"물길이 한 방향으로 계속 흐르는 동안 띠 전체가 느리게 몸을 틀듯 휘어진다.\",\n  \"mechanism\": \"네 물길은 원래처럼 오른쪽으로 흐르며 천천히 휜다. 칠해 둔 방향장 격자를 보간해, 어느 띠에서 온 알갱이든 그 자리에 칠한 방향과 세기에 따라 서서히 틀게 한다. 칠하지 않은 곳에선 원래 띠로 부드럽게 돌아오고, 화면을 돌아올 때는 원래 띠에서 다시 시작한다.\",\n  \"artist_data\": \"{\\\"gridSize\\\":41,\\\"field\\\":[[589,0.005,-0.007],[590,0.069,-0.103],[591,0.083,-0.125],[592,0.025,-0.038],[626,0.002,0.002],[629,0.011,-0.016],[630,0.302,-0.455],[631,0.456,-0.688],[632,0.451,-0.68],[633,0.3,-0.454],[634,0.055,-0.082],[665,0.06,0.079],[666,0.237,0.301],[667,0.335,0.388],[668,0.226,0.254],[669,0.006,0.007],[670,0.378,-0.524],[671,0.546,-0.816],[672,0.552,-0.832],[673,0.551,-0.83],[674,0.513,-0.774],[675,0.226,-0.342],[676,0.001,-0.001],[705,0.033,0.044],[706,0.369,0.446],[707,0.674,0.632],[708,0.786,0.572],[709,0.849,0.399],[710,0.795,-0.294],[711,0.581,-0.801],[712,0.552,-0.834],[713,0.553,-0.833],[714,0.553,-0.833],[715,0.547,-0.824],[716,0.325,-0.491],[717,0.003,-0.004],[746,0.119,0.157],[747,0.612,0.611],[748,0.818,0.555],[749,0.929,0.295],[750,0.931,-0.213],[751,0.759,-0.624],[752,0.577,-0.813],[753,0.552,-0.834],[754,0.552,-0.834],[755,0.552,-0.834],[756,0.547,-0.822],[757,0.268,-0.403],[787,0.119,0.153],[788,0.667,0.601],[789,0.869,0.464],[790,0.972,0.082],[791,0.896,-0.389],[792,0.773,-0.62],[793,0.61,-0.785],[794,0.56,-0.828],[795,0.553,-0.833],[796,0.554,-0.832],[797,0.519,-0.747],[798,0.049,-0.073],[828,0.016,0.021],[829,0.535,0.492],[830,0.865,0.453],[831,0.975,0.058],[832,0.905,-0.369],[833,0.822,-0.563],[834,0.708,-0.69],[835,0.617,-0.778],[836,0.593,-0.799],[837,0.593,-0.75],[838,0.224,-0.269],[870,0.092,0.09],[871,0.66,0.44],[872,0.939,0.205],[873,0.95,-0.194],[874,0.873,-0.459],[875,0.825,-0.555],[876,0.78,-0.606],[877,0.72,-0.574],[878,0.271,-0.226],[912,0.015,0.01],[913,0.371,0.166],[914,0.765,0.103],[915,0.87,-0.12],[916,0.822,-0.255],[917,0.596,-0.236],[918,0.095,-0.052],[956,0.009,0.001],[957,0.003,0],[962,0.001,0],[1001,0.041,0.016],[1002,0.28,0.151],[1003,0.445,0.285],[1004,0.371,0.252],[1005,0.068,0.046],[1041,0.011,0.004],[1042,0.376,0.21],[1043,0.709,0.543],[1044,0.709,0.675],[1045,0.677,0.706],[1046,0.613,0.617],[1047,0.137,0.137],[1082,0.07,0.03],[1083,0.62,0.424],[1084,0.7,0.701],[1085,0.62,0.781],[1086,0.584,0.81],[1087,0.581,0.811],[1088,0.544,0.701],[1089,0.036,0.049],[1123,0.06,0.027],[1124,0.631,0.476],[1125,0.646,0.756],[1126,0.57,0.82],[1127,0.554,0.832],[1128,0.552,0.834],[1129,0.554,0.829],[1130,0.379,0.555],[1164,0.001,0],[1165,0.431,0.317],[1166,0.623,0.763],[1167,0.557,0.83],[1168,0.55,0.835],[1169,0.557,0.83],[1170,0.567,0.823],[1171,0.55,0.8],[1172,0.18,0.267],[1206,0.012,0.007],[1207,0.518,0.601],[1208,0.555,0.829],[1209,0.56,0.828],[1210,0.594,0.804],[1211,0.62,0.783],[1212,0.632,0.772],[1213,0.564,0.708],[1214,0.063,0.078],[1248,0.023,0.033],[1249,0.49,0.728],[1250,0.58,0.813],[1251,0.631,0.775],[1252,0.678,0.732],[1253,0.716,0.694],[1254,0.725,0.683],[1255,0.605,0.589],[1256,0.061,0.054],[1290,0.154,0.233],[1291,0.569,0.773],[1292,0.661,0.748],[1293,0.73,0.68],[1294,0.755,0.655],[1295,0.757,0.653],[1296,0.762,0.642],[1297,0.666,0.547],[1298,0.152,0.121],[1332,0.352,0.471],[1333,0.669,0.726],[1334,0.748,0.662],[1335,0.758,0.652],[1336,0.784,0.616],[1337,0.823,0.562],[1338,0.834,0.545],[1339,0.762,0.505],[1340,0.279,0.178],[1373,0.008,0.01],[1374,0.505,0.554],[1375,0.741,0.661],[1376,0.767,0.64],[1377,0.823,0.562],[1378,0.85,0.526],[1379,0.853,0.521],[1380,0.848,0.522],[1381,0.681,0.427],[1382,0.104,0.064],[1415,0.03,0.032],[1416,0.547,0.501],[1417,0.765,0.626],[1418,0.835,0.546],[1419,0.853,0.521],[1420,0.854,0.52],[1421,0.853,0.52],[1422,0.766,0.473],[1423,0.223,0.136],[1457,0.011,0.009],[1458,0.492,0.409],[1459,0.805,0.546],[1460,0.849,0.524],[1461,0.853,0.52],[1462,0.845,0.517],[1463,0.687,0.422],[1464,0.16,0.098],[1500,0.36,0.255],[1501,0.702,0.452],[1502,0.765,0.476],[1503,0.679,0.418],[1504,0.348,0.212],[1505,0.024,0.014],[1542,0.056,0.034],[1543,0.17,0.103],[1544,0.122,0.074],[1545,0.016,0.01]]}\",\n  \"targets\": [\n    \"braid\"\n  ]\n}\n",
+  "duration_ms": 15749,
+  "usage": {
+    "input_tokens": 7697,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 7694,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 7694,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 1275,
+    "output_tokens_details": {
+      "reasoning_tokens": 516
+    },
+    "total_tokens": 8972
+  },
+  "response_id": "resp_011cacc2a42da008006b1d6dd7be7887d0b2c80be3bc6a6d8e",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_011cacc2a42da008006b1d6dd7be7887d0b2c80be3bc6a6d8e",
+    "object": "response",
+    "created_at": 1797090775,
+    "completed_at": 1797090790,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_011cacc2a42da008006b1d6dd88bbc87d0969e65c7bba5b7d1",
+        "summary": [],
+        "content": [],
+        "encrypted_content": "gAAAAABrHW3fuTA2spQwVFsQVeASn9E1D2TpngDRTPEfT1O3FEzuBwIRYuU6z3tqLhu2WHO0Uz6GPXGTJxWwKgEIYDEZRwz_WHv6qIlW2pluM9Z8UU9p64EsVTZi_jjuVncm2zXRbWRW7OnDMOFWbXv7b7iUu4BtFJgFcl_i_QTyttRKBNQqPCw0ZQSDcuX6i9mYDFhHlLBXa-Ple76t_xHqGAf3RCCHCIUy9hLFzIc-e3l64Ub2hUcQEr-2Ipt5LQMWx93I0C_FJHMJ2WQJey3roybs8MkrrGsWFPx-aEEUNJk8Ezd31k4v1X10tAmb1KCxnwZObXbRpP4ZVlBI8zwz2iH4OB6EFYebse6UfQSUCMseeiebgTqrJldm5_vIEoyLOEljToj26p60WvyVY8RWazFnci5Fbk0T3bgwT04nchq1FkvQfnEjatA4oNnf5vBgzgmgqFsEuTXqcYZa8AQoCeP8KW1KAEEwJViNPZvJ1IkfCNde4nd2locbgXmRyTwyAozhaFI-cy_bcmw9kP0AKxNDqBDYNOVS0U1A81Sf61KRW3L1WR1EsSBx_U8O-ZJjo_norE0k-rqHW-W53bnl8vih29qqiDkvX9eaCcz69jal0lVvjpL1PfKH0bqP5tP6J610mYSRBPWp4BSU-rjY4Ke-eAhNrJ7LtUXpE04Z5Bh3JuSw9r0XtuD0npKC6NdbsONFIB8Po0zbK7P9dCxqBTO1ZxRBB_kR4xgFtG-aNz0uvwRqrBsByJ0IbDncD2ax0oNQsAID1rt7kbZ14g_bTStC0D6-p_MxkZLfCMrgACKsssj4aXKOXFN8SDmmoFpvRymAk5iPn5HEk91z4YL-rviB81r3z1-mFRn447Clg1JyoVmlq9MilCaqzbRYVyzbrtkPTD_T1RpgcY1I6UvPNvCI4ChvvRVDc_vfECke-ZaBQR6-d0GYIcNns9efYuVs9lr8TF1VxYATfo73luH-8TPq-Myyt7125tfsdLh1lV2ApV9X3Q8Bsw3PhFvE7v8DBJDYnSJyew9MM7od5NGF10WpDSSnRYn8usr17Je3h9HC0B_RV_xV5NgPWKe2JMt5bsaSKSpkskDp2HmykJAZ0cT0icaWUXr8QFMJDGCNAgO7w9ZwHukNXKaDjyL3qfUbK6GZ2-X0klk28Sfr94cmfXFA-lMq604YrmlJHvzz9xtJZAtZCxYccY7yw5_ko0JiQpmIdk6YCsigua7zCQcPe3CQPXyFgDnEcRZpCL5JsqZcEzR0S9jXjHH2kupyQfmjA9HjtUGfTuue0PVFEnjfb0U_ObWP-nK33YRSDFtiSUMpQXccRj3Vi04V_eHo4-vDpM8FBw4BdQAycoRaIP5A1HVJIBd4Q3iql0cij-y3nCFRGpNEOUEmEs-ophIZfE09gXAMC9u1W4ywa_9LJZxDVpdREYqPDMind_bNIaYMtI7MmSC_eMfObV1gGLqqmYBkr8RZdaXS_DOJu0tE2Tu-lrfY7aXOW6D-fxr_v84653FWLkBEVLlWoWTw5zea-UhConxKmF06LrHcjp0TTsVzTWsSFcQDSYm8MJ4rkgCwqJE1_hAs3WTJGzyLgl-Q1ZxHYotn14bkZh6ZCtHw_LjJxZdVY4FuSFrsEOaED66ZISiGC60-HXxYRQf-iUgpp0i3DRZfNOFMGz9a6V6eNTC8CH8FwzDMbqod2G0C16JqTErltzu2bRTNW_HaTQLPQavk2o1RjObXDknfHj275i7OgbsfMecCY6IK4FJxTqpPPfBYM0xEGR5cKx5DO0X1UOUeDtLicExU5qbdkLu_r7wuHtA59zdXcF_YpTBbUfq_UncaBCvCXorrbhz32M_n723IJSTXKDGiiNbUy6ZIeNDZywVAXIslWm-L-bAXJKfy1vLYEg9AxiY0trFuws9vtydzra4BmVB8JO3l2IALoOOXHeex1HgA6yiRF58e-NnV0oVfhyJB37wa0P6OBoosT-AyjmMwV36WDRXXfjzlxhx3qgU4W1GkTfMCwAbx2GMPWW9I2Dwng7e6E__AaVvKVx7WVB7CLtO5vkuFYw8QI-r7OjNXIwngO7lbyMOqbCfVXCvp00n54K8V2mF8qzHJ1PYgWGl2r7qTCg5d-Xsgi3qVMh273ZUOZ_qGgQFgl2qaosusqpvm1_lihXjadjX_LCDzqzPWBsn5CXWJEOb-v6Ej5KDhgZ3iGfqrCETTk4kATJFh6NMT8KYdcB5GgJ7OHTrTTpU_qR-3RQoKyEwlbJq-8QyltwkaKeOwmvmmR6p4JpR4gYqoYyogjVYHL6j9-ZHVfrBaTkHd_jIA_ddbHKzsgd7xUqe-qQXgNcTSSZGkFA7vmJ8Rz0qxjMOO0IptIJ0bwchFN-X3fKk7dIy0dwu1aI2fG2x_LdPul2x5oxNB4j9tmlatX72N8PDygIY_9fCS2cyLCQG1FOC9SNykXiiXthF6omAKVumzByF6J1f3zZq394CsECCs6HaaSRnvV-2jTTY6tdnGmIQMc3LIJ0JvpRApMXamOlK-X58Xd7gn2W2N6NcJdYzaurpwKl9IrIMhou1V1wHK8g5F1y4lW8RgkJs-Raun086bLhCVHIxRAlZRQ1UZpp27EEhH-VTKqYNj2V4LjsuGqFECJhcjJIlyeJ3Wxxt8N0fhH_tCHEIf-K3lERQ85GWwOPVq_phsVBmdjt83NnrDZwey8mnkGWGpLodUUtsi7N3LRXVUJFDTj-od2bfE5TOXF6_OAPPxxiWet8xke5lPkDdAOfUxyewt391dBy2WMyYWjAcVhMCY5OpPa2XuFrIna661gZfw-Wnrza7Q8CnGEuvaSAR_PkleU28Rz-hASNeRuu3hc0zafEm8yN1LXd1VXIuyXpEj9yn_TkqGlIMSEOw_e-Nx4KzIIpAfvxmQuKKgMvHlLHk6txW9KRhLNFC5568OJ3IM8BOweQSx4R19NADW7AzTZAmCidyAgcYP-JyjvoBurTF-lGTCr2d2mf6iNExAgkoOZ5nNvT1ororcLR_hELFdrxqjTScjvDFdIxqM94aunyDX0V-iNaDR1dr7JYtHf-XG4fqwOcBtSrE0vWYVLB-m2U2MvrAGJ8QTMI1okNi-OeWBGMItT9qhNGKRlyD-W-gM27RkZSuR6mkTjm4503c4NHB72dpmRR903wo_gyciwK1ccoh-mHBjuGQol-sXsjOFkMUW75g-vNY_JD-I5RgZNzcEsJygSxhCuKL0hxPRI3V9QRLEaNgKLhSUFNOoxcSkScEAxBY8mAf4yM5wZ3KvNXGpESQdlfk40dagN0XaZ8nFoHbkCY3r8JBWTrGloIm_BCthkHtjdARC0DbxOnmOpbel1Nwp6a8_2lmLvSMINgiSt5b_TV7KeDzc4hCq_vH46M3PtoNoNPa1edS3HNGb-QcaV9fY5Yq9koZXq2cwKGLaOH7NwWmhJoNPfjEColJrmYB5UHZtRuOI-WkJRlrFhhIMx1nKXBO4pudI3QJOqjn-G67PxK7ojVQbbQKOox3bNpGgD8iqTPdp5aS-fP-dA5wJ_w2eJEiY5d81Fgvmh4Ai6E8Y959EVA7_0R_fkxdH1cj0s2NxuQjC2oEwNPs5UlmihDjiyirPiD0E0jghfRQjQ9nbu9VG3eP3A3TsSaP3gLOFVWuhHDQz8wxfOmPh18dMOf-veAtSIsW5qA8W9999zVRDZ14Q5P-f2Ba7TGcWNIYzR9Ep0GFcgCS_6hgt1_Bl7HVSH27iHOnNwBtIRxiCwbkHNuETeJdhYSdSmLJqQ9rQFpcVQcRqQLSzF5SqrLUn1jTgTNAp49Xm631QeyPErwEGVvM6kV4WIaBqZCnUxALEQ7_m0fF8X6Iiw9DlXa7yJEq2q-gqrPPQfVh3-6LXzArEnIlEl1hqJg_2shbuA_M13SXYKf1XQFx4nJWHgAQzcxaY1UIl5vXg7zG9u2YaW4NjwEYOSIOKKv5qW96ZszUNvMnT2nIP2cmTwM8bXPujcHFNPlpLyGLImw7Pv2AwlAVOUNZxKIhJnHUR4Ha-b-aC8qm8Dt8qxBRbNOEg0KF0KYz56sK7ZExJq6JlH-qwwkM6JPzDiS4Wv3pPsGtlGGI2g8FaxQ-TSUw3T6tFFMAPXmKpYzPzds1qC9bT_A0FTB_xswJAf-9VYTz1P-JtVSaaK98b5BCFyI1C54Ligj_CJpzp5SbrPFJ1gU5MCTu2hfUywFru572ei6GApCn0QSEXTg31BKzlxBuZmSCyOE9Gik7fEedxw4ODKVBc3CR5NjHWmJi83mY9_6lZEb6IlIA6zzPyGG3KJ093rVvs_Z7faH0eD3IavWNuQIaqD0MLjvboem4hECgr_Iq6Wkb7GGA1Nj90Ijq1JQ3_wIRutEd5UhlvKvboPxvYG0dzOGaFV0XYOQgZWiVISnWg4xLals-Nw83iUsu9SV1Tera_BO7JF30IbgTRlOnC4NBYpFql8W867jxqSXJ8Hl-WynsT0_cfffMCeTh6fiecwZJ6MYqGG3pme0bv4BLVPhNTtJRMt1EWoDiveI3grUXfCFxa_ggBzBg4bAWe4aliWnw9_C27-weZO3_dwM1eHBiZMr4iufyAYuasx6D-jP40DwCFTR-qEPeY1WmOrPzGOr5E62cZPZ5U77tcU84P04OfTpC3DtPqvBr55fdlN_bMVA-BopkfC8-Rf7OEk5N3eSfptQLITr88VU5-0RInatlqEIQa8QN1_ccqXWiTI-6csPiLOygQj9lsSlyggwA93JXgCxQv29AGRRLVfVs_V5uhrnFM_PwkJoRG6xODS9783yHJ0eBRoC4uIFNYI9bii38Pgyin9co4xzkiDyIAVez0gulLmgkBB7WBRpHN6D_KL4lwPfBGPqQ_C9Wlvc0yXmPFYVwQ7O_0dT902i3hXoywJsjS8ldLKKJw_uEOQB5R6JrgAUXn3mp_3an5CP8epdBmLji14dSqPrk9FUnkxGs-ZzYXwDG44uFh7Fh__AYx5nxb_cDkQGoTvIXjIWpKDoxm5OnPxQOf2U0bo5aX89MoizcVMLbJEwu5mjcLjYRLbaIsrDYXiL8Ds8VqVlPCSY-YAzdF-EcRjjPaNV9HBwvL-_nLsgrllXgHEDduuQiWdFuvGVHDYPV5H8qTXH1Biqk3LzpaEEDZkg1EEjMqzYrr9IkN_dgwCITk3GWvPRD1Aj5zYqs8oXZaPMWGBhoXXIT-GuIXCMJq8_tgGrGToGDVt1U2uFcmyyCjJ5ujn0YSO61KkSNAP8Qhl7z65-9snBDIhtAVBfQvzmzPFTD3oR7Ab3DfN6SXvidf841XeOUkB348OY0zkqy0PT_xJDoaKxbEkBb9PnI2Pkg0rKabHHs1TUGkVhJSPh9I9_btzhzrAiCPbnGKJQr1nfdWSAJvJwEv4qnMAO5d4UQhQWdVcf042AADqokNXx4EKj08bfxmpO6VEVjTAq_uDYYTP1H1cXLNKXFUqVoE61XtJP9Ez0aMd1TMv1mTIMqvn8j0EpJKabz_7vaCvcyQjZIESo-I4Bn8dE8e_v5rMK31cSxaq0DRbxKX_tiulHVvqVi2hEUKcBr7EiDHz1mVGz-eMYlBSvle8X49OKK180zT3HxiKO32iBU53R6anSAq_84Y0PufjVDoy9-wzFHfIb0z5Gu2S5lHmcGx70pSfH0WCzgde-qfGgKSrejTkeffRuzkvkJNHZ5lAiowYRVYKN9h-IPl-lDlUOSaLivB-PikAAgs0FGJxNJg0_EOqn9An-CeN1Px-tdGITfH1gY0eJME_I7I6rTuTZb6hctNRb2TS9EWUuhHcU0ZKNuFhdaOEnzBbIE8QURIeZAWU-IZPxO98ZC-9kXWtn9yd7c4l1-EMuBk_BM9m2afC9rVhsZpXLNTRFfURwv_uDGXIDoFzv6S8bv0xSVnpaY5pa3J-R_6MQtiiOO_55BC6qzuoXkv-Fjr2eL1mhSUJG5osN2LRjKD_s7gI8592CgLST18sNMqBPoBLUvuZ7AHlkagI3XhwNfAGFng46APyGfba3FxoR_x6-JT33szPl59qwZHlmuKLB0cZOc1f_Rg-52VL4ezoyOomeYnu6_40rT37_gStZqg50yh0ff9mLie73c-MwuUQClVWJ1C9QUchOCPoxsl_qR7v-AJkhVCNkw4ROoX3XKUsxULBmxXYLkaLlHIz_2DrwAYUaBswUdXysYUS6otesY7nwS-6qV-N_p-rp4LtDfk-B146GS6zCqDungwnga8WBbr9OdnJvrOw3vs_YOi4Uvfp5r7rbZY0wG3Jmr7aCsaimBp5wvHNcw3Mv9SGVadtI3qnYjzzt711fi9hoFDCpqz8dGOiXTHX1apx68LlOzvd6rEpxE2h5gLAVQ6OQ7SFZOIJHkwQGyOQ_1M2VmgftMVcFwz3KdsgdaqteKVbQMWHCC4E85abpMfgZkbDt_jr6BWMzZhN0KU_Ee4mf9l6n3bo2hng0q7C3vc5j7E0Awn-S8RVmbtBLLzHMPk_QKdleXnAMulRNQkPcTNs_B9ShxtY5jyi_ATH_HL17RSp9Vaj7qvymWZwJ38uNAvXS0visi45TNh_KfKM6FOElHtm63OBruZw9jFtWEZbgMTo7-NQ_pXY9a80l9TOllJ24nG-DPJQaxCiD_n4U3C_MJMjYPK0fVoFt76g_onyqcKOygLrWXmlwustFKrJ9SpO1bvAJ5lSLSwgXmrHxj-Ibk9NDMXEUlXcA7-ESZPLvMooEsOeV-z4DgADhGWQfgVspFl8KJemfnO_KsblkdCJlJnyxZthec6HJ8W2W4_oIKwz99hRk5W0-WYFfISBwM-g11SPgcgjuSJD2b3b_ze5XuTFtl4Yi9GMob0oQPUb0Py2P3h8SBktx_7AHbMULaecwpI3z_KQbShw3h_V9i4asIibLg-Yy2MMUUmkIoQWUO5KIJDCEz3X3qn9TbHuCVvfTuln-Ef6r2gDSXQBXZvjQyIQ8MMWz3u8_KEWALsn-mHmqpawCqglczdecoJrQgKop9c7mNGGEr1cWmUAuhmfEhWhrG0JEn4fSHv9l5_TrBjytJqwl1sc4OenEfhMEV8f3nUvq_-rlv2AyFdOLqSnFZQfRB30cJ-YBGV0KWSwwgzUi2a9S-T9qncbJnR89Xt9B_HCKuIe5pFbMlj0O1mbqkYOwE8ffZQ-zQDJoB9NwRF5H6D_kXmexrCXftUvkWzSp0RIxqbcNU1gwVd3N1kCxbHSCnVdm0heHdh5ie8TjsC6kmFKMylLVPtoI48fYMLEDVXJ5kzxFN4UYxECrc1wDLeevEy2E9W6h1KZ-itOBAZtrikapKmZUE5EXNNcGE9BbYQ_AGOcQ5VIfyosXxHlXAg4rsDstnoVmHwl-1a85ULxvZo_2NC4G_MbS6edwktFhkwZg2a9xv5IS2ndj2t6YxVjYM="
+      },
+      {
+        "type": "message",
+        "id": "msg_011cacc2a42da008006b1d6ddf1e2c87d09895160196163643",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"thumbnail_code\": \"const motes = [];\\n// Coarse samples of the painted field, at columns 9–30 and rows 14–38.\\nconst field = [\\n  [], [[.06,.08],[.23,.25],[.55,-.82],[.51,-.77]],\\n  [[.61,.61],[.93,-.21],[.55,-.83],[.55,-.82]],\\n  [[.54,.49],[.91,-.37],[.62,-.78],[.22,-.27]],\\n  [null,[.77,.10],[.60,-.24]],\\n  [null,null,null,[.28,.15],[.07,.05]],\\n  [null,null,null,[.70,.70],[.58,.81]],\\n  [null,null,null,[.62,.76],[.56,.83],[.18,.27]],\\n  [null,null,null,[.02,.03],[.63,.78],[.73,.68]],\\n  [null,null,null,null,[.67,.73],[.78,.62],[.76,.51]],\\n  [null,null,null,null,[.03,.03],[.84,.55],[.85,.52]],\\n  [null,null,null,null,null,[.36,.26],[.68,.42]], []\\n];\\nfunction lane(p,t) {\\n  return 52 + 17*p.band + p.j + 10*sin(p.x*.038-t+p.band*.27);\\n}\\nfunction step(t, paint) {\\n  for (const p of motes) {\\n    const u=(p.x/4-9)/3, v=(p.y/4-14)/2;\\n    const i=floor(u), j=floor(v), a=u-i, b=v-j;\\n    const sample=(x,y,k)=>field[y]?.[x]?.[k] || 0;\\n    const blend=k=>lerp(lerp(sample(i,j,k),sample(i+1,j,k),a),lerp(sample(i,j+1,k),sample(i+1,j+1,k),a),b);\\n    const dx=blend(0), dy=blend(1);\\n    p.x += p.speed + .38*dx;\\n    if (p.x>165) { p.x=-5; p.y=lane(p,t); }\\n    else p.y += (lane(p,t)-p.y)*lerp(.075,.025,constrain(dx,0,1)) + .92*dy;\\n    if (paint) { fill(92,220,202,p.alpha); circle(p.x,p.y,p.size); }\\n  }\\n}\\nfunction setup() {\\n  createCanvas(160,160); noStroke(); randomSeed(34);\\n  for (let band=0;band<4;band++) for (let i=0;i<44;i++) {\\n    const p={band,x:i*170/44-5+random(-2,2),j:randomGaussian()*1.9,speed:random(.52,.88),size:random(.65,2.25),alpha:random(105,245)};\\n    p.y=lane(p,0); motes.push(p);\\n  }\\n  for (let i=0;i<220;i++) step((i-220)*.008,false);\\n}\\nfunction draw() { background('#071625'); step(frameCount*.008,true); }\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "thumbnail",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "thumbnail_code"
+          ],
+          "properties": {
+            "thumbnail_code": {
+              "type": "string"
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "medium",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 7697,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 7694,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 7694,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 1275,
+      "output_tokens_details": {
+        "reasoning_tokens": 516
+      },
+      "total_tokens": 8972
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "thumbnail_code": "const motes = [];\n// Coarse samples of the painted field, at columns 9–30 and rows 14–38.\nconst field = [\n  [], [[.06,.08],[.23,.25],[.55,-.82],[.51,-.77]],\n  [[.61,.61],[.93,-.21],[.55,-.83],[.55,-.82]],\n  [[.54,.49],[.91,-.37],[.62,-.78],[.22,-.27]],\n  [null,[.77,.10],[.60,-.24]],\n  [null,null,null,[.28,.15],[.07,.05]],\n  [null,null,null,[.70,.70],[.58,.81]],\n  [null,null,null,[.62,.76],[.56,.83],[.18,.27]],\n  [null,null,null,[.02,.03],[.63,.78],[.73,.68]],\n  [null,null,null,null,[.67,.73],[.78,.62],[.76,.51]],\n  [null,null,null,null,[.03,.03],[.84,.55],[.85,.52]],\n  [null,null,null,null,null,[.36,.26],[.68,.42]], []\n];\nfunction lane(p,t) {\n  return 52 + 17*p.band + p.j + 10*sin(p.x*.038-t+p.band*.27);\n}\nfunction step(t, paint) {\n  for (const p of motes) {\n    const u=(p.x/4-9)/3, v=(p.y/4-14)/2;\n    const i=floor(u), j=floor(v), a=u-i, b=v-j;\n    const sample=(x,y,k)=>field[y]?.[x]?.[k] || 0;\n    const blend=k=>lerp(lerp(sample(i,j,k),sample(i+1,j,k),a),lerp(sample(i,j+1,k),sample(i+1,j+1,k),a),b);\n    const dx=blend(0), dy=blend(1);\n    p.x += p.speed + .38*dx;\n    if (p.x>165) { p.x=-5; p.y=lane(p,t); }\n    else p.y += (lane(p,t)-p.y)*lerp(.075,.025,constrain(dx,0,1)) + .92*dy;\n    if (paint) { fill(92,220,202,p.alpha); circle(p.x,p.y,p.size); }\n  }\n}\nfunction setup() {\n  createCanvas(160,160); noStroke(); randomSeed(34);\n  for (let band=0;band<4;band++) for (let i=0;i<44;i++) {\n    const p={band,x:i*170/44-5+random(-2,2),j:randomGaussian()*1.9,speed:random(.52,.88),size:random(.65,2.25),alpha:random(105,245)};\n    p.y=lane(p,0); motes.push(p);\n  }\n  for (let i=0;i<220;i++) step((i-220)*.008,false);\n}\nfunction draw() { background('#071625'); step(frameCount*.008,true); }"
+  },
+  "app_meta": {
+    "label": "Thumbnail: 함께 휘는 물살 (흐르는 물길)",
+    "id": "bank_bend",
+    "scope": "preset",
+    "presetId": "flowing_channels"
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "물결과 숨결",
+      "concept": "파티클 하나의 움직임보다, 작은 움직임들이 모여 살아 있는 흐름처럼 보이는 순간에 초점을 둔다. 한 장면에서는 입자가 지나간 자리가 물길을 드러내고, 다른 장면에서는 입자가 잠시 모이는 자리가 무리의 맥박을 드러낸다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "grain",
+            "name": "물빛 알갱이",
+            "kind": "primitive",
+            "description": "흐름에 실려 움직이는 작은 빛이다. 알갱이 하나만으로는 전체 흐름의 모양을 알 수 없다.",
+            "appearance": "짙은 남색 바탕 위에 크기가 조금씩 다른 작은 청록색 점이 떠 있다. 가장 작은 점은 바늘 끝처럼 가늘다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1524');\n  noStroke();\n  let grains = [[52, 72, 3], [66, 86, 2], [80, 77, 5],\n                [94, 90, 3], [108, 73, 2]];\n  for (let [x, y, d] of grains) {\n    fill('#78d6c2');\n    circle(x, y, d);\n  }\n}"
+          },
+          {
+            "id": "braid",
+            "name": "겹물길",
+            "kind": "collection",
+            "description": "흐르는 방향은 같지만 간격과 휘어짐이 조금씩 다른 입자 띠의 묶음이다. 물길 자체에는 윤곽선이 없다.",
+            "appearance": "청록색 점들이 화면을 가로지르는 서너 줄의 느슨한 띠를 이룬다. 띠는 나란히 휘면서 서로 가까워졌다 멀어진다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1524');\n  randomSeed(9);\n  noStroke();\n  for (let j = 0; j < 4; j++) {\n    for (let i = 0; i < 35; i++) {\n      let x = random(8, 152);\n      let y = 61 + j * 12 + 14 * sin(x * .037 + j * .3);\n      fill('#78d6c2');\n      circle(x, y + random(-3, 3), random(1, 3));\n    }\n  }\n}"
+          },
+          {
+            "id": "shoal",
+            "name": "부유 무리",
+            "kind": "collection",
+            "description": "입자들이 단단한 몸체 없이 잠시 같은 덩어리로 읽히는 군집이다. 무리 사이의 빈 공간도 입자만큼 중요하다.",
+            "appearance": "청록색 점들이 크기가 다른 세 덩어리로 모여 있다. 가장자리로 갈수록 점이 드물어지고, 덩어리 사이에는 짙은 남색 여백이 남는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1524');\n  randomSeed(12);\n  noStroke();\n  for (let [cx, cy, r] of [[49, 55, 32], [106, 79, 26], [74, 115, 19]]) {\n    for (let i = 0; i < r * 3; i++) {\n      let a = random(TWO_PI), d = r * pow(random(), 1.3);\n      fill(120, 214, 194, 220 - 130 * d / r);\n      circle(cx + cos(a) * d, cy + sin(a) * d * .72, random(1, 3));\n    }\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "bank_bend",
+            "name": "함께 휘는 물살",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "물길이 한 방향으로 계속 흐르는 동안 띠 전체가 느리게 몸을 틀듯 휘어진다.",
+            "mechanism": "입자마다 띠 번호와 작은 높이 편차를 고정하고, 가로 위치는 각기 조금 다른 일정한 속도로 오른쪽으로 전진시킨다. 띠의 높이는 가로 위치와 시간에 따른 사인 곡선으로 정하고, 이웃한 띠에는 작은 위상차를 둔다. 화면 오른쪽 바깥으로 나간 입자는 왼쪽 바깥에서 같은 띠로 돌아온다.",
+            "thumbnail_code": "let seeds = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(4);\n  noStroke();\n  for (let i = 0; i < 112; i++) {\n    seeds.push([random(180), i % 4, random(-2, 2), random(.6, 1.2)]);\n  }\n}\nfunction draw() {\n  background('#0b1524');\n  fill('#78d6c2');\n  for (let [x0, j, dy, v] of seeds) {\n    let x = (x0 + frameCount * v) % 180 - 10;\n    let y = 58 + j * 14 + 15 * sin(x * .04 - frameCount * .016 + j * .32);\n    circle(x, y + dy, 2.4);\n  }\n}"
+          },
+          {
+            "id": "water_memory",
+            "name": "물의 잔상",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "알갱이가 지나간 방향을 짧은 붓 자국처럼 남긴다. 가장 오래된 자국부터 사라져 화면이 선으로 굳지 않는다.",
+            "mechanism": "각 입자의 최근 0.5초 위치를 가는 청록 선으로 잇고, 현재 위치에서 멀어질수록 선을 투명하게 한다. 입자가 화면 반대편으로 돌아올 때는 그 입자의 위치 기록을 비운다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#0b1524');\n  let t = millis() * .001;\n  for (let j = 0; j < 8; j++) {\n    let x = (j * 31 + t * 62) % 220 - 28;\n    let y = dx => 58 + (j % 3) * 17 + 15 * sin((x + dx) * .04 - t);\n    strokeWeight(1.3);\n    for (let k = 0; k < 12; k++) {\n      stroke(120, 214, 194, 160 * (1 - k / 12));\n      line(x - k * 2.5, y(-k * 2.5), x - (k + 1) * 2.5, y(-(k + 1) * 2.5));\n    }\n    noStroke();\n    fill('#78d6c2');\n    circle(x, y(0), 3);\n  }\n}"
+          },
+          {
+            "id": "shoal_breath",
+            "name": "세 무리의 호흡",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "무리마다 다른 때에 오므라들고 풀어진다. 입자는 한곳에 박혀 있지 않지만 자기 무리를 떠나지도 않는다.",
+            "mechanism": "세 무리의 중심을 화면 안쪽에 삼각형으로 놓고, 각 중심을 작은 타원 위에서 서로 다른 속도로 움직인다. 입자는 소속 중심을 각자 정해진 기본 반경과 각속도로 돌며, 기본 반경은 작은 값이 더 자주 나오게 분포시킨다. 같은 무리의 반경에는 공통 배율을 적용해 서서히 늘이고 줄이되, 무리마다 그 주기의 시작점을 어긋나게 한다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(5);\n  noStroke();\n  for (let j = 0; j < 3; j++) {\n    for (let i = 0; i < 66 - j * 12; i++) {\n      grains.push([j, random(TWO_PI), (30 - j * 4) * pow(random(), 1.25), random(.25, .8)]);\n    }\n  }\n}\nfunction draw() {\n  background('#0b1524');\n  fill(120, 214, 194, 165);\n  let t = millis() * .001;\n  let centers = [[46, 53], [110, 76], [71, 114]];\n  for (let [j, a, r, v] of grains) {\n    let p = t * (.46 + j * .14) + j * 2.1;\n    let d = r * (1 + .32 * sin(t * .95 + j * 2.1));\n    let [x, y] = centers[j];\n    circle(x + 8 * cos(p) + d * cos(a + t * v), y + 5 * sin(p) + d * sin(a + t * v), 2.2);\n  }\n}"
+          },
+          {
+            "id": "crowd_glow",
+            "name": "모일 때 나는 빛",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "점들이 가까워지는 순간에만 무리 속에서 따뜻한 빛이 올라온다. 빛의 위치는 중심점이 아니라 실제로 입자가 몰린 자리에서 결정된다.",
+            "mechanism": "각 입자에서 화면 짧은 변의 약 4% 안에 있는 다른 입자의 수를 센다. 이웃이 늘수록 색을 옅은 청록에서 밝은 살구색으로 바꾸고, 이웃 수를 짧게 평균 내어 색이 깜빡이지 않게 한다.",
+            "thumbnail_code": "let seeds = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(11);\n  noStroke();\n  for (let i = 0; i < 58; i++) seeds.push([random(TWO_PI), random(5, 32)]);\n}\nfunction draw() {\n  background('#0b1524');\n  let t = millis() * .001;\n  let pts = seeds.map(([a, r], i) => {\n    let d = r * (1 + .56 * sin(t * 1.6 + (i % 2) * .6));\n    return [80 + d * cos(a + t * .3), 80 + d * sin(a + t * .3)];\n  });\n  for (let [x, y] of pts) {\n    let n = pts.filter(([u, v]) => sq(u - x) + sq(v - y) < 42).length - 1;\n    fill(lerpColor(color(120, 214, 194, 135), color('#ffc498'), constrain(n / 9, 0, 1)));\n    circle(x, y, 2.8);\n  }\n}"
+          },
+          {
+            "id": "upstream_shine",
+            "name": "거슬러 오는 빛",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "입자는 계속 오른쪽으로 흐르지만 표면을 스치는 빛은 왼쪽으로 간다. 지나온 자리를 보여주는 대신 한 물길에서 두 방향을 느끼게 한다.",
+            "mechanism": "오른쪽에서 왼쪽으로 천천히 이동하는 넓은 밝기 띠 하나를 겹물길 전체에 적용한다. 띠의 중심에 가까운 입자일수록 옅은 민트색으로 밝히고, 띠가 화면을 벗어나면 오른쪽 바깥에서 다시 시작한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#0b1524');\n  let t = millis() * .001;\n  let light = 185 - (t * 42) % 210;\n  for (let i = 0; i < 80; i++) {\n    let x = (i * 27 + t * 42) % 176 - 8;\n    let y = 61 + (i % 4) * 12 + 11 * sin(x * .04 - t);\n    let w = exp(-sq((x - light) / 22));\n    fill(lerpColor(color(78, 164, 156, 125), color('#d3ffe3'), w));\n    circle(x, y, 2.6);\n  }\n}"
+          },
+          {
+            "id": "fleeting_ties",
+            "name": "스치는 인연",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "무리 전체가 달아오르는 대신, 서로 스치는 두 입자 사이에만 가는 실이 잠깐 생긴다.",
+            "mechanism": "같은 무리 안에서 서로가 가장 가까운 이웃인 두 입자만 잇는다. 거리가 화면 짧은 변의 약 6% 이내일 때 가는 청록 선을 그리며, 그 한계에 가까울수록 선을 투명하게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#0b1524');\n  let t = millis() * .001;\n  for (let i = 0; i < 6; i++) {\n    let x = 40 + (i % 3) * 40, y = 58 + floor(i / 3) * 42;\n    let a = t * .55 + i, d = 3.5 + 3 * sin(t * 2 + i);\n    let dx = d * cos(a), dy = d * sin(a);\n    stroke(120, 214, 194, 210 * constrain(1 - 2 * d / 10, 0, 1));\n    line(x - dx, y - dy, x + dx, y + dy);\n    noStroke();\n    fill('#78d6c2');\n    circle(x - dx, y - dy, 2.5);\n    circle(x + dx, y + dy, 2.5);\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "reverse_light",
+            "description": "잔상을 걷어내고 물살을 거슬러 가는 빛을 얹는다. 입자의 궤적보다 물살과 빛이 엇갈리는 방향이 두드러진다.",
+            "replaces": [
+              "water_memory"
+            ],
+            "with": [
+              "upstream_shine"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "upstream_shine",
+                "to": "braid"
+              }
+            ]
+          },
+          {
+            "id": "brief_encounters",
+            "description": "밀집한 곳이 살구색으로 빛나는 대신, 가까워진 두 입자 사이에만 가는 실이 나타난다. 무리의 맥박보다 만남과 헤어짐에 시선이 간다.",
+            "replaces": [
+              "crowd_glow"
+            ],
+            "with": [
+              "fleeting_ties"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "flowing_channels",
+          "name": "흐르는 물길",
+          "concept": "잔잔한 물이 한 방향으로 흐르면서도 같은 모양을 되풀이하지 않는 장면이다. 네 갈래의 물길은 조금씩 다른 때에 휘어지고, 알갱이 뒤의 짧은 잔상이 눈에 보이지 않는 물살을 그려 낸다.",
+          "entities": [
+            {
+              "id": "grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "braid",
+              "members": [
+                "grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "bank_bend",
+              "targets": [
+                "braid"
+              ],
+              "override": {}
+            },
+            {
+              "id": "water_memory",
+              "targets": [
+                "grain"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "breathing_shoals",
+          "name": "숨 쉬는 무리",
+          "concept": "한쪽으로 흘러가는 대신, 세 무리가 조금씩 떠돌며 제각기 다른 박자로 오므라들고 풀어진다. 잔상이 없는 어두운 여백 사이로 입자가 모일 때만 살구빛이 올라와, 시선이 한 무리에서 다음 무리로 옮겨 간다.",
+          "entities": [
+            {
+              "id": "grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "shoal",
+              "members": [
+                "grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "shoal_breath",
+              "targets": [
+                "shoal"
+              ],
+              "override": {}
+            },
+            {
+              "id": "crowd_glow",
+              "targets": [
+                "shoal"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "flowing_channels",
+    "outputs": {
+      "flowing_channels": {
+        "code": "const STEP = 1 / 60;\nconst MEMORY_SECONDS = 0.5;\nconst MEMORY_STEPS = Math.round(MEMORY_SECONDS / STEP);\nconst HISTORY_SIZE = MEMORY_STEPS + 1;\nconst FADE_LEVELS = 18;\nconst EDGE = 48;\n\nlet braid;\nlet waterGround;\nlet flowTime = 0;\nlet accumulator = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  waterGround = drawingContext.createRadialGradient(382, 389, 30, 400, 400, 575);\n  waterGround.addColorStop(0, '#0c2134');\n  waterGround.addColorStop(0.53, '#081626');\n  waterGround.addColorStop(1, '#030914');\n  braid = new Braid();\n  // Begin with half a second of motion already in the grains' memory.\n  flowTime = -MEMORY_SECONDS;\n  for (let i = 0; i < MEMORY_STEPS; i++) stepWater();\n}\n\nfunction draw() {\n  accumulator += Math.min(deltaTime / 1000, 0.1);\n  while (accumulator >= STEP) {\n    stepWater();\n    accumulator -= STEP;\n  }\n\n  const ctx = drawingContext;\n  ctx.fillStyle = waterGround;\n  ctx.fillRect(0, 0, width, height);\n  waterMemory(ctx, braid.grains);\n  braid.paint(ctx);\n}\n\nfunction stepWater() {\n  flowTime += STEP;\n  bankBend(braid, flowTime);\n}\n\n// [grain] 물빛 알갱이\nclass Grain {\n  constructor(lane, x) {\n    this.lane = lane;\n    this.x = x;\n    this.offset = constrain(randomGaussian(0, 11.5), -30, 30);\n    this.speed = random(31, 79);\n    const size = pow(random(), 2.15);\n    this.diameter = 0.65 + size * 2.8;\n    this.light = random(0.48, 1);\n    this.core = `rgba(${Math.round(79 + 99 * size)}, ${Math.round(195 + 53 * size)}, ${Math.round(195 + 44 * size)}, ${this.light})`;\n    this.halo = `rgba(74, 224, 211, ${0.065 * this.light})`;\n    this.y = laneHeight(lane, x, -MEMORY_SECONDS) + this.offset;\n    this.hx = new Float32Array(HISTORY_SIZE);\n    this.hy = new Float32Array(HISTORY_SIZE);\n    this.head = -1;\n    this.count = 0;\n    rememberPosition(this, true);\n  }\n\n  paint(ctx) {\n    if (this.x < -5 || this.x > width + 5) return;\n    if (this.diameter > 2.4) {\n      ctx.fillStyle = this.halo;\n      ctx.beginPath();\n      ctx.arc(this.x, this.y, this.diameter * 1.36, 0, TWO_PI);\n      ctx.fill();\n    }\n    ctx.fillStyle = this.core;\n    ctx.beginPath();\n    ctx.arc(this.x, this.y, this.diameter * 0.5, 0, TWO_PI);\n    ctx.fill();\n  }\n}\n\n// [braid] 겹물길\nclass Braid {\n  constructor() {\n    this.grains = [];\n    const laneCounts = [119, 140, 129, 111];\n    for (let lane = 0; lane < laneCounts.length; lane++) {\n      const n = laneCounts[lane];\n      for (let i = 0; i < n; i++) {\n        const u = (i + random()) / n;\n        this.grains.push(new Grain(lane, -EDGE + u * (width + 2 * EDGE)));\n      }\n    }\n  }\n\n  paint(ctx) {\n    for (const grain of this.grains) grain.paint(ctx);\n  }\n}\n\n// [bank_bend] 함께 휘는 물살\nfunction laneHeight(lane, x, t) {\n  const u = x / width;\n  const main = 77 * sin(TWO_PI * (0.87 * u) - 0.29 * t + lane * 0.27);\n  const ripple = 23 * sin(TWO_PI * (1.57 * u) + 0.19 * t + lane * 0.17 + 1.2);\n  const breath = 17 * sin(TWO_PI * (0.38 * u) - 0.137 * t - lane * 0.32);\n  return 400 + (lane - 1.5) * 55 + main + ripple + breath;\n}\n\nfunction bankBend(braid, t) {\n  for (const grain of braid.grains) {\n    grain.x += grain.speed * STEP;\n    const wrapped = grain.x > width + EDGE;\n    if (wrapped) grain.x -= width + 2 * EDGE;\n    grain.y = laneHeight(grain.lane, grain.x, t) + grain.offset;\n    rememberPosition(grain, wrapped);\n  }\n}\n\n// [water_memory] 물의 잔상\nfunction rememberPosition(grain, reset) {\n  if (reset) {\n    grain.head = -1;\n    grain.count = 0;\n  }\n  grain.head = (grain.head + 1) % HISTORY_SIZE;\n  grain.hx[grain.head] = grain.x;\n  grain.hy[grain.head] = grain.y;\n  grain.count = Math.min(grain.count + 1, HISTORY_SIZE);\n}\n\nfunction waterMemory(ctx, grains) {\n  const paths = Array.from({ length: FADE_LEVELS }, () => new Path2D());\n  for (const grain of grains) {\n    if (grain.x < -3 || grain.x > width + EDGE) continue;\n    let newer = grain.head;\n    let traveled = 0;\n    for (let age = 1; age < grain.count; age++) {\n      const older = (newer + HISTORY_SIZE - 1) % HISTORY_SIZE;\n      const x0 = grain.hx[newer], y0 = grain.hy[newer];\n      const x1 = grain.hx[older], y1 = grain.hy[older];\n      const dx = x1 - x0, dy = y1 - y0;\n      const segment = Math.sqrt(dx * dx + dy * dy);\n      const distance = traveled + segment * 0.5;\n      traveled += segment;\n      const remaining = 1 - (age - 0.5) / MEMORY_STEPS;\n      const opacity = grain.light * remaining * Math.sqrt(remaining) / (1 + distance / 25);\n      const level = Math.min(FADE_LEVELS - 1, Math.floor(opacity * FADE_LEVELS));\n      if (level > 0) {\n        paths[level].moveTo(x0, y0);\n        paths[level].lineTo(x1, y1);\n      }\n      newer = older;\n    }\n  }\n\n  ctx.lineWidth = 0.85;\n  ctx.lineCap = 'butt';\n  for (let i = 1; i < FADE_LEVELS; i++) {\n    ctx.strokeStyle = `rgba(68, 207, 197, ${0.45 * i / (FADE_LEVELS - 1)})`;\n    ctx.stroke(paths[i]);\n  }\n}",
+        "notes": "별도 조작 없이 감상하는 스케치입니다. 네 갈래 물길이 조금씩 다른 박자로 휘고, 청록색 알갱이마다 최근 0.5초의 움직임이 짧은 잔상으로 남습니다."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "flowing_channels": {
+        "bank_bend": {
+          "x": 12.881868071756259,
+          "y": -18.24931310165472
+        },
+        "water_memory": {
+          "x": 19.57818137867298,
+          "y": 355.80945643079605
+        },
+        "grain": {
+          "x": 401.92376340063913,
+          "y": 190.48282936476096
+        },
+        "braid": {
+          "x": 664.4140290846877,
+          "y": -53.79057962029657
+        }
+      }
+    },
+    "lens": {
+      "presetId": "flowing_channels",
+      "concern": "물결이 여러개가 여러 방향으로 흘렀으면 좋겠어",
+      "annotation": {
+        "size": [
+          800,
+          800
+        ],
+        "marks": [
+          {
+            "kind": "pen",
+            "color": "#e5484d",
+            "w": 2.5641025641025643,
+            "points": [
+              [
+                116.7,
+                412.4
+              ],
+              [
+                120.1,
+                411.4
+              ],
+              [
+                122.8,
+                410.6
+              ],
+              [
+                124.3,
+                409.8
+              ],
+              [
+                133.1,
+                404
+              ],
+              [
+                136.4,
+                401.9
+              ],
+              [
+                141.9,
+                398.9
+              ],
+              [
+                145.8,
+                396.3
+              ],
+              [
+                147.6,
+                395
+              ],
+              [
+                156.5,
+                389
+              ],
+              [
+                161,
+                385.8
+              ],
+              [
+                164.3,
+                383.7
+              ],
+              [
+                167.6,
+                381.6
+              ],
+              [
+                169.1,
+                380.8
+              ],
+              [
+                173.9,
+                374.1
+              ],
+              [
+                176,
+                370.8
+              ],
+              [
+                178.1,
+                366.9
+              ],
+              [
+                179.3,
+                363.1
+              ],
+              [
+                181.1,
+                358.8
+              ],
+              [
+                183.8,
+                346.5
+              ],
+              [
+                184.6,
+                342.2
+              ],
+              [
+                186,
+                337.1
+              ],
+              [
+                186,
+                332.1
+              ],
+              [
+                186.9,
+                327.1
+              ],
+              [
+                187.4,
+                314.8
+              ],
+              [
+                187.4,
+                306.2
+              ],
+              [
+                187.4,
+                301.2
+              ],
+              [
+                187.4,
+                295.4
+              ],
+              [
+                187.4,
+                293.3
+              ],
+              [
+                185.6,
+                280.3
+              ],
+              [
+                185.1,
+                273.1
+              ],
+              [
+                184.3,
+                268.7
+              ],
+              [
+                182.9,
+                263.7
+              ],
+              [
+                182.4,
+                260.8
+              ],
+              [
+                180.2,
+                249.3
+              ],
+              [
+                178.9,
+                244.9
+              ],
+              [
+                177.8,
+                241.4
+              ],
+              [
+                177.1,
+                238.2
+              ],
+              [
+                175.3,
+                230.8
+              ],
+              [
+                174.7,
+                229.2
+              ],
+              [
+                174,
+                227.6
+              ],
+              [
+                172.4,
+                225.2
+              ],
+              [
+                165.4,
+                230.9
+              ],
+              [
+                162.8,
+                235.2
+              ],
+              [
+                159.6,
+                239.8
+              ],
+              [
+                157.7,
+                242.1
+              ],
+              [
+                153.1,
+                248.4
+              ],
+              [
+                149.1,
+                254.5
+              ],
+              [
+                146.1,
+                258.1
+              ]
+            ]
+          },
+          {
+            "kind": "pen",
+            "color": "#e5484d",
+            "w": 2.5641025641025643,
+            "points": [
+              [
+                176.9,
+                234.1
+              ],
+              [
+                183,
+                233.8
+              ],
+              [
+                186.1,
+                235
+              ],
+              [
+                189.4,
+                237
+              ],
+              [
+                192.7,
+                239.1
+              ],
+              [
+                196,
+                241.2
+              ],
+              [
+                202.6,
+                245.8
+              ],
+              [
+                207,
+                248.5
+              ],
+              [
+                211.8,
+                250.1
+              ],
+              [
+                216.1,
+                250.9
+              ]
+            ]
+          },
+          {
+            "kind": "pen",
+            "color": "#e5484d",
+            "w": 2.5641025641025643,
+            "points": [
+              [
+                562.1,
+                106.3
+              ],
+              [
+                562.3,
+                110.6
+              ],
+              [
+                560.9,
+                114.9
+              ],
+              [
+                560.1,
+                119.1
+              ],
+              [
+                559.8,
+                122.2
+              ],
+              [
+                559.4,
+                125.3
+              ],
+              [
+                556,
+                136.5
+              ],
+              [
+                554.2,
+                143
+              ],
+              [
+                553.8,
+                145.9
+              ],
+              [
+                552,
+                153.1
+              ],
+              [
+                551.5,
+                155.3
+              ],
+              [
+                546.9,
+                164.5
+              ],
+              [
+                544.3,
+                167.9
+              ],
+              [
+                541.7,
+                171.4
+              ],
+              [
+                539.6,
+                174.7
+              ],
+              [
+                536.6,
+                178.2
+              ],
+              [
+                530.7,
+                183.1
+              ],
+              [
+                529.2,
+                183.9
+              ],
+              [
+                521.7,
+                187.6
+              ],
+              [
+                517.3,
+                189.4
+              ],
+              [
+                513,
+                190.2
+              ],
+              [
+                504.3,
+                192.8
+              ],
+              [
+                496.4,
+                194.7
+              ],
+              [
+                490.7,
+                195.6
+              ],
+              [
+                486.3,
+                197.4
+              ],
+              [
+                483.4,
+                197.9
+              ],
+              [
+                471.9,
+                201
+              ],
+              [
+                460.2,
+                203.7
+              ],
+              [
+                455.9,
+                205
+              ],
+              [
+                453.7,
+                205.4
+              ],
+              [
+                443.8,
+                210
+              ],
+              [
+                440.5,
+                212.1
+              ],
+              [
+                437,
+                214.7
+              ],
+              [
+                433.5,
+                217.3
+              ],
+              [
+                431.4,
+                218.7
+              ],
+              [
+                425.7,
+                223.1
+              ],
+              [
+                422.6,
+                227
+              ],
+              [
+                421,
+                230.2
+              ],
+              [
+                419.6,
+                232.3
+              ],
+              [
+                418.5,
+                234.9
+              ],
+              [
+                417.4,
+                240.6
+              ],
+              [
+                417,
+                245.3
+              ],
+              [
+                417,
+                248.4
+              ],
+              [
+                416.6,
+                251.5
+              ],
+              [
+                415.5,
+                254.1
+              ],
+              [
+                415.1,
+                259.9
+              ],
+              [
+                415.1,
+                263
+              ],
+              [
+                415.1,
+                266.7
+              ],
+              [
+                415.1,
+                270.4
+              ],
+              [
+                415.1,
+                273.2
+              ],
+              [
+                415.1,
+                275.7
+              ],
+              [
+                415.1,
+                277.5
+              ],
+              [
+                415.1,
+                279.3
+              ]
+            ]
+          },
+          {
+            "kind": "pen",
+            "color": "#e5484d",
+            "w": 2.5641025641025643,
+            "points": [
+              [
+                405.8,
+                266.2
+              ],
+              [
+                406.1,
+                270.2
+              ],
+              [
+                406.8,
+                272.2
+              ],
+              [
+                407.8,
+                274.5
+              ],
+              [
+                409,
+                275.7
+              ],
+              [
+                410.7,
+                276.2
+              ],
+              [
+                415,
+                274.1
+              ],
+              [
+                423,
+                268.2
+              ],
+              [
+                427.8,
+                264.4
+              ],
+              [
+                430.7,
+                263
+              ],
+              [
+                444.8,
+                253.7
+              ],
+              [
+                452.7,
+                249.2
+              ],
+              [
+                458.9,
+                244.5
+              ]
+            ]
+          },
+          {
+            "kind": "pen",
+            "color": "#e5484d",
+            "w": 2.5641025641025643,
+            "points": [
+              [
+                337.9,
+                706.9
+              ],
+              [
+                337.9,
+                702.1
+              ],
+              [
+                338.7,
+                699
+              ],
+              [
+                340.1,
+                693.9
+              ],
+              [
+                342.2,
+                689.6
+              ],
+              [
+                343.7,
+                683.9
+              ],
+              [
+                350.3,
+                672.7
+              ],
+              [
+                352.5,
+                668.4
+              ],
+              [
+                355.5,
+                664.9
+              ],
+              [
+                359.2,
+                661.3
+              ],
+              [
+                363.5,
+                657
+              ],
+              [
+                371.8,
+                644.4
+              ],
+              [
+                380.7,
+                636
+              ],
+              [
+                387.7,
+                631.7
+              ],
+              [
+                390.9,
+                629.1
+              ],
+              [
+                401.9,
+                621.9
+              ],
+              [
+                415.2,
+                613.4
+              ],
+              [
+                421.2,
+                609.9
+              ],
+              [
+                431.3,
+                606.4
+              ],
+              [
+                435,
+                605.3
+              ],
+              [
+                442.3,
+                603.3
+              ],
+              [
+                456.8,
+                599.6
+              ],
+              [
+                466.2,
+                597.1
+              ],
+              [
+                473.5,
+                595.6
+              ],
+              [
+                479.2,
+                594.1
+              ],
+              [
+                484.9,
+                593.7
+              ],
+              [
+                502.4,
+                590.1
+              ],
+              [
+                508.9,
+                588.1
+              ],
+              [
+                514.6,
+                586.2
+              ],
+              [
+                520.4,
+                583.3
+              ],
+              [
+                525.5,
+                581
+              ],
+              [
+                535.1,
+                573.4
+              ],
+              [
+                540.5,
+                568
+              ],
+              [
+                543.1,
+                564.1
+              ],
+              [
+                545.7,
+                560.6
+              ],
+              [
+                547.9,
+                556.3
+              ],
+              [
+                551.2,
+                549.2
+              ],
+              [
+                553.1,
+                542
+              ],
+              [
+                553.5,
+                536.3
+              ],
+              [
+                554,
+                534.1
+              ],
+              [
+                555.3,
+                529.7
+              ],
+              [
+                555.7,
+                519.5
+              ],
+              [
+                555.7,
+                516.4
+              ],
+              [
+                555.7,
+                514.3
+              ]
+            ]
+          },
+          {
+            "kind": "pen",
+            "color": "#e5484d",
+            "w": 2.5641025641025643,
+            "points": [
+              [
+                554.8,
+                515.8
+              ],
+              [
+                556.7,
+                517.2
+              ],
+              [
+                559.6,
+                517.8
+              ],
+              [
+                562.5,
+                518.5
+              ],
+              [
+                564.3,
+                518.5
+              ],
+              [
+                566.4,
+                518.7
+              ],
+              [
+                568.1,
+                519.2
+              ],
+              [
+                569.5,
+                520.9
+              ],
+              [
+                570.4,
+                523.8
+              ],
+              [
+                571.9,
+                529.5
+              ],
+              [
+                572.4,
+                534.5
+              ],
+              [
+                572.4,
+                540.2
+              ],
+              [
+                572.4,
+                547.5
+              ],
+              [
+                572.4,
+                554.8
+              ],
+              [
+                567.4,
+                575.6
+              ],
+              [
+                565.1,
+                584.7
+              ],
+              [
+                561.7,
+                593.7
+              ],
+              [
+                558.7,
+                604.6
+              ],
+              [
+                554.7,
+                613.7
+              ]
+            ]
+          },
+          {
+            "kind": "pen",
+            "color": "#e5484d",
+            "w": 2.5641025641025643,
+            "points": [
+              [
+                744.1,
+                567.6
+              ],
+              [
+                743.4,
+                558.1
+              ],
+              [
+                742.1,
+                555.8
+              ],
+              [
+                740.6,
+                552.6
+              ],
+              [
+                735.9,
+                545.4
+              ],
+              [
+                734.3,
+                541.6
+              ],
+              [
+                731.1,
+                537.1
+              ],
+              [
+                726.3,
+                531.4
+              ],
+              [
+                725,
+                529.7
+              ],
+              [
+                717.3,
+                521.6
+              ],
+              [
+                712.2,
+                518.2
+              ],
+              [
+                708.9,
+                516.1
+              ],
+              [
+                706.1,
+                514.1
+              ],
+              [
+                701.4,
+                510.6
+              ],
+              [
+                698.5,
+                509
+              ],
+              [
+                696.8,
+                508.4
+              ],
+              [
+                695.2,
+                507.1
+              ],
+              [
+                692,
+                505.2
+              ],
+              [
+                689.4,
+                503.5
+              ],
+              [
+                688.1,
+                502.1
+              ],
+              [
+                685.9,
+                500.6
+              ],
+              [
+                679.4,
+                496.5
+              ],
+              [
+                671.2,
+                490.1
+              ],
+              [
+                669.6,
+                489.1
+              ],
+              [
+                665.9,
+                485.8
+              ],
+              [
+                665,
+                484.3
+              ],
+              [
+                661.5,
+                478.3
+              ],
+              [
+                660.2,
+                476.2
+              ],
+              [
+                656.2,
+                465.3
+              ],
+              [
+                654.8,
+                463.1
+              ],
+              [
+                653.9,
+                460.2
+              ],
+              [
+                653.9,
+                458.2
+              ],
+              [
+                653.9,
+                450.8
+              ],
+              [
+                653.9,
+                448.2
+              ],
+              [
+                653.9,
+                446.1
+              ],
+              [
+                654.3,
+                444.1
+              ],
+              [
+                655.5,
+                439.5
+              ],
+              [
+                656.9,
+                436.8
+              ],
+              [
+                657.9,
+                434.7
+              ],
+              [
+                659.2,
+                432.4
+              ],
+              [
+                660.7,
+                428.9
+              ],
+              [
+                661.3,
+                426.7
+              ],
+              [
+                661.3,
+                423.4
+              ],
+              [
+                661.3,
+                421.3
+              ],
+              [
+                659.6,
+                419.6
+              ],
+              [
+                657.5,
+                419.3
+              ],
+              [
+                654.4,
+                419.9
+              ],
+              [
+                652.8,
+                421.9
+              ],
+              [
+                650.9,
+                423.8
+              ],
+              [
+                646.7,
+                431.9
+              ],
+              [
+                645.1,
+                435
+              ],
+              [
+                642.5,
+                438.5
+              ],
+              [
+                640.4,
+                441.8
+              ],
+              [
+                639.3,
+                444.4
+              ],
+              [
+                637.4,
+                447.3
+              ]
+            ]
+          },
+          {
+            "kind": "pen",
+            "color": "#e5484d",
+            "w": 2.5641025641025643,
+            "points": [
+              [
+                671.7,
+                422.3
+              ],
+              [
+                674.3,
+                424.1
+              ],
+              [
+                677.6,
+                428.6
+              ],
+              [
+                685.5,
+                438.9
+              ],
+              [
+                691.3,
+                444.7
+              ],
+              [
+                697.8,
+                450.7
+              ],
+              [
+                700.2,
+                452.6
+              ],
+              [
+                702.5,
+                454.5
+              ],
+              [
+                718.1,
+                465
+              ]
+            ]
+          }
+        ],
+        "notes": "The artist drew 8 mark(s) on the canvas (800 × 800 px, origin top-left, y down).\nAttached: image 1 is the current frame of the artwork; image 2 is the same frame with the marks, each numbered at its start.\n1. (red) stroke from (117, 412) to (146, 258), covering x 117–187, y 225–412\n2. (red) stroke from (177, 234) to (216, 251), covering x 177–216, y 234–251\n3. (red) stroke from (562, 106) to (415, 279), covering x 415–562, y 106–279\n4. (red) stroke from (406, 266) to (459, 245), covering x 406–459, y 245–276\n5. (red) stroke from (338, 707) to (556, 514), covering x 338–556, y 514–707\n6. (red) stroke from (555, 516) to (555, 614), covering x 555–572, y 516–614\n7. (red) stroke from (744, 568) to (637, 447), covering x 637–744, y 419–568\n8. (red) stroke from (672, 422) to (718, 465), covering x 672–718, y 422–465",
+        "images": [
+          "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAMgAyADASIAAhEBAxEB/8QAGwABAQEBAQEBAQAAAAAAAAAAAAECAwQFBgj/xABAEAACAgECAwUGAwYFBAIDAQAAAQIDEQQhBRIxE0FRYXEGIjKBkaFCsdEUM1JyweEVI0OC8AdikvEWUySDorL/xAAYAQEBAQEBAAAAAAAAAAAAAAAAAQIDBP/EACIRAQEBAQACAgMBAQEBAAAAAAABEQIhMRJBA1FhInGBE//aAAwDAQACEQMRAD8A/kEAHrcQoAAoAQBQEAClAApQAATQoAQAAAAoAAoEKClEKAAAAQAAAFAEKAAAKBAUAQoBQAKBAUDBAUDBAUDBAUDBAUDBAUDBAUDBAUAQhQBAUEEBSAAABAUAQFIAAAAABUwCkAgKAIQoIIAAAAAgKAqEKAqAACApDIgKQCApAoQoCoAABQABQAgUAIFAKABSgAUIAAIAAAUAAUAoAoAAAIAAACgAAAAKAABSiAoGCFAKABQICgCAoAgKAiFAAAAAQoAgKAICgKgKAICkAAACAoJggKQCAoIICkAEKAICkAAAAQoCoCkAgKTBBAUgAAACFAVAABAUgVAUhkQFIBAUgUIUBQoAQKAECgFAApQAKEAAEACgACgAClAAAAAEAUAACgQoAAFBRCgFAAoEKAAAKEQFAEBQAAAQAAAAoEBQBAUgAAAAAAIUBUBQBAUgAhQBAUBUAAEBQTBCFBBAUgAhQBAAAAAEBQFZBQBCFBBAAAIUAQABUBSBUBSEEBSEEBSBVKQoQKAUAClAAoQAAQAKAAKUAUAAAEACgQoAAFAAApQABQBQAAKEQFAAABAFAEBQAAAAFAEBQBAUAQFAEBQBAUAQFAEAAEBQBAUAQAAQFAVAUgEBQFQAAQFBMEIUEEBSAQFIAAAAhQFQhQBCFBBAAAAAEBSBUBSBUBSGRAUgFAKUAClAAoQAAQAKAAKAKAUAAEACgACgQoBQKAABQUAChEKAAAKEQoAAAoEBQAAAAFAEBQBAUAQFAEBQBAUAQFAEBQBAUAQAACFAEBQBCFAEBQBCFAVAUgEBQFQAAQFIQQFIQCFAEAAAABUIaIBCFBBAAAIUAQABUBSBUBSGRQCmgAKEAAEACgACgCgFAABAoAAAoAApQAKUQoAQBQAAKEQoAAFAAAAAUAAAAAAAAAAAABQBAUFEBQBAUAQFIQAAAAAAAACFAEBQBAABAUAQAAQFIAIUBUAAEBSBUBQTBCFBBCFAEAAAABUIaIBCFBBAAAIUAQhQFQhQRVABUUABAAoAIFRQKAAAAQKAABQAAKUAClAAoRCgBAoAAFAAAoEKAAAAAAAAUFEKAAAAQABQAAAAAAAAAAAAAAAAABBAUBUBSAAAQAABAUAQAAQFAEIUAQFIBAUgVAUBUIUEEIUEEIUAQAAAAFQhogEIUEEAAAhQFQhQFCgBkAAFCBUARSFKAACBQABQABQCgAUoAFCABQgAUCFAAAoAAAAAUCAoKAACAAKAAAAAAAAAAAAAACgCAAAAAAAAAAAAAAAAAAggKAqAAgAACAoAhCgCApAICkAgKQKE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AAAEKQigAIBAABCkAEKQAQAKEAChACAQAgEAAAAKgBAKgiFAoAAFIAilIgBSkKUCkKUUEKEUEKEUEKBQQoAAAUEKUAAVAAAUEAFAAApABQAAKQAUEAFAAAABFBABQQAUEAFBABSAAAAFACAUEAAAAACAUgAAAgFIAAAAAAAACEUABAAIAAIAAIAAIFACBQAhAAIQCFIAAAAhSBQgBARUZKgKikRSgAAighQKCFAoIUooIUooIUMqCFAoIUCghQAAAoICigAIAAoFIAKCFAAACggAoIUAAAAAAoIAKCACggAoIAKQAAAAAAAAgApAAAAAAgAAAAAAAAIBAAoACAAQAAQAAQAAQAAQKAAKgAMiAEAAAAAQKEKQAQAgFIAKikRSigiKAAARQQoFBCgUEKaFBChFBChFBCgUEKBQQAUAACkBRQAEAAUAAAAAFBABQAAAAApABQQAUEAFBABQQAUEAAAAAAAAIBQQAAAAAAAAAACEFIARQAACAAACAACAACAAAFQABQgBAIAQCAAAAFCAAQAhAAAAAACohQKCFKKAABSAIpSACgAooIUooIUIoIUIoIUCggApSACgAAAAKCAooACAAKAAAAAAAAKCACggAoIAKCACggAoIAKCAAAAAAAAAAAAAAIAIAoACAAABAAAIAABAABAAAChAAoQAgEAIBAAAAAEKQKEAIIAAAAAAhQoAAighUBUUyVFFAAQKQAUpABQAUUEKUUEKBQQoQKQBFKQAUEKBQQAUAAAABQQFFBCgAAEAAUAAAAAAAAAAAAAAAAAAAAAAAEAAgVSAAAAQAAABAAAIBSAAAQAACAACBQABQgBAIAQCFIAAAAAgUIAAIAQAAAIAFAQoVQAGQAAUpkqApSBFFAAQKQAUpABQAUUEKBQQpQKQBFKQBFBCgUEAFAAFBABQAAAAAAAUEBRQQAUEAFBANFBAEUEA1cUEAFBABSAEAAAAAAAAAEAAAAAQAACAUgAAEAUAIFACAUgBAIAQACAAAAAIFACACAEAAACFIFCFIFCkAFKQBFAAQAAFRTJUBUUgRRQAECkAFBCgUEKBQQFFKQFFAARQQoQKQAUEKBQQAUEKAKQAUEAFBCgAAAAAAAAAAAAAAAAAAAAIBQQAUgAAAgFBAAAIBSAAACAUgAUIAFACEAAACAEAgAAAAACBQAgAhSEAAAACBQAgUAIQCkAFKQFFKQBFAAQAAFRTJUBSkBRQAAAARQQoFBABSkBRQQoFBAUUpAExQQoApAEUEAFAAFBABQQAUEKAAAAAAAAAAAAAAACAUEAFBAAAAAEAFIAAAIBSABQEAUAAAgBAAIQAAAIAAAAAAgUAIABAQAAAAIFACBQAhAABBCkAFKQFFKQFFKQBFAAQAAFKZKBSmSlFAAAABApABSkAFBCgCkBRQQpRQQAUABFBADFBChAAAUEAFBABQQAUEAFBABQQAUEAFBABQQAAAAAIBQQBQAAAQBQAAAQEAAACAEAAgAAAAAFAQACAACAEAAAACBQAgUAAAgBkCAAQpChQpAEUpAUUpAUUpAEUABAAAUEKBQQpRQQoAABAAAUEAFKQAUEKAKQFFBANFKQFFBABQQoAABMUEAMUEAMUEAFBABQQAUEAMUEAMAADAAgFBAFUgAAAhNFBANAAAAQEAAgFIAAAAAABQgIBSAEAgAAAAACBQAgUAAAgBAIAQCABQEKFUEKECkARSkBRSkBRSkARQQoQAAApABSkAFKQFFBCgAAEAABQQAUpABQQAUAFApABQQDRQQDRQAXQAAApABQQAUgAAAAAANAAg0UEBNFIAAAAAEBBSAAACAUgAAAAAAFAQAAQAACEAAAAAABAFACBQAhBSAEAgAAgAUAIFAABQQoApAEUpAEUpAUUAFFBCgUEKEAAEAABQQAaBAUaBABQQoAABAAACkAFBABQABQQAUEAFBABQAUAAAAAAAAAAAAIQUEAFBABSAAACAUEAAAAAAAAAUBAAAIBSAhBSAAAAAAAAgAUBAFACEAAEAgAAgAUAIFAAB//9k=",
+          "data:image/jpeg;base64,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BAAIAAAAAgUAIAIAQAAAIUgUIUgUKQAUpAEUABAAAVFMSoCopAiigAIFIAKCFAoIUCggKKUgKKAAighQgUgAoIUCggAoIUAUgAoIAO42S2k1jZXWqWr6JeTtbqk8qUW1nzwfVNoP7THtL1fQ5aXO+pUY1Ibk6kIRUpLzST+beeuT4mU1V2aK5zMOuzrb9mnhoq26bROPLMbe7Du9r9oau0V1a161BUZULeNF+/vObWW5cuueR0gBnRRTRTw08mrUai5qLk3bs5qnnIADJpAAAAAAAAAAAAAAAgFBABSAAACAUEAAAgFIAAAIBSABQgAUAIQAAAIAQCAAAAAAIFACACFIQAAAAIFACBQAhAKQAUpAUUpAEUABAAAVFMSoClICigAAAAighQKCAClICighQKCAopSAJhQQoApAEUEAFAAFBABQQAUEKAAAAAAAAAAAAAAACAUEAFBAAAAAEAFIAAAIBSABQEAUAAAgBAAIQAAAIAAAAAAgUAIABAQAAAAIFACBQAhAABBCkAFKQFFKQFFKQBFAAQAAFKYlApTEpRQAAAAQKQAUpABQQoApAUUEKUUEAFAARQQAwoIUIAACggAoIAKCACggAoIAKCACggAoIAKCAAAAABAKCAKAAACAKAAACAgAAAQAgAEAAAAAAoCAAQAAQAgAAAAQKAECgAAEAMQIABCkKFCkARSkBRSkBRSkARQAEAABQQoFBClFBCgAAEAABQQAUpABQQoApAUUEAyKUgKKCACghQAACYUEAMKCAGFBABQQAUEAFBADCggBgAAMABAKCAKpAAABCZFBAMgAAAICAAQCkAAAAAAAoQEApACAQAAAAABAoAQKAAAQAgEAIBAAoCFCqCFCBSAIpSAopSAopSAIoIUIAAAUgApSAClICighQAACAAAoIAKUgAoIAKACgUgAoIBkUEAyKAC5AAACkAFBABSAAAAAAAyABBkUEBMikAAAAACAgpAAABAKQAAAAAACgIAAIAABCAAAAAAAgCgBAoAQgpACAQAAQAKAECgAAoIUAUgCKUgCKUgKKACighQKCFCAACAAAoIAMgQFGQIAKCFAAAIAAAUgAoIAKAAKCACggAoIAKACgAAAAAAAAAAABCCggAoIAKQAAAQCggAAAAAAAACgIAABAKQEIKQAAAAAAAEACgIAoAQgAAgEAAEACgBAoAAP/9k="
+        ]
+      },
+      "analysis": "화살표를 보면, 나란히 흐르는 한 겹물길보다 화면 여러 곳에서 저마다 굽고 다른 방향으로 흐르는 물결을 보고 싶은 것 같아요. 지금도 물길은 네 줄이지만, ‘함께 휘는 물살’이 각 줄의 높이만 다르게 굽히고 모든 알갱이를 오른쪽으로 보내서 잔상도 한쪽 흐름으로 읽혀요.",
+      "cards": [
+        {
+          "title": "네 물길, 네 방향",
+          "summary": "네 물길의 중심선과 실제 이동 방향을 보고, 한 줄씩 잡아 돌리거나 옮겨 지금의 부드러운 굽이와 잔상을 살려요.",
+          "node_ids": [
+            "bank_bend"
+          ],
+          "inspect": {
+            "name": "물길의 뼈대",
+            "shows": "지금 시각에 계산된 네 중심선 위로 알갱이의 실제 이동 화살표를 띄우고, 한 줄을 가리키면 그 줄에 속한 알갱이와 잔상만 밝힙니다."
+          },
+          "tools": [
+            {
+              "name": "한 줄 돌리기",
+              "gesture": "중심선을 짚고 휘어진 회전 손잡이를 끌어 위쪽이나 대각선으로 돌려요.",
+              "effect": "고른 줄은 지금처럼 굽이치되 자기 방향으로 흐르고, 알갱이는 그 방향의 화면 바깥으로 빠져나간 뒤 반대쪽 바깥에서 돌아와요; 돌리는 동안 원래 물길과 새 흐름을 겹쳐 비교해요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            },
+            {
+              "name": "물길 사이 벌리기",
+              "gesture": "중심선을 몸통째 잡고 빈 곳으로 밀어요.",
+              "effect": "고른 줄의 기준 위치만 옮겨 다른 줄과 교차시키거나 떨어뜨려요; 그 줄의 방향과 굽이치는 리듬은 유지해요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#081626\"/><g fill=\"none\" stroke=\"#3eaba8\"><path d=\"M5 31 Q39 10 70 32 T151 35\" opacity=\".5\"/><path d=\"M5 45 Q39 24 70 46 T151 49\"/><path d=\"M5 57 Q39 36 70 58 T151 61\" opacity=\".5\"/><path d=\"M5 69 Q39 48 70 70 T151 73\" opacity=\".35\"/></g><path d=\"M55 94 Q52 69 83 51 T110 8 M103 15 L110 8 L114 18\" fill=\"none\" stroke=\"#9ef8ed\" stroke-width=\"2\"/><path d=\"M103 64 Q129 50 111 34 M111 42 L111 34 L120 36\" fill=\"none\" stroke=\"#efad8a\" stroke-dasharray=\"3 3\"/><circle cx=\"79\" cy=\"54\" r=\"3\" fill=\"#d0fff8\"/></svg>"
+        },
+        {
+          "title": "손으로 그린 물길",
+          "summary": "알갱이가 지나온 자국 위에 새 길을 그려, 줄마다 다른 굽이와 진입·퇴장 방향을 만들어요.",
+          "node_ids": [
+            "bank_bend"
+          ],
+          "inspect": {
+            "name": "지나온 길",
+            "shows": "알갱이 하나를 가리키면 같은 줄의 실제 최근 위치들을 이어 보여 주고, 밝은 머리와 흐린 꼬리로 어느 쪽으로 지나왔는지 드러냅니다."
+          },
+          "tools": [
+            {
+              "name": "새 물길 긋기",
+              "gesture": "바꾸고 싶은 줄을 짚고, 이 물결이 들어올 쪽에서 나갈 쪽으로 한 획을 그어요.",
+              "effect": "그 줄은 더 이상 가로 위치에 맞춰 높이를 정하지 않고, 그린 길을 따라 획의 방향으로 흘러요; 알갱이마다 다른 속도와 흩어진 간격은 살리고, 양 끝은 화면 밖으로 이어 출구에서 입구로 돌아오게 해요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            },
+            {
+              "name": "굽이 다시 빚기",
+              "gesture": "점선으로 뜬 새 길의 일부를 끌어 휘거나, 그 구간 위에 곡선을 다시 그어요.",
+              "effect": "고른 구간의 길과 방향만 바뀌어, 실제 알갱이와 잔상이 새 굽이를 타는 모습을 바로 비교할 수 있어요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#081626\"/><g fill=\"none\" stroke-linecap=\"round\"><path d=\"M0 49 Q30 22 63 44 T160 52\" stroke=\"#357875\" opacity=\".5\"/><path d=\"M16 100 C12 64 65 78 62 45 S89 10 147 0\" stroke=\"#7ce9de\" stroke-width=\"2\" stroke-dasharray=\"4 4\"/><path d=\"M121 100 C146 71 91 74 101 44 S127 36 160 28\" stroke=\"#478fbd\" stroke-width=\"1.5\" stroke-dasharray=\"4 4\"/><path d=\"M24 79 Q35 68 49 66 M60 53 Q62 47 61 40 M75 20 Q84 13 95 11\" stroke=\"#b3fff4\" stroke-width=\"2\"/><path d=\"M67 37 Q40 28 43 14 M38 20 L43 14 L49 20\" stroke=\"#efad8a\"/></g></svg>"
+        },
+        {
+          "title": "화면에 칠하는 물살",
+          "summary": "지금 알갱이가 향하는 쪽을 확인하고, 화면 곳곳을 붓질해 그곳을 지나는 물결만 다른 방향으로 휘게 해요.",
+          "node_ids": [
+            "bank_bend"
+          ],
+          "inspect": {
+            "name": "지금 부는 물살",
+            "shows": "붓 아래를 지나는 알갱이의 연속 위치에서 실제 이동 화살표를 그려 주고, 화면 밖에서 되돌아온 순간은 화살표에서 빼요."
+          },
+          "tools": [
+            {
+              "name": "방향 칠하기",
+              "gesture": "물이 위로 감기거나 비스듬히 빠져나가길 바라는 곳에 그 방향으로 붓질해요.",
+              "effect": "칠한 곳에서는 어느 줄에서 왔든 알갱이가 붓질 방향으로 서서히 틀어요; 시안에서는 칠한 방향과 알갱이가 실제로 꺾인 방향을 따로 보여 주고, 칠하지 않은 곳에서는 원래 물길 쪽으로 부드럽게 돌아가요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            },
+            {
+              "name": "물살 걷어내기",
+              "gesture": "칠한 영역의 가장자리를 문지르거나 한가운데를 쓸어 지워요.",
+              "effect": "문지른 곳의 방향 끌림이 약해지고, 완전히 지운 곳에서는 새 물살의 영향이 사라져요; 알갱이를 직접 옮기지는 않아요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#081626\"/><path d=\"M10 66 Q38 64 46 23\" fill=\"none\" stroke=\"#2eb3ac\" stroke-width=\"24\" stroke-linecap=\"round\" opacity=\".23\"/><path d=\"M103 18 Q95 46 134 69\" fill=\"none\" stroke=\"#548fd2\" stroke-width=\"27\" stroke-linecap=\"round\" opacity=\".25\"/><g fill=\"none\" stroke=\"#97f4e9\"><path d=\"M0 65 Q43 66 46 23 L40 29 M46 23 L50 31\"/><path d=\"M87 23 Q91 52 134 69 L126 70 M134 69 L129 62\"/><path d=\"M10 75 Q50 72 54 43 M105 28 Q110 43 143 55\" opacity=\".55\"/></g><g fill=\"#c5fff7\"><circle cx=\"27\" cy=\"60\" r=\"1.6\"/><circle cx=\"42\" cy=\"42\" r=\"1.7\"/><circle cx=\"103\" cy=\"48\" r=\"1.6\"/><circle cx=\"120\" cy=\"62\" r=\"2\"/></g><circle cx=\"46\" cy=\"23\" r=\"9\" fill=\"none\" stroke=\"#efad8a\" stroke-dasharray=\"2 2\"/></svg>"
+        },
+        {
+          "title": "한 물길에서 두 갈래",
+          "summary": "함께 지나가던 알갱이가 어느 지점에서 서로 다른 방향으로 갈라져 나가도록, 물길 옆으로 새 가지를 뽑아요.",
+          "node_ids": [
+            "bank_bend"
+          ],
+          "inspect": {
+            "name": "함께 지나가는 줄",
+            "shows": "물길 위 한 지점을 짚으면 그곳을 방금 지난 같은 줄 알갱이들의 실제 잔상을 밝히고, 갈림길 시안에서는 실제로 어느 쪽을 택했는지 색으로 구분해요."
+          },
+          "tools": [
+            {
+              "name": "새 가지 뽑기",
+              "gesture": "한 줄의 중심선을 짚고, 물결 일부가 빠져나가길 바라는 방향으로 새 가지를 그어요.",
+              "effect": "그 지점을 통과할 때 일부 알갱이만 그린 가지로 빠지고 나머지는 원래 굽이를 따라가요; 두 갈래 모두 화면 밖으로 나간 뒤 같은 입구로 돌아오며, 시안에서 실제로 나뉘는 잔상을 볼 수 있어요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            },
+            {
+              "name": "가지 입구 여닫기",
+              "gesture": "갈림목에 나타난 반투명 입구의 두 가장자리를 벌리거나 오므려요.",
+              "effect": "입구를 넓히면 다음에 그 지점을 통과하는 알갱이 중 더 많은 수가 새 가지를 택하고, 좁히면 본류가 더 짙어져요; 이미 갈라져 나간 알갱이는 그대로 흘러가요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#081626\"/><path d=\"M0 62 Q46 42 77 55 T160 61 M0 69 Q46 49 77 62 T160 68\" fill=\"none\" stroke=\"#438f8b\"/><path d=\"M71 56 Q88 60 106 33 T158 8\" fill=\"none\" stroke=\"#9ef8ed\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><path d=\"M71 56 Q88 60 106 33 T158 8\" fill=\"none\" stroke=\"#9ef8ed\" stroke-width=\"11\" opacity=\".12\"/><path d=\"M63 46 L74 47 M67 66 L78 65\" stroke=\"#efad8a\" stroke-width=\"2\"/><g fill=\"#c0fff9\"><circle cx=\"23\" cy=\"54\" r=\"1.8\"/><circle cx=\"47\" cy=\"51\" r=\"1.8\"/><circle cx=\"84\" cy=\"54\" r=\"1.7\"/><circle cx=\"98\" cy=\"42\" r=\"1.7\"/><circle cx=\"127\" cy=\"65\" r=\"1.7\"/></g></svg>"
+        }
+      ],
+      "built": {
+        "2": {
+          "explanation": "‘지금 부는 물살’에서는 붓 둘레의 흰 화살표가 알갱이의 실제 이동을 보여 줍니다. ‘방향 칠하기’로 화면 어디든 물살을 그리면 주황 화살표는 칠한 방향을, 흰 화살표는 그곳을 지나는 알갱이가 실제로 향하는 방향을 보여 줍니다. ‘물살 걷어내기’로 문지르면 방향을 끌어당기는 힘만 약해지고, 알갱이는 원래 물길로 서서히 돌아갑니다.",
+          "edits": [
+            {
+              "target": "setup",
+              "code": "function setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  waterGround = drawingContext.createRadialGradient(382, 389, 30, 400, 400, 575);\n  waterGround.addColorStop(0, '#0c2134');\n  waterGround.addColorStop(0.53, '#081626');\n  waterGround.addColorStop(1, '#030914');\n  braid = new Braid();\n  // Begin with half a second of motion already in the grains' memory.\n  flowTime = -MEMORY_SECONDS;\n  for (let i = 0; i < MEMORY_STEPS; i++) stepWater();\n  brushInstall(canvas.elt);\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'지금 부는 물살', hint:'붓을 알갱이 위에 올려 실제 이동 방향을 보세요.', node_ids:['bank_bend']},\n    {id:'paint', name:'방향 칠하기', hint:'물이 흐르길 바라는 방향으로 화면을 쓸어 보세요.', node_ids:['bank_bend']},\n    {id:'erase', name:'물살 걷어내기', hint:'칠한 곳을 문질러 방향 끌림을 약하게 하세요.', node_ids:['bank_bend']}\n  ]);\n  if (window.dorinLens) window.dorinLens.capture = brushCapture;\n}"
+            },
+            {
+              "target": "draw",
+              "code": "function draw() {\n  accumulator += Math.min(deltaTime / 1000, 0.1);\n  while (accumulator >= STEP) {\n    stepWater();\n    accumulator -= STEP;\n  }\n  const ctx = drawingContext;\n  ctx.fillStyle = waterGround;\n  ctx.fillRect(0, 0, width, height);\n  waterMemory(ctx, braid.grains);\n  braid.paint(ctx);\n  if (window.dorinLens?.overlay) brushOverlay(ctx);\n}"
+            },
+            {
+              "target": "bankBend",
+              "code": "function bankBend(braid, t) {\n  for (const grain of braid.grains) {\n    const x = grain.x, y = grain.y;\n    const nextX = x + grain.speed * STEP;\n    const baseY = laneHeight(grain.lane, x, t - STEP) + grain.offset;\n    const nextY = laneHeight(grain.lane, nextX, t) + grain.offset;\n    const field = brushField(x, y);\n    const weight = Math.min(1, Math.hypot(...field));\n    const home = (nextY - baseY) / STEP + (baseY - y) * 1.8;\n    const blend = 1 - Math.exp(-STEP * 7);\n    if (!weight && grain.brushVX === undefined) {\n      grain.x = nextX;\n      grain.y = nextY;\n    } else {\n      grain.brushVX ??= grain.speed;\n      grain.brushVY ??= (nextY - baseY) / STEP;\n      grain.brushVX += blend * (grain.speed * (1 - weight) + field[0] * grain.speed * 1.45 - grain.brushVX);\n      grain.brushVY += blend * (home * (1 - weight) + field[1] * grain.speed * 1.45 - grain.brushVY);\n      grain.x += grain.brushVX * STEP;\n      grain.y += grain.brushVY * STEP;\n      if (!weight && Math.abs(grain.brushVX - grain.speed) < 0.03 && Math.abs(grain.y - nextY) < 0.03 && Math.abs(grain.brushVY - home) < 0.1) {\n        delete grain.brushVX;\n        delete grain.brushVY;\n      }\n    }\n    const wrapped = grain.x > width + EDGE || grain.x < -EDGE;\n    if (wrapped) {\n      grain.x += (grain.x > width + EDGE ? -1 : 1) * (width + 2 * EDGE);\n      grain.y = laneHeight(grain.lane, grain.x, t) + grain.offset;\n      delete grain.brushVX;\n      delete grain.brushVY;\n    }\n    rememberPosition(grain, wrapped);\n  }\n}"
+            }
+          ],
+          "added_code": "const brushN = 41, brushPitch = 20, brushRadius = 68;\nconst brushU = new Float32Array(brushN * brushN);\nconst brushV = new Float32Array(brushN * brushN);\nlet brushPointer = null, brushDrag = null;\nfunction brushTool() { return window.dorinLens?.tool || 'inspect'; }\nfunction brushCapture() {\n  const field = [];\n  for (let k = 0; k < brushU.length; k++) {\n    const u = +brushU[k].toFixed(3), v = +brushV[k].toFixed(3);\n    if (u || v) field.push([k,u,v]);\n  }\n  return {bank_bend:{field}};\n}\nfunction brushField(x,y) {\n  if (x < 0 || x > 800 || y < 0 || y > 800) return [0,0];\n  const u=x/brushPitch, v=y/brushPitch;\n  const i=Math.min(brushN-2,Math.floor(u)), j=Math.min(brushN-2,Math.floor(v));\n  const a=u-i,b=v-j,k=i+j*brushN;\n  const mix = s => (1-b)*((1-a)*s[k]+a*s[k+1])+b*((1-a)*s[k+brushN]+a*s[k+brushN+1]);\n  return [mix(brushU),mix(brushV)];\n}\nfunction brushStamp(x,y,dx,dy,erase) {\n  for (let j=Math.max(0,Math.ceil((y-brushRadius)/brushPitch));j<brushN && j*brushPitch<y+brushRadius;j++) {\n    for (let i=Math.max(0,Math.ceil((x-brushRadius)/brushPitch));i<brushN && i*brushPitch<x+brushRadius;i++) {\n      const d=Math.hypot(i*brushPitch-x,j*brushPitch-y)/brushRadius;\n      if (d>=1) continue;\n      const a=erase ? Math.min(1,1.6*(1-d)**2) : 0.84*(1-d*d)**2;\n      const k=i+j*brushN;\n      brushU[k]=brushU[k]*(1-a)+(erase?0:dx*a);\n      brushV[k]=brushV[k]*(1-a)+(erase?0:dy*a);\n    }\n  }\n}\nfunction brushInstall(el) {\n  el.style.touchAction='none';\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const active=()=>window.dorinLens?.overlay;\n  const focus=()=>window.dorinLens?.focus(active() && brushPointer && brushTool()!=='inspect' ? ['bank_bend'] : []);\n  const stop=()=>{brushDrag=null;focus();};\n  el.addEventListener('pointerdown',e=>{\n    if (!active() || e.button!==0) return;\n    brushPointer=point(e);focus();\n    const tool=brushTool();\n    if (tool==='inspect' || brushDrag) return;\n    brushDrag={...brushPointer,id:e.pointerId,tool};\n    el.setPointerCapture(e.pointerId);\n    if(tool==='erase') brushStamp(brushPointer.x,brushPointer.y,0,0,true);\n  });\n  el.addEventListener('pointermove',e=>{\n    if (!active()) return;\n    brushPointer=point(e);focus();\n    if (!brushDrag || brushDrag.id!==e.pointerId || brushDrag.tool!==brushTool()) return;\n    const {x,y,tool}=brushDrag, dx=brushPointer.x-x,dy=brushPointer.y-y,len=Math.hypot(dx,dy);\n    if(len<4) return;\n    const n=Math.ceil(len/7);\n    for(let i=1;i<=n;i++) brushStamp(x+dx*i/n,y+dy*i/n,dx/len,dy/len,tool==='erase');\n    brushDrag.x=brushPointer.x;brushDrag.y=brushPointer.y;\n  });\n  for(const type of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(type,e=>{\n    if(brushDrag?.id===e.pointerId) stop();\n    if(e.pointerType!=='mouse' || e.type==='pointercancel'){brushPointer=null;focus();}\n  });\n  el.addEventListener('pointerleave',()=>{brushPointer=null;focus();});\n  window.addEventListener('dorinlens:tool',stop);\n  window.addEventListener('dorinlens:overlay',stop);\n}\nfunction brushArrow(ctx,x,y,dx,dy) {\n  const d=Math.hypot(dx,dy);\n  if(d<1) return;\n  const a=dx/d,b=dy/d,h=Math.min(5,d*.48),ex=x+dx,ey=y+dy;\n  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);\n  ctx.moveTo(ex-h*a-h*.52*b,ey-h*b+h*.52*a);ctx.lineTo(ex,ey);ctx.lineTo(ex-h*a+h*.52*b,ey-h*b-h*.52*a);ctx.stroke();\n}\nfunction brushOverlay(ctx) {\n  const tool=brushTool(), editing=tool!=='inspect';\n  const p=brushPointer;\n  const inside=p && p.x>=0 && p.x<=width && p.y>=0 && p.y<=height;\n  ctx.save();ctx.lineWidth=1.15;ctx.lineCap='round';ctx.lineJoin='round';\n  if(editing) {\n    let painted=false;\n    for(let j=0;j<brushN-1;j++) for(let i=0;i<brushN-1;i++) {\n      const x=i*brushPitch+10,y=j*brushPitch+10;\n      const [u,v]=brushField(x,y),w=Math.hypot(u,v);\n      if(w<.015) continue;\n      painted=true;\n      ctx.fillStyle=`rgba(255,169,102,${w*.15})`;ctx.fillRect(x-10,y-10,20,20);\n      ctx.strokeStyle=`rgba(255,183,122,${.22+.75*w})`;\n      brushArrow(ctx,x,y,u*(9+8/w),v*(9+8/w));\n    }\n    if(!painted && inside){\n      ctx.strokeStyle='#ffbd85';ctx.setLineDash([2,5]);\n      ctx.beginPath();ctx.moveTo(p.x-24,p.y);ctx.lineTo(p.x+24,p.y);ctx.moveTo(p.x,p.y-24);ctx.lineTo(p.x,p.y+24);ctx.stroke();ctx.setLineDash([]);\n    }\n  }\n  ctx.strokeStyle='#e1ffff';\n  for(const g of braid.grains){\n    if(g.count<2 || g.x<0 || g.x>width || g.y<0 || g.y>height) continue;\n    const near=inside && Math.hypot(g.x-p.x,g.y-p.y)<brushRadius;\n    if(!near && (!editing || Math.hypot(...brushField(g.x,g.y))<.06)) continue;\n    const i=(g.head+HISTORY_SIZE-1)%HISTORY_SIZE;\n    const dx=(g.hx[g.head]-g.hx[i])*14,dy=(g.hy[g.head]-g.hy[i])*14;\n    ctx.globalAlpha=near?.92:.57;\n    brushArrow(ctx,g.x,g.y,dx,dy);\n  }\n  ctx.globalAlpha=1;\n  if(inside){\n    ctx.strokeStyle=tool==='paint'?'#ffbd85':tool==='erase'?'#efc9bf':'#8fd1dc';ctx.setLineDash([4,5]);\n    ctx.beginPath();ctx.arc(p.x,p.y,brushRadius,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);\n  }\n  ctx.fillStyle='rgba(4,14,26,.92)';ctx.fillRect(20,20,446,editing?89:66);\n  ctx.font='bold 14px sans-serif';ctx.fillStyle='#e1ffff';\n  ctx.fillText('함께 휘는 물살  ·  bank_bend',34,44);\n  ctx.font='13px sans-serif';\n  ctx.fillText('흰 화살표  ·  직전 한 걸음의 실제 이동 (확대)',34,65);\n  if(editing){ctx.fillStyle='#ffbd85';ctx.fillText(tool==='erase'?'주황  ·  남은 방향 끌림   /   문질러 약하게':'주황  ·  칠한 방향과 끌림   /   빈 곳은 원래 물길',34,87);}\n  ctx.restore();\n}",
+          "code": "const STEP = 1 / 60;\nconst MEMORY_SECONDS = 0.5;\nconst MEMORY_STEPS = Math.round(MEMORY_SECONDS / STEP);\nconst HISTORY_SIZE = MEMORY_STEPS + 1;\nconst FADE_LEVELS = 18;\nconst EDGE = 48;\n\nlet braid;\nlet waterGround;\nlet flowTime = 0;\nlet accumulator = 0;\n\nconst brushN = 41, brushPitch = 20, brushRadius = 68;\nconst brushU = new Float32Array(brushN * brushN);\nconst brushV = new Float32Array(brushN * brushN);\nlet brushPointer = null, brushDrag = null;\nfunction brushTool() { return window.dorinLens?.tool || 'inspect'; }\nfunction brushCapture() {\n  const field = [];\n  for (let k = 0; k < brushU.length; k++) {\n    const u = +brushU[k].toFixed(3), v = +brushV[k].toFixed(3);\n    if (u || v) field.push([k,u,v]);\n  }\n  return {bank_bend:{field}};\n}\nfunction brushField(x,y) {\n  if (x < 0 || x > 800 || y < 0 || y > 800) return [0,0];\n  const u=x/brushPitch, v=y/brushPitch;\n  const i=Math.min(brushN-2,Math.floor(u)), j=Math.min(brushN-2,Math.floor(v));\n  const a=u-i,b=v-j,k=i+j*brushN;\n  const mix = s => (1-b)*((1-a)*s[k]+a*s[k+1])+b*((1-a)*s[k+brushN]+a*s[k+brushN+1]);\n  return [mix(brushU),mix(brushV)];\n}\nfunction brushStamp(x,y,dx,dy,erase) {\n  for (let j=Math.max(0,Math.ceil((y-brushRadius)/brushPitch));j<brushN && j*brushPitch<y+brushRadius;j++) {\n    for (let i=Math.max(0,Math.ceil((x-brushRadius)/brushPitch));i<brushN && i*brushPitch<x+brushRadius;i++) {\n      const d=Math.hypot(i*brushPitch-x,j*brushPitch-y)/brushRadius;\n      if (d>=1) continue;\n      const a=erase ? Math.min(1,1.6*(1-d)**2) : 0.84*(1-d*d)**2;\n      const k=i+j*brushN;\n      brushU[k]=brushU[k]*(1-a)+(erase?0:dx*a);\n      brushV[k]=brushV[k]*(1-a)+(erase?0:dy*a);\n    }\n  }\n}\nfunction brushInstall(el) {\n  el.style.touchAction='none';\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const active=()=>window.dorinLens?.overlay;\n  const focus=()=>window.dorinLens?.focus(active() && brushPointer && brushTool()!=='inspect' ? ['bank_bend'] : []);\n  const stop=()=>{brushDrag=null;focus();};\n  el.addEventListener('pointerdown',e=>{\n    if (!active() || e.button!==0) return;\n    brushPointer=point(e);focus();\n    const tool=brushTool();\n    if (tool==='inspect' || brushDrag) return;\n    brushDrag={...brushPointer,id:e.pointerId,tool};\n    el.setPointerCapture(e.pointerId);\n    if(tool==='erase') brushStamp(brushPointer.x,brushPointer.y,0,0,true);\n  });\n  el.addEventListener('pointermove',e=>{\n    if (!active()) return;\n    brushPointer=point(e);focus();\n    if (!brushDrag || brushDrag.id!==e.pointerId || brushDrag.tool!==brushTool()) return;\n    const {x,y,tool}=brushDrag, dx=brushPointer.x-x,dy=brushPointer.y-y,len=Math.hypot(dx,dy);\n    if(len<4) return;\n    const n=Math.ceil(len/7);\n    for(let i=1;i<=n;i++) brushStamp(x+dx*i/n,y+dy*i/n,dx/len,dy/len,tool==='erase');\n    brushDrag.x=brushPointer.x;brushDrag.y=brushPointer.y;\n  });\n  for(const type of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(type,e=>{\n    if(brushDrag?.id===e.pointerId) stop();\n    if(e.pointerType!=='mouse' || e.type==='pointercancel'){brushPointer=null;focus();}\n  });\n  el.addEventListener('pointerleave',()=>{brushPointer=null;focus();});\n  window.addEventListener('dorinlens:tool',stop);\n  window.addEventListener('dorinlens:overlay',stop);\n}\nfunction brushArrow(ctx,x,y,dx,dy) {\n  const d=Math.hypot(dx,dy);\n  if(d<1) return;\n  const a=dx/d,b=dy/d,h=Math.min(5,d*.48),ex=x+dx,ey=y+dy;\n  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);\n  ctx.moveTo(ex-h*a-h*.52*b,ey-h*b+h*.52*a);ctx.lineTo(ex,ey);ctx.lineTo(ex-h*a+h*.52*b,ey-h*b-h*.52*a);ctx.stroke();\n}\nfunction brushOverlay(ctx) {\n  const tool=brushTool(), editing=tool!=='inspect';\n  const p=brushPointer;\n  const inside=p && p.x>=0 && p.x<=width && p.y>=0 && p.y<=height;\n  ctx.save();ctx.lineWidth=1.15;ctx.lineCap='round';ctx.lineJoin='round';\n  if(editing) {\n    let painted=false;\n    for(let j=0;j<brushN-1;j++) for(let i=0;i<brushN-1;i++) {\n      const x=i*brushPitch+10,y=j*brushPitch+10;\n      const [u,v]=brushField(x,y),w=Math.hypot(u,v);\n      if(w<.015) continue;\n      painted=true;\n      ctx.fillStyle=`rgba(255,169,102,${w*.15})`;ctx.fillRect(x-10,y-10,20,20);\n      ctx.strokeStyle=`rgba(255,183,122,${.22+.75*w})`;\n      brushArrow(ctx,x,y,u*(9+8/w),v*(9+8/w));\n    }\n    if(!painted && inside){\n      ctx.strokeStyle='#ffbd85';ctx.setLineDash([2,5]);\n      ctx.beginPath();ctx.moveTo(p.x-24,p.y);ctx.lineTo(p.x+24,p.y);ctx.moveTo(p.x,p.y-24);ctx.lineTo(p.x,p.y+24);ctx.stroke();ctx.setLineDash([]);\n    }\n  }\n  ctx.strokeStyle='#e1ffff';\n  for(const g of braid.grains){\n    if(g.count<2 || g.x<0 || g.x>width || g.y<0 || g.y>height) continue;\n    const near=inside && Math.hypot(g.x-p.x,g.y-p.y)<brushRadius;\n    if(!near && (!editing || Math.hypot(...brushField(g.x,g.y))<.06)) continue;\n    const i=(g.head+HISTORY_SIZE-1)%HISTORY_SIZE;\n    const dx=(g.hx[g.head]-g.hx[i])*14,dy=(g.hy[g.head]-g.hy[i])*14;\n    ctx.globalAlpha=near?.92:.57;\n    brushArrow(ctx,g.x,g.y,dx,dy);\n  }\n  ctx.globalAlpha=1;\n  if(inside){\n    ctx.strokeStyle=tool==='paint'?'#ffbd85':tool==='erase'?'#efc9bf':'#8fd1dc';ctx.setLineDash([4,5]);\n    ctx.beginPath();ctx.arc(p.x,p.y,brushRadius,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);\n  }\n  ctx.fillStyle='rgba(4,14,26,.92)';ctx.fillRect(20,20,446,editing?89:66);\n  ctx.font='bold 14px sans-serif';ctx.fillStyle='#e1ffff';\n  ctx.fillText('함께 휘는 물살  ·  bank_bend',34,44);\n  ctx.font='13px sans-serif';\n  ctx.fillText('흰 화살표  ·  직전 한 걸음의 실제 이동 (확대)',34,65);\n  if(editing){ctx.fillStyle='#ffbd85';ctx.fillText(tool==='erase'?'주황  ·  남은 방향 끌림   /   문질러 약하게':'주황  ·  칠한 방향과 끌림   /   빈 곳은 원래 물길',34,87);}\n  ctx.restore();\n}\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  waterGround = drawingContext.createRadialGradient(382, 389, 30, 400, 400, 575);\n  waterGround.addColorStop(0, '#0c2134');\n  waterGround.addColorStop(0.53, '#081626');\n  waterGround.addColorStop(1, '#030914');\n  braid = new Braid();\n  // Begin with half a second of motion already in the grains' memory.\n  flowTime = -MEMORY_SECONDS;\n  for (let i = 0; i < MEMORY_STEPS; i++) stepWater();\n  brushInstall(canvas.elt);\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'지금 부는 물살', hint:'붓을 알갱이 위에 올려 실제 이동 방향을 보세요.', node_ids:['bank_bend']},\n    {id:'paint', name:'방향 칠하기', hint:'물이 흐르길 바라는 방향으로 화면을 쓸어 보세요.', node_ids:['bank_bend']},\n    {id:'erase', name:'물살 걷어내기', hint:'칠한 곳을 문질러 방향 끌림을 약하게 하세요.', node_ids:['bank_bend']}\n  ]);\n  if (window.dorinLens) window.dorinLens.capture = brushCapture;\n}\n\nfunction draw() {\n  accumulator += Math.min(deltaTime / 1000, 0.1);\n  while (accumulator >= STEP) {\n    stepWater();\n    accumulator -= STEP;\n  }\n  const ctx = drawingContext;\n  ctx.fillStyle = waterGround;\n  ctx.fillRect(0, 0, width, height);\n  waterMemory(ctx, braid.grains);\n  braid.paint(ctx);\n  if (window.dorinLens?.overlay) brushOverlay(ctx);\n}\n\nfunction stepWater() {\n  flowTime += STEP;\n  bankBend(braid, flowTime);\n}\n\n// [grain] 물빛 알갱이\nclass Grain {\n  constructor(lane, x) {\n    this.lane = lane;\n    this.x = x;\n    this.offset = constrain(randomGaussian(0, 11.5), -30, 30);\n    this.speed = random(31, 79);\n    const size = pow(random(), 2.15);\n    this.diameter = 0.65 + size * 2.8;\n    this.light = random(0.48, 1);\n    this.core = `rgba(${Math.round(79 + 99 * size)}, ${Math.round(195 + 53 * size)}, ${Math.round(195 + 44 * size)}, ${this.light})`;\n    this.halo = `rgba(74, 224, 211, ${0.065 * this.light})`;\n    this.y = laneHeight(lane, x, -MEMORY_SECONDS) + this.offset;\n    this.hx = new Float32Array(HISTORY_SIZE);\n    this.hy = new Float32Array(HISTORY_SIZE);\n    this.head = -1;\n    this.count = 0;\n    rememberPosition(this, true);\n  }\n\n  paint(ctx) {\n    if (this.x < -5 || this.x > width + 5) return;\n    if (this.diameter > 2.4) {\n      ctx.fillStyle = this.halo;\n      ctx.beginPath();\n      ctx.arc(this.x, this.y, this.diameter * 1.36, 0, TWO_PI);\n      ctx.fill();\n    }\n    ctx.fillStyle = this.core;\n    ctx.beginPath();\n    ctx.arc(this.x, this.y, this.diameter * 0.5, 0, TWO_PI);\n    ctx.fill();\n  }\n}\n\n// [braid] 겹물길\nclass Braid {\n  constructor() {\n    this.grains = [];\n    const laneCounts = [119, 140, 129, 111];\n    for (let lane = 0; lane < laneCounts.length; lane++) {\n      const n = laneCounts[lane];\n      for (let i = 0; i < n; i++) {\n        const u = (i + random()) / n;\n        this.grains.push(new Grain(lane, -EDGE + u * (width + 2 * EDGE)));\n      }\n    }\n  }\n\n  paint(ctx) {\n    for (const grain of this.grains) grain.paint(ctx);\n  }\n}\n\n// [bank_bend] 함께 휘는 물살\nfunction laneHeight(lane, x, t) {\n  const u = x / width;\n  const main = 77 * sin(TWO_PI * (0.87 * u) - 0.29 * t + lane * 0.27);\n  const ripple = 23 * sin(TWO_PI * (1.57 * u) + 0.19 * t + lane * 0.17 + 1.2);\n  const breath = 17 * sin(TWO_PI * (0.38 * u) - 0.137 * t - lane * 0.32);\n  return 400 + (lane - 1.5) * 55 + main + ripple + breath;\n}\n\nfunction bankBend(braid, t) {\n  for (const grain of braid.grains) {\n    const x = grain.x, y = grain.y;\n    const nextX = x + grain.speed * STEP;\n    const baseY = laneHeight(grain.lane, x, t - STEP) + grain.offset;\n    const nextY = laneHeight(grain.lane, nextX, t) + grain.offset;\n    const field = brushField(x, y);\n    const weight = Math.min(1, Math.hypot(...field));\n    const home = (nextY - baseY) / STEP + (baseY - y) * 1.8;\n    const blend = 1 - Math.exp(-STEP * 7);\n    if (!weight && grain.brushVX === undefined) {\n      grain.x = nextX;\n      grain.y = nextY;\n    } else {\n      grain.brushVX ??= grain.speed;\n      grain.brushVY ??= (nextY - baseY) / STEP;\n      grain.brushVX += blend * (grain.speed * (1 - weight) + field[0] * grain.speed * 1.45 - grain.brushVX);\n      grain.brushVY += blend * (home * (1 - weight) + field[1] * grain.speed * 1.45 - grain.brushVY);\n      grain.x += grain.brushVX * STEP;\n      grain.y += grain.brushVY * STEP;\n      if (!weight && Math.abs(grain.brushVX - grain.speed) < 0.03 && Math.abs(grain.y - nextY) < 0.03 && Math.abs(grain.brushVY - home) < 0.1) {\n        delete grain.brushVX;\n        delete grain.brushVY;\n      }\n    }\n    const wrapped = grain.x > width + EDGE || grain.x < -EDGE;\n    if (wrapped) {\n      grain.x += (grain.x > width + EDGE ? -1 : 1) * (width + 2 * EDGE);\n      grain.y = laneHeight(grain.lane, grain.x, t) + grain.offset;\n      delete grain.brushVX;\n      delete grain.brushVY;\n    }\n    rememberPosition(grain, wrapped);\n  }\n}\n\n// [water_memory] 물의 잔상\nfunction rememberPosition(grain, reset) {\n  if (reset) {\n    grain.head = -1;\n    grain.count = 0;\n  }\n  grain.head = (grain.head + 1) % HISTORY_SIZE;\n  grain.hx[grain.head] = grain.x;\n  grain.hy[grain.head] = grain.y;\n  grain.count = Math.min(grain.count + 1, HISTORY_SIZE);\n}\n\nfunction waterMemory(ctx, grains) {\n  const paths = Array.from({ length: FADE_LEVELS }, () => new Path2D());\n  for (const grain of grains) {\n    if (grain.x < -3 || grain.x > width + EDGE) continue;\n    let newer = grain.head;\n    let traveled = 0;\n    for (let age = 1; age < grain.count; age++) {\n      const older = (newer + HISTORY_SIZE - 1) % HISTORY_SIZE;\n      const x0 = grain.hx[newer], y0 = grain.hy[newer];\n      const x1 = grain.hx[older], y1 = grain.hy[older];\n      const dx = x1 - x0, dy = y1 - y0;\n      const segment = Math.sqrt(dx * dx + dy * dy);\n      const distance = traveled + segment * 0.5;\n      traveled += segment;\n      const remaining = 1 - (age - 0.5) / MEMORY_STEPS;\n      const opacity = grain.light * remaining * Math.sqrt(remaining) / (1 + distance / 25);\n      const level = Math.min(FADE_LEVELS - 1, Math.floor(opacity * FADE_LEVELS));\n      if (level > 0) {\n        paths[level].moveTo(x0, y0);\n        paths[level].lineTo(x1, y1);\n      }\n      newer = older;\n    }\n  }\n\n  ctx.lineWidth = 0.85;\n  ctx.lineCap = 'butt';\n  for (let i = 1; i < FADE_LEVELS; i++) {\n    ctx.strokeStyle = `rgba(68, 207, 197, ${0.45 * i / (FADE_LEVELS - 1)})`;\n    ctx.stroke(paths[i]);\n  }\n}"
+        }
+      },
+      "active": 2
+    }
+  }
+}

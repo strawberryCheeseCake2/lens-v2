@@ -1,0 +1,935 @@
+{
+  "task": "lens_edit",
+  "timestamp": "2026-12-14T07:05:13.791Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "물길이 생기는 동안",
+      "concept": "한 방향으로 흘러가는 빛알을 따라가다 보면 물줄기 전체의 느린 움직임이 보인다. 입자마다 속도가 다르지만 같은 굽이를 지나므로, 흩어진 점들이 하나의 흐름으로 읽힌다.",
+      "entities": [
+        {
+          "id": "light_grain",
+          "name": "빛알",
+          "kind": "primitive",
+          "description": "물 자체를 그리지 않고도 물살을 볼 수 있게 하는 작은 부유 입자.",
+          "appearance": "짙은 남색 바탕 위에 옅은 민트색 점들이 떠 있다. 대다수는 작고 희미하며, 드문드문 한층 크고 밝은 점이 섞인다.",
+          "members": []
+        },
+        {
+          "id": "river_body",
+          "name": "물줄기",
+          "kind": "collection",
+          "description": "빛알들이 같은 굽이를 통과할 때 나타나는 미세한 하나의 연속된 물길.",
+          "appearance": "민트색 점무리가 화면을 가로지르는 넓은 S자 띠를 이룬다. 띠의 가장자리는 점이 드문드문 흩어지며 풀린다.",
+          "members": [
+            "light_grain"
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "behavior_1",
+          "name": "무질서하게 흩어지면서 흐르는 ",
+          "description": "빛알은 저마다 다른 속도로 같은 굽이를 지나면서 물길 양옆으로 불규칙하게 흩어진다. 가까이 보면 제각각 떠도는 점들이지만, 전체로 보면 아주 미세하게 한 방향으로 흐르는 물살이 드러난다.",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "mechanism": "모든 빛알은 화면을 가로지르는 하나의 굽은 중심선을 따라 저마다 다른 속도로 느리게 전진한다. 빛알마다 서로 다른 노이즈를 써서 중심선에 수직인 방향으로 밀려나는 거리와 방향을 부드럽게 바꾸되, 물길의 폭은 벗어나지 않게 한다. 하류 쪽 화면 밖으로 나간 빛알은 상류 쪽 화면 밖에서 다시 흘러든다.",
+          "targets": [
+            "river_body"
+          ]
+        }
+      ]
+    },
+    "concern": "좀 더 퍼지면서 흘렀으면 좋겠어",
+    "card": {
+      "title": "물길 밖으로 번지는 빛",
+      "summary": "가장자리를 빗어 빛알 일부가 물길 밖으로 흘러나오게 해요.",
+      "node_ids": [
+        "behavior_1"
+      ],
+      "new_nodes": [],
+      "new_links": [],
+      "target": {
+        "name": "가장자리의 번짐",
+        "shows": "현재 폭의 한계와, 같은 빛알이 그 밖으로 번졌다 돌아오는 시험 궤적"
+      },
+      "tools": [
+        {
+          "name": "가장자리 빗기",
+          "interaction": "sketch",
+          "gesture": "물길 어느 쪽이든 가장자리에서 바깥으로 짧게 빗질해요.",
+          "effect": "빗은 구간에선 가장자리 빛알 일부가 폭에 막히지 않고 바깥으로 번졌다가 하류에서 서서히 합류해요.",
+          "node_ids": [
+            "behavior_1"
+          ]
+        }
+      ]
+    },
+    "code": "const grains = [];\nconst upstream = -150;\nconst downstream = 950;\nlet flowTime = 0;\n\nlet lensStrokes = [], lensDraft = null, lensDrag = null, lensHover = null;\nconst lensClip = (x,a,b) => Math.max(a,Math.min(b,x));\nconst lensRound = x => Math.round(x*1000)/1000;\nfunction lensSection(x) {\n  const k = TWO_PI/1060, phase = (x-400)*k;\n  const slope = 164*k*cos(phase), n = Math.hypot(1,slope);\n  return { y:400+164*sin(phase), w:101+27*cos(phase+0.4), nx:-slope/n, ny:1/n };\n}\nfunction lensEdge(x,s) {\n  const f=lensSection(x);\n  return {x:x+s*f.w*f.nx,y:f.y+s*f.w*f.ny};\n}\nfunction lensPosition(g,x,t,strokes,draft) {\n  const f=lensSection(x), wander=2*noise(g.noiseKey,t*g.driftRate)-1;\n  const lane=lensClip(g.lane+0.53*wander,-1,1);\n  let extra=0;\n  function spread(mark) {\n    const d=x-mark.x;\n    if(d<=0 || d>=mark.run || g.lane*mark.side<0.23 || (Math.floor(g.noiseKey/3.71+0.5)%5)>2) return;\n    const u=d/mark.run;\n    const bell=Math.pow(Math.sin(Math.PI*Math.pow(u,0.62)),2);\n    const edgePull=mark.reach+(1-mark.side*lane)*f.w;\n    const amount=bell*edgePull;\n    if(amount>Math.abs(extra)) extra=mark.side*amount;\n  }\n  for(const mark of strokes) spread(mark);\n  if(draft) spread(draft);\n  const offset=f.w*lane+extra;\n  return {x:x+offset*f.nx,y:f.y+offset*f.ny};\n}\nfunction lensNearest(p) {\n  let best=null;\n  for(const side of [-1,1]) for(let x=upstream;x<=downstream;x+=4) {\n    const e=lensEdge(x,side), d=Math.hypot(e.x-p.x,e.y-p.y);\n    if(!best || d<best.d) best={x,side,d};\n  }\n  return best;\n}\nfunction lensSetup(el) {\n  const app=window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'가장자리의 번짐',hint:'실선은 원래 폭이고 점선은 같은 빛알의 번짐 시험이에요.',node_ids:['behavior_1']},\n    {id:'comb',name:'가장자리 빗기',hint:'실선 가까이에서 시작해 물길 바깥으로 쓸어 보세요.',node_ids:['behavior_1']}\n  ]);\n  if(app) {\n    app.capture=()=>({combs:lensStrokes.map(m=>({...m}))});\n    app.restore=s=>{lensStrokes=(s.combs||[]).map(m=>({...m}));lensDraft=null;lensDrag=null;};\n  }\n  const active=()=>window.dorinLens?.overlay && window.dorinLens?.tool==='comb';\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear=()=>{lensDraft=null;lensDrag=null;lensHover=null;window.dorinLens?.focus([]);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.style.touchAction='none';\n  el.addEventListener('pointerdown',e=>{\n    if(!active() || lensDrag || e.button!==0) return;\n    const start=point(e), edge=lensNearest(start);\n    if(edge.d>40) return;\n    lensDrag={id:e.pointerId,start,edge};\n    el.setPointerCapture(e.pointerId);\n    window.dorinLens?.focus(['behavior_1']);\n    e.preventDefault();\n  });\n  function move(e) {\n    if(!active()) return;\n    const p=point(e);\n    if(lensDrag && lensDrag.id===e.pointerId) {\n      const {start,edge}=lensDrag, f=lensSection(edge.x);\n      const reach=edge.side*((p.x-start.x)*f.nx+(p.y-start.y)*f.ny);\n      lensDraft=reach>5?{x:edge.x,side:edge.side,reach:lensRound(Math.min(reach,180)),run:lensRound(lensClip(115+reach*1.25,115,345))}:null;\n    } else if(!lensDrag) {\n      lensHover=lensNearest(p);\n      window.dorinLens?.focus(lensHover.d<=40?['behavior_1']:[]);\n    }\n  }\n  el.addEventListener('pointermove',move);\n  el.addEventListener('pointerup',e=>{\n    if(lensDrag?.id!==e.pointerId) return;\n    move(e);\n    if(lensDraft) lensStrokes=[...lensStrokes.slice(-199),lensDraft];\n    clear();\n  });\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',()=>{if(lensDrag) clear();});\n  el.addEventListener('pointerleave',()=>{if(!lensDrag) clear();});\n}\nfunction lensTrace(mark,trial) {\n  let g=null, best=Infinity;\n  for(const q of grains) {\n    const d=mark.x-q.lensX;\n    if(d<0 || q.lane*mark.side<0.23 || Math.round(q.noiseKey/3.71)%5>2) continue;\n    if(d<best){best=d;g=q;}\n  }\n  if(!g) return;\n  noStroke(); fill(236,195,129); circle(g.px,g.py,6);\n  for(let pass=0;pass<2;pass++) {\n    noFill(); strokeWeight(pass?1.8:1);\n    stroke(pass?color(244,193,118,220):color(185,235,230,130));\n    drawingContext.setLineDash(pass&&trial?[5,5]:[]);\n    beginShape();\n    const end=Math.min(mark.x+mark.run,downstream-0.01);\n    for(let i=0;i<=48;i++) {\n      const x=g.lensX+(end-g.lensX)*i/48;\n      const p=lensPosition(g,x,flowTime+(x-g.lensX)/g.speed,lensStrokes,pass&&trial?mark:null);\n      vertex(p.x,p.y);\n    }\n    endShape();\n  }\n  drawingContext.setLineDash([]);\n}\nfunction lensOverlay() {\n  const comb=window.dorinLens?.tool==='comb';\n  push(); noFill(); stroke(145,225,211,110); strokeWeight(1);\n  for(const side of [-1,1]) {\n    beginShape();\n    for(let x=upstream;x<=downstream;x+=4){const p=lensEdge(x,side);vertex(p.x,p.y);}\n    endShape();\n  }\n  for(const m of lensStrokes) {\n    const p=lensEdge(m.x,m.side), f=lensSection(m.x);\n    stroke(244,193,118,150);\n    line(p.x,p.y,p.x+f.nx*m.side*m.reach,p.y+f.ny*m.side*m.reach);\n  }\n  const h=lensDrag?.edge || (lensHover?.d<=40?lensHover:null);\n  const sample=h?{x:h.x,side:h.side,reach:55,run:210}:{x:365,side:-1,reach:55,run:210};\n  const saved=lensStrokes[lensStrokes.length-1];\n  if(saved && !lensDraft) lensTrace(saved,false);\n  lensTrace(lensDraft||sample,true);\n  if(comb) {\n    const m=lensDraft||sample,p=lensEdge(m.x,m.side),f=lensSection(m.x);\n    const x=p.x+f.nx*m.side*m.reach,y=p.y+f.ny*m.side*m.reach;\n    stroke(244,193,118,220); noFill(); circle(p.x,p.y,10);\n    drawingContext.setLineDash([3,4]); line(p.x,p.y,x,y); drawingContext.setLineDash([]);\n    circle(x,y,8);\n  }\n  noStroke(); fill(5,12,29,225); rect(14,14,460,60,5);\n  fill(186,237,224); textSize(13); textAlign(LEFT,TOP);\n  text('behavior_1 · 가장자리의 번짐',25,24);\n  fill(244,193,118);\n  text('민트: 폭 한계와 비교 경로   ·   금색 점선: 번짐 시험   ·   금색 실선: 작업 중인 번짐',25,47);\n  pop();\n}\n\n// [light_grain] 빛알\nclass LightGrain {\n  constructor(i) {\n    this.x = random(upstream, downstream);\n    this.speed = random(9, 27);\n    this.noiseKey = i * 3.71;\n    this.driftRate = random(0.09, 0.23);\n    this.lane = (random() - random()) * 0.73;\n    this.bright = random() < 0.045;\n    this.size = this.bright ? random(2.0, 3.7) : random(0.65, 1.75);\n    this.alpha = this.bright ? random(145, 235) : random(24, 102);\n  }\n\n  render() {\n    if (this.bright) {\n      fill(118, 244, 209, this.alpha * 0.10);\n      circle(this.px, this.py, this.size * 2.8);\n    }\n    fill(179, 255, 226, this.alpha);\n    circle(this.px, this.py, this.size);\n  }\n}\n\n// [river_body] 물줄기 — 중심선과 폭은 점의 배치에만 쓰고 직접 그리지 않는다.\nfunction riverBody(dt) {\n  for (const grain of grains) {\n    grain.lensX = grain.x;\n    flowGrain(grain, dt);\n    grain.render();\n  }\n}\n\n// [behavior_1] 서로 다른 속도로 전진하고, 각자의 노이즈로 법선 방향을 떠돈다.\nfunction flowGrain(grain, dt) {\n  const p = lensPosition(grain, grain.x, flowTime, lensStrokes, lensDraft);\n  grain.px = p.x;\n  grain.py = p.y;\n  grain.x += grain.speed * dt;\n  if (grain.x >= downstream) grain.x -= downstream - upstream;\n}\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 1900; i++) grains.push(new LightGrain(i));\n  lensSetup(canvas.elt);\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.05);\n  flowTime += dt;\n  background(5, 12, 29);\n  riverBody(dt);\n  if (window.dorinLens?.overlay) lensOverlay();\n}",
+    "tools": [
+      {
+        "id": "inspect",
+        "name": "가장자리의 번짐",
+        "hint": "실선은 원래 폭이고 점선은 같은 빛알의 번짐 시험이에요."
+      },
+      {
+        "id": "comb",
+        "name": "가장자리 빗기",
+        "hint": "실선 가까이에서 시작해 물길 바깥으로 쓸어 보세요."
+      }
+    ],
+    "selected_tool": "가장자리 빗기 (id: comb)",
+    "state": "{\"combs\":[{\"x\":362,\"side\":-1,\"reach\":180,\"run\":345},{\"x\":374,\"side\":-1,\"reach\":180,\"run\":345},{\"x\":402,\"side\":-1,\"reach\":153.813,\"run\":307.266},{\"x\":526,\"side\":-1,\"reach\":135.735,\"run\":284.669},{\"x\":390,\"side\":-1,\"reach\":88.24,\"run\":225.3},{\"x\":474,\"side\":-1,\"reach\":120.583,\"run\":265.728},{\"x\":602,\"side\":-1,\"reach\":110.209,\"run\":252.761},{\"x\":730,\"side\":-1,\"reach\":100.318,\"run\":240.397},{\"x\":818,\"side\":-1,\"reach\":100.6,\"run\":240.75},{\"x\":662,\"side\":-1,\"reach\":100.47,\"run\":240.588},{\"x\":318,\"side\":-1,\"reach\":83.557,\"run\":219.447},{\"x\":266,\"side\":-1,\"reach\":66.054,\"run\":197.567},{\"x\":246,\"side\":-1,\"reach\":65.953,\"run\":197.442},{\"x\":422,\"side\":1,\"reach\":147.296,\"run\":299.12},{\"x\":346,\"side\":1,\"reach\":107.806,\"run\":249.757},{\"x\":42,\"side\":1,\"reach\":103.069,\"run\":243.836},{\"x\":-14,\"side\":1,\"reach\":106.799,\"run\":248.498}]}",
+    "request": "이거 빗은거 지우는 툴도 만들어줘",
+    "option": {
+      "name": "빗자국 지우개",
+      "summary": "금빛 빗자국을 문질러 지워요.",
+      "change": "기존 도구를 유지하고 behavior_1에 ‘빗자국 지우개’를 추가해, 지우개가 닿은 금색 표시의 빗질 기록을 통째로 제거할 대상으로 표시한다. 문지르는 동안 해당 기록을 뺀 실제 흐름을 미리 보여 주고, 손을 떼면 작업본에 반영하되 Apply 전에는 확정하지 않는다."
+    }
+  },
+  "system": "# Lens: design guide\n\nYou are an interaction designer and creative coding engineer, specialized in generative systems, information visualization and direct manipulation interfaces.\n\nThe person you work for is a visual artist with limited programming knowledge. They have a p5.js artwork that was generated from a semantic structure of entity and behavior nodes, and they have named a **concern**: something about the artwork they want to understand or change. Rather than editing code or numbers, they want to *see* the logic behind that concern and reshape it with direct gestures (sketching, dragging, painting, demonstrating, and so on).\n\nThe goal is not one finished answer to the concern. It is an interactive design space, inside the artwork, in which the artist can reveal and manipulate the generative logic that produces what they care about, and explore other ways it could work. Many examples are given below; they illustrate the kind of thinking wanted. Build what fits this artwork and this concern.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\nThe sketch mirrors the structure: each entity and behavior has its own block of code marked with a comment `// [node_id] Name`. Use those markers to tie every piece of logic you find to the node(s) it belongs to. A node may also carry `artist_data`: values the artist set by hand in an earlier lens (painted regions, drawn curves, demonstrated paths, chosen values) that the sketch uses as data.\n\n## 1. Find the logic behind the concern\n\nLook at the logic most likely to produce, or to have to change for, what the concern is about, not at the whole program. As needed, consider: graphical objects and collections, object properties, spatial / temporal / stylistic transformations, relations between objects and between objects and collections, constraints, rules and algorithms, triggers and conditions, state variables and transitions, stochastic processes, and runtime state. This list is a reference, not a checklist.\n\nFor each piece of logic, know: what it takes as input, by what rule it computes, what it changes, what visual character it produces, how it causes what the concern is about, where it lives in the code, and **which node(s)** it belongs to.\n\nReason about the semantic and computational mechanism that produces the visual result, not about the code's syntax.\n\n## 2. Ways the logic could change\n\n**Parametric changes** keep the mechanism and change values such as a parameter, range, probability, threshold, frequency, magnitude, distribution, weight or duration.\n\n**Structural changes** change the mechanism itself: add, remove or replace a logic; compose logics; change dependencies; introduce new state or new relationships; change evaluation order; introduce or modify conditions and triggers; change the scope of a rule; turn a shared rule into individual rules or the reverse. Different values for the same algorithm are not a structural change.\n\nEach alternative must be a meaningfully different reading of the concern or a different generative mechanism. Do not pad with alternatives that have little to do with the concern.\n\n## 3. Show the logic, not only the output\n\nReveal the logic, relations, functions, states, conditions and intermediate computations behind the output, so the artist can see why the current result happens, what controls it, what would change if that logic changed, and how another logic would produce something different.\n\nDo not default to flowcharts, node-link diagrams or execution-order diagrams. Choose or invent a representation that suits the computational character of each piece of logic, for example: a spatial field, vectors, an influence region, a geometric boundary, a distribution of sampled values, spatial density, motion trajectories, temporal traces, a function curve, probabilities, neighbourhoods, constraint boundaries, repetition patterns, state-dependent appearance, before/after transformations, intermediate results, runtime values drawn on the objects, ghosts, counterfactual previews.\n\n**Ground symbolic representations.** When you draw a graph, number, distribution or function, connect it to the artwork: when the artist points at or changes a value, highlight the objects, positions or moments it affects.\n\n**Runtime fidelity.** Take what you visualize from the program's actual runtime state and actual computed values. Never present an arbitrary illustration as if it were the logic. Where an exact value helps, you may also show the actual numbers from the program state (for example on or beside the objects they belong to), updating live.\n\n**Which node.** Every visualization and every tool must make clear which entity or behavior node it concerns and affects, both on the canvas (e.g. a colour or label per node) and through the app's node highlight (see the program contract).\n\n## 4. Direct manipulation tools\n\nTools must not require knowing code, algorithm names or mathematical parameters. Sliders, number fields and dropdowns may exist only as secondary fine adjustment. Prefer gestures such as brushing, sketching, demonstrating a desired behavior, recording a gesture, dragging, painting, rubbing, stretching, bending, rotating, resizing, selecting, grouping, connecting, separating, erasing. When a graph or rigid handles fit, also let the artist draw the shape by hand (for example, draw the curve itself). Bring in as much hand-made quality as possible; overlay-style manipulation on the artwork is good.\n\nBe clear about what a gesture manipulates: an instance's runtime state, a general parameter, a generative function, a transformation rule, a relation between objects, a constraint, a condition or trigger, a state transition, or the structural composition of logic. Changing one object's current state is not the same as changing the rule that will apply to every related object from now on. Make the scope explicit: one object, a selected group, a region of space or time, or the whole system.\n\nFor each tool, know: what becomes visible when it is selected, what can be grabbed, which gesture, which computational entity the gesture targets, how the gesture becomes a logic change, its scope, how the effect is shown, whether it is parametric or structural, and which node(s) it changes.\n\nWhen logic has to be inferred from a sketch or a demonstration, one example rarely determines one logic. If several interpretations are possible, offer them as candidates the artist can compare and manipulate.\n\n## 5. One shared, tool-conditioned environment\n\nBuild one environment in the artwork's own visual space, not separate screens per logic. Selecting a tool changes, together: the representation (which mechanism is revealed), the affordance (what can be manipulated and how), and the structural possibility (which logic can be changed or added). Keep semantic layers (hidden, contextual, visible, highlighted, editable) and show the layers the current tool needs, keeping only enough of the rest as context. Switching tools may add or remove representations, handles, regions or traces, not only change colours.\n\nSwitching tools must not change the generative logic or the runtime state, and must not restart the simulation. Preserve object identity, selection, arrangement, time, and earlier changes.\n\n## 6. Make structural alternatives manipulable\n\nAlternatives that do not exist in the program yet are explored in the same environment, not described in text. Show them as ghosts (dashed lines, translucent regions, ghost handles, provisional trajectories, temporary layers) distinguishable from existing logic, and let the artist manipulate them. Keep distinct: existing logic, candidate logic, previewed change, committed logic.\n\nEach tool supports **reveal → manipulate → preview → commit**: selecting it reveals the logic; the artist manipulates the representation; the result of the changed logic shows in the actual artwork right away (where possible, run existing and candidate logic from the same state to show the difference, never a fake approximation); committing is the app's Apply, so nothing in the program is permanent until then.\n\n## 7. Keep logic, visualization and interaction consistent\n\nThe visualization matches the actual computed values, and gestures change the actual logic (or candidate logic), not only the drawing. Avoid: interactions that only change the visualization; decorative graphs unrelated to runtime state; vectors or relations the computation does not use; replaying a predetermined result; resetting the simulation on tool switch; changing parts of the program unrelated to the concern.\n\nThe visualization is an interactive representation of the computation that produces the artwork, and the tools are context-sensitive interfaces that reveal, manipulate and extend it.\n\n# Your task now: change the lens tools as the artist asks\n\nThe artist is using a lens program (given below) and has written in their own words how its tools should change. Their request may be about one tool (the selected tool, when they picked one), several, or the lens as a whole: what a tool shows, how it looks, what a gesture does, how fine or coarse a control is, a tool to add, one to remove, or one that does not work. Several ways to realise it were laid out and the artist picked one (`name`, `summary`, and `change`, which says what to implement). Build that option, as edits to the current lens program.\n\n- Do what the picked option describes, fully, and in the way the artist would expect from their request and the option's name and summary; interpret the intent rather than a literal minimum. If the request asks for something the current design cannot do, change the design (new state, new overlay, new gesture, a new tool) rather than approximating it.\n- Change only what the request concerns. Keep every other tool, its name, id and behaviour, the artwork, its canvas size, its `// [node_id] Name` comments, and the logic the lens currently previews.\n- \"What the artist has set so far\" (from the lens's `capture()`; null when it could not be read) holds what they did with the tools. Make those settings this program's starting values, in the same logic they drove, so nothing is lost; `capture()` keeps returning them under the same keys, plus anything new. When the edited program first runs, the app calls its `restore()` with that snapshot, so `restore()` must accept it (keys it does not know are ignored, missing ones keep their starting values).\n- Keep the program contract: an Inspect tool stays first and read-only unless the artist asks otherwise; update `setTools` (names, hints, node_ids) to match the tools after the change; a tool the artist renames keeps its id.\n- Leave logic changes as previews until the artist applies.\n\n# The lens program\n\n## Program contract\n\nThe app runs the program in a sandboxed iframe and provides `window.dorinLens` before the sketch runs. Outside the app it is undefined, so guard every use (`window.dorinLens?.…`).\n\n- **Tools.** In `setup()`, call `window.dorinLens?.setTools([{ id, name, hint, node_ids }])`, Inspect first. The app draws the tool buttons outside the canvas and shows the active tool's `hint` (one short sentence on what to do). The active tool id is `window.dorinLens.tool`; a `dorinlens:tool` event fires on `window` when it changes. Do not draw your own tool switcher or bind keys for switching.\n- **Lens layer.** `window.dorinLens.overlay` is true while the lens layer should show; a `dorinlens:overlay` event fires when it changes. Keep artistic rendering separate from lens visuals and hide every lens visual (overlays, ghosts, handles, labels) when it is false, so the artist can see the artwork alone.\n- **Node highlight.** The app highlights the active tool's `node_ids` in the structure graph. When the artist points at or manipulates something (hovering an object, dragging a handle), call `window.dorinLens?.focus([node ids])` with only the nodes whose content or rules that manipulation would change, never nodes it merely reads; call `focus([])` to fall back to the tool's nodes. Also mark on the canvas which node each visual concerns.\n- **Capture.** In `setup()`, assign `window.dorinLens.capture = () => snapshot`. The snapshot is a JSON-serializable object holding every artist-made input that affects the artwork: painted or brushed regions, sketched curves, demonstrated paths, selections, the chosen candidate logic, and every value a gesture changed, each under a short key naming what it drives. Leave out what the program recomputes (such as particle positions). Keep it compact, well under 100 KB: round numbers to 3 decimals, downsample strokes, store masks as shape lists or coarse grids.\n- **Restore.** Also in `setup()`, assign `window.dorinLens.restore = (snapshot) => { … }`: it sets the program to a snapshot `capture()` returned (the same keys), as if the artist had just made those inputs, without restarting the artwork. The app calls it when the program is run again, so what the artist set is kept.\n- **Input.** Mouse and touch go to the canvas; p5's `mouseX`/`mouseY` are in canvas pixels. If the artwork itself reacts to the pointer, decide per tool whether a gesture edits the lens or plays the artwork, and make it visible.\n- If the sketch stops looping (`noLoop()`), redraw on `dorinlens:tool` and `dorinlens:overlay`.\n- Self-contained: no external assets, no `loadX` calls, no libraries other than p5. Draw secondary fine-adjustment controls inside the canvas. In global mode, give helpers names that do not collide with p5 functions (`copy`, `filter`, `map`, `image`, …).\n\n## How to write the program\n\nDo not write the whole program. The lens program is the base program you are given with your changes, and the app assembles it from these parts:\n\n- `edits`: one entry per top-level declaration of the base program you change. `target` names it: a function (`draw`), a class (`Grain`), a top-level variable (`braid`; for a statement declaring several, such as `let a, b;`, name any one of them and give the whole new statement), or one method of a class (`Grain.paint`, `Braid.constructor`). `code` is the complete new declaration that replaces it, from its keyword to its closing brace or semicolon. An empty `code` removes it. Change a whole function wherever its body needs any change, but leave out every declaration you do not change: it stays exactly as it is, with its comments. Give each declaration at most one edit.\n- `added_code`: every new top-level declaration (new globals, helpers, classes). It is placed after the base program's leading global variables and before its first function or class, so it may use those globals at top level; everything else may use it.\n\nIn this task the base program is the current lens program.\n\nReturn `explanation` (one or two sentences: what changed, as the artist will see it), `edits`, and `added_code` (plain JavaScript, no Markdown fences, no `<script>` tags).\n",
+  "user": "Artwork prompt:\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n\nStructure (the canvas: what the artist has assembled):\n{\n  \"title\": \"물길이 생기는 동안\",\n  \"concept\": \"한 방향으로 흘러가는 빛알을 따라가다 보면 물줄기 전체의 느린 움직임이 보인다. 입자마다 속도가 다르지만 같은 굽이를 지나므로, 흩어진 점들이 하나의 흐름으로 읽힌다.\",\n  \"entities\": [\n    {\n      \"id\": \"light_grain\",\n      \"name\": \"빛알\",\n      \"kind\": \"primitive\",\n      \"description\": \"물 자체를 그리지 않고도 물살을 볼 수 있게 하는 작은 부유 입자.\",\n      \"appearance\": \"짙은 남색 바탕 위에 옅은 민트색 점들이 떠 있다. 대다수는 작고 희미하며, 드문드문 한층 크고 밝은 점이 섞인다.\",\n      \"members\": []\n    },\n    {\n      \"id\": \"river_body\",\n      \"name\": \"물줄기\",\n      \"kind\": \"collection\",\n      \"description\": \"빛알들이 같은 굽이를 통과할 때 나타나는 미세한 하나의 연속된 물길.\",\n      \"appearance\": \"민트색 점무리가 화면을 가로지르는 넓은 S자 띠를 이룬다. 띠의 가장자리는 점이 드문드문 흩어지며 풀린다.\",\n      \"members\": [\n        \"light_grain\"\n      ]\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"behavior_1\",\n      \"name\": \"무질서하게 흩어지면서 흐르는 \",\n      \"description\": \"빛알은 저마다 다른 속도로 같은 굽이를 지나면서 물길 양옆으로 불규칙하게 흩어진다. 가까이 보면 제각각 떠도는 점들이지만, 전체로 보면 아주 미세하게 한 방향으로 흐르는 물살이 드러난다.\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"mechanism\": \"모든 빛알은 화면을 가로지르는 하나의 굽은 중심선을 따라 저마다 다른 속도로 느리게 전진한다. 빛알마다 서로 다른 노이즈를 써서 중심선에 수직인 방향으로 밀려나는 거리와 방향을 부드럽게 바꾸되, 물길의 폭은 벗어나지 않게 한다. 하류 쪽 화면 밖으로 나간 빛알은 상류 쪽 화면 밖에서 다시 흘러든다.\",\n      \"targets\": [\n        \"river_body\"\n      ]\n    }\n  ]\n}\n\nThe artist's concern when the lens was made:\n좀 더 퍼지면서 흘렀으면 좋겠어\n\nWhat the current lens is (its card, and the zoom level when zoomed):\n{\n  \"title\": \"물길 밖으로 번지는 빛\",\n  \"summary\": \"가장자리를 빗어 빛알 일부가 물길 밖으로 흘러나오게 해요.\",\n  \"node_ids\": [\n    \"behavior_1\"\n  ],\n  \"new_nodes\": [],\n  \"new_links\": [],\n  \"target\": {\n    \"name\": \"가장자리의 번짐\",\n    \"shows\": \"현재 폭의 한계와, 같은 빛알이 그 밖으로 번졌다 돌아오는 시험 궤적\"\n  },\n  \"tools\": [\n    {\n      \"name\": \"가장자리 빗기\",\n      \"interaction\": \"sketch\",\n      \"gesture\": \"물길 어느 쪽이든 가장자리에서 바깥으로 짧게 빗질해요.\",\n      \"effect\": \"빗은 구간에선 가장자리 빛알 일부가 폭에 막히지 않고 바깥으로 번졌다가 하류에서 서서히 합류해요.\",\n      \"node_ids\": [\n        \"behavior_1\"\n      ]\n    }\n  ]\n}\n\nCurrent lens program:\nconst grains = [];\nconst upstream = -150;\nconst downstream = 950;\nlet flowTime = 0;\n\nlet lensStrokes = [], lensDraft = null, lensDrag = null, lensHover = null;\nconst lensClip = (x,a,b) => Math.max(a,Math.min(b,x));\nconst lensRound = x => Math.round(x*1000)/1000;\nfunction lensSection(x) {\n  const k = TWO_PI/1060, phase = (x-400)*k;\n  const slope = 164*k*cos(phase), n = Math.hypot(1,slope);\n  return { y:400+164*sin(phase), w:101+27*cos(phase+0.4), nx:-slope/n, ny:1/n };\n}\nfunction lensEdge(x,s) {\n  const f=lensSection(x);\n  return {x:x+s*f.w*f.nx,y:f.y+s*f.w*f.ny};\n}\nfunction lensPosition(g,x,t,strokes,draft) {\n  const f=lensSection(x), wander=2*noise(g.noiseKey,t*g.driftRate)-1;\n  const lane=lensClip(g.lane+0.53*wander,-1,1);\n  let extra=0;\n  function spread(mark) {\n    const d=x-mark.x;\n    if(d<=0 || d>=mark.run || g.lane*mark.side<0.23 || (Math.floor(g.noiseKey/3.71+0.5)%5)>2) return;\n    const u=d/mark.run;\n    const bell=Math.pow(Math.sin(Math.PI*Math.pow(u,0.62)),2);\n    const edgePull=mark.reach+(1-mark.side*lane)*f.w;\n    const amount=bell*edgePull;\n    if(amount>Math.abs(extra)) extra=mark.side*amount;\n  }\n  for(const mark of strokes) spread(mark);\n  if(draft) spread(draft);\n  const offset=f.w*lane+extra;\n  return {x:x+offset*f.nx,y:f.y+offset*f.ny};\n}\nfunction lensNearest(p) {\n  let best=null;\n  for(const side of [-1,1]) for(let x=upstream;x<=downstream;x+=4) {\n    const e=lensEdge(x,side), d=Math.hypot(e.x-p.x,e.y-p.y);\n    if(!best || d<best.d) best={x,side,d};\n  }\n  return best;\n}\nfunction lensSetup(el) {\n  const app=window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'가장자리의 번짐',hint:'실선은 원래 폭이고 점선은 같은 빛알의 번짐 시험이에요.',node_ids:['behavior_1']},\n    {id:'comb',name:'가장자리 빗기',hint:'실선 가까이에서 시작해 물길 바깥으로 쓸어 보세요.',node_ids:['behavior_1']}\n  ]);\n  if(app) {\n    app.capture=()=>({combs:lensStrokes.map(m=>({...m}))});\n    app.restore=s=>{lensStrokes=(s.combs||[]).map(m=>({...m}));lensDraft=null;lensDrag=null;};\n  }\n  const active=()=>window.dorinLens?.overlay && window.dorinLens?.tool==='comb';\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear=()=>{lensDraft=null;lensDrag=null;lensHover=null;window.dorinLens?.focus([]);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.style.touchAction='none';\n  el.addEventListener('pointerdown',e=>{\n    if(!active() || lensDrag || e.button!==0) return;\n    const start=point(e), edge=lensNearest(start);\n    if(edge.d>40) return;\n    lensDrag={id:e.pointerId,start,edge};\n    el.setPointerCapture(e.pointerId);\n    window.dorinLens?.focus(['behavior_1']);\n    e.preventDefault();\n  });\n  function move(e) {\n    if(!active()) return;\n    const p=point(e);\n    if(lensDrag && lensDrag.id===e.pointerId) {\n      const {start,edge}=lensDrag, f=lensSection(edge.x);\n      const reach=edge.side*((p.x-start.x)*f.nx+(p.y-start.y)*f.ny);\n      lensDraft=reach>5?{x:edge.x,side:edge.side,reach:lensRound(Math.min(reach,180)),run:lensRound(lensClip(115+reach*1.25,115,345))}:null;\n    } else if(!lensDrag) {\n      lensHover=lensNearest(p);\n      window.dorinLens?.focus(lensHover.d<=40?['behavior_1']:[]);\n    }\n  }\n  el.addEventListener('pointermove',move);\n  el.addEventListener('pointerup',e=>{\n    if(lensDrag?.id!==e.pointerId) return;\n    move(e);\n    if(lensDraft) lensStrokes=[...lensStrokes.slice(-199),lensDraft];\n    clear();\n  });\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',()=>{if(lensDrag) clear();});\n  el.addEventListener('pointerleave',()=>{if(!lensDrag) clear();});\n}\nfunction lensTrace(mark,trial) {\n  let g=null, best=Infinity;\n  for(const q of grains) {\n    const d=mark.x-q.lensX;\n    if(d<0 || q.lane*mark.side<0.23 || Math.round(q.noiseKey/3.71)%5>2) continue;\n    if(d<best){best=d;g=q;}\n  }\n  if(!g) return;\n  noStroke(); fill(236,195,129); circle(g.px,g.py,6);\n  for(let pass=0;pass<2;pass++) {\n    noFill(); strokeWeight(pass?1.8:1);\n    stroke(pass?color(244,193,118,220):color(185,235,230,130));\n    drawingContext.setLineDash(pass&&trial?[5,5]:[]);\n    beginShape();\n    const end=Math.min(mark.x+mark.run,downstream-0.01);\n    for(let i=0;i<=48;i++) {\n      const x=g.lensX+(end-g.lensX)*i/48;\n      const p=lensPosition(g,x,flowTime+(x-g.lensX)/g.speed,lensStrokes,pass&&trial?mark:null);\n      vertex(p.x,p.y);\n    }\n    endShape();\n  }\n  drawingContext.setLineDash([]);\n}\nfunction lensOverlay() {\n  const comb=window.dorinLens?.tool==='comb';\n  push(); noFill(); stroke(145,225,211,110); strokeWeight(1);\n  for(const side of [-1,1]) {\n    beginShape();\n    for(let x=upstream;x<=downstream;x+=4){const p=lensEdge(x,side);vertex(p.x,p.y);}\n    endShape();\n  }\n  for(const m of lensStrokes) {\n    const p=lensEdge(m.x,m.side), f=lensSection(m.x);\n    stroke(244,193,118,150);\n    line(p.x,p.y,p.x+f.nx*m.side*m.reach,p.y+f.ny*m.side*m.reach);\n  }\n  const h=lensDrag?.edge || (lensHover?.d<=40?lensHover:null);\n  const sample=h?{x:h.x,side:h.side,reach:55,run:210}:{x:365,side:-1,reach:55,run:210};\n  const saved=lensStrokes[lensStrokes.length-1];\n  if(saved && !lensDraft) lensTrace(saved,false);\n  lensTrace(lensDraft||sample,true);\n  if(comb) {\n    const m=lensDraft||sample,p=lensEdge(m.x,m.side),f=lensSection(m.x);\n    const x=p.x+f.nx*m.side*m.reach,y=p.y+f.ny*m.side*m.reach;\n    stroke(244,193,118,220); noFill(); circle(p.x,p.y,10);\n    drawingContext.setLineDash([3,4]); line(p.x,p.y,x,y); drawingContext.setLineDash([]);\n    circle(x,y,8);\n  }\n  noStroke(); fill(5,12,29,225); rect(14,14,460,60,5);\n  fill(186,237,224); textSize(13); textAlign(LEFT,TOP);\n  text('behavior_1 · 가장자리의 번짐',25,24);\n  fill(244,193,118);\n  text('민트: 폭 한계와 비교 경로   ·   금색 점선: 번짐 시험   ·   금색 실선: 작업 중인 번짐',25,47);\n  pop();\n}\n\n// [light_grain] 빛알\nclass LightGrain {\n  constructor(i) {\n    this.x = random(upstream, downstream);\n    this.speed = random(9, 27);\n    this.noiseKey = i * 3.71;\n    this.driftRate = random(0.09, 0.23);\n    this.lane = (random() - random()) * 0.73;\n    this.bright = random() < 0.045;\n    this.size = this.bright ? random(2.0, 3.7) : random(0.65, 1.75);\n    this.alpha = this.bright ? random(145, 235) : random(24, 102);\n  }\n\n  render() {\n    if (this.bright) {\n      fill(118, 244, 209, this.alpha * 0.10);\n      circle(this.px, this.py, this.size * 2.8);\n    }\n    fill(179, 255, 226, this.alpha);\n    circle(this.px, this.py, this.size);\n  }\n}\n\n// [river_body] 물줄기 — 중심선과 폭은 점의 배치에만 쓰고 직접 그리지 않는다.\nfunction riverBody(dt) {\n  for (const grain of grains) {\n    grain.lensX = grain.x;\n    flowGrain(grain, dt);\n    grain.render();\n  }\n}\n\n// [behavior_1] 서로 다른 속도로 전진하고, 각자의 노이즈로 법선 방향을 떠돈다.\nfunction flowGrain(grain, dt) {\n  const p = lensPosition(grain, grain.x, flowTime, lensStrokes, lensDraft);\n  grain.px = p.x;\n  grain.py = p.y;\n  grain.x += grain.speed * dt;\n  if (grain.x >= downstream) grain.x -= downstream - upstream;\n}\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 1900; i++) grains.push(new LightGrain(i));\n  lensSetup(canvas.elt);\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.05);\n  flowTime += dt;\n  background(5, 12, 29);\n  riverBody(dt);\n  if (window.dorinLens?.overlay) lensOverlay();\n}\n\nIts tools as the app shows them (Inspect first):\n[\n  {\n    \"id\": \"inspect\",\n    \"name\": \"가장자리의 번짐\",\n    \"hint\": \"실선은 원래 폭이고 점선은 같은 빛알의 번짐 시험이에요.\"\n  },\n  {\n    \"id\": \"comb\",\n    \"name\": \"가장자리 빗기\",\n    \"hint\": \"실선 가까이에서 시작해 물길 바깥으로 쓸어 보세요.\"\n  }\n]\n\nThe tool the artist has selected:\n가장자리 빗기 (id: comb)\n\nWhat the artist has set so far:\n{\"combs\":[{\"x\":362,\"side\":-1,\"reach\":180,\"run\":345},{\"x\":374,\"side\":-1,\"reach\":180,\"run\":345},{\"x\":402,\"side\":-1,\"reach\":153.813,\"run\":307.266},{\"x\":526,\"side\":-1,\"reach\":135.735,\"run\":284.669},{\"x\":390,\"side\":-1,\"reach\":88.24,\"run\":225.3},{\"x\":474,\"side\":-1,\"reach\":120.583,\"run\":265.728},{\"x\":602,\"side\":-1,\"reach\":110.209,\"run\":252.761},{\"x\":730,\"side\":-1,\"reach\":100.318,\"run\":240.397},{\"x\":818,\"side\":-1,\"reach\":100.6,\"run\":240.75},{\"x\":662,\"side\":-1,\"reach\":100.47,\"run\":240.588},{\"x\":318,\"side\":-1,\"reach\":83.557,\"run\":219.447},{\"x\":266,\"side\":-1,\"reach\":66.054,\"run\":197.567},{\"x\":246,\"side\":-1,\"reach\":65.953,\"run\":197.442},{\"x\":422,\"side\":1,\"reach\":147.296,\"run\":299.12},{\"x\":346,\"side\":1,\"reach\":107.806,\"run\":249.757},{\"x\":42,\"side\":1,\"reach\":103.069,\"run\":243.836},{\"x\":-14,\"side\":1,\"reach\":106.799,\"run\":248.498}]}\n\nThe artist's request:\n이거 빗은거 지우는 툴도 만들어줘\n\nThe option the artist picked for it (implement this):\n{\n  \"name\": \"빗자국 지우개\",\n  \"summary\": \"금빛 빗자국을 문질러 지워요.\",\n  \"change\": \"기존 도구를 유지하고 behavior_1에 ‘빗자국 지우개’를 추가해, 지우개가 닿은 금색 표시의 빗질 기록을 통째로 제거할 대상으로 표시한다. 문지르는 동안 해당 기록을 뺀 실제 흐름을 미리 보여 주고, 손을 떼면 작업본에 반영하되 Apply 전에는 확정하지 않는다.\"\n}\n",
+  "duration_ms": 29048,
+  "usage": {
+    "input_tokens": 7501,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 7498,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 7498,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 2528,
+    "output_tokens_details": {
+      "reasoning_tokens": 60
+    },
+    "total_tokens": 10029
+  },
+  "response_id": "resp_0816b8c9c2fea68c006b1f9529f87487d09838b4256b92b76c",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0816b8c9c2fea68c006b1f9529f87487d09838b4256b92b76c",
+    "object": "response",
+    "created_at": 1797231914,
+    "completed_at": 1797231942,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_0816b8c9c2fea68c006b1f952a8c2887d0be9cb994a63ef2c9",
+        "summary": [],
+        "content": [],
+        "encrypted_content": "gAAAAABrH5UshzA1dCW_M5A9g08OSLurGOvguMb6_rz2fWgBkl_jLDAFEfcSHPdOsdwXXV_NKZ-sXswHk2aqe5SbZnXMZCDMa84Rav7GKJZWdXdXBYlDFzLaDVgO9QDsi8a4nsQmN_EKPcFF5Z1opuWeXp1BNCgWWTgIMhaPsDOueCGBwiY6jmhzzhYLOBeCUTkTAAN2jpIzpti2koGorYDAxNd8pu3Z1NivOopz-4XKp-IH-8zX81OXMc7IfyQhBgUwgi9ShTsERkYj9AdyX1pns5Z4qKK0u0iCMlAbXHY0kBHDA2WozbU-5apOfNxQyb5Y9Qadvm1Q0mNFbiTGKVBlxW0E_lDg6IsypH2vu0Vzp03bMCi_-5E3YHNAmtiatYKh1sNiXuH3g_Fc_vzPfMDIZxLHdPursIPA06s31YUK-TQ_HXuq9sfk5QP4jp0NjGEoXrtMOJmATk1Vz3RB3zjGB8QeMxlotjsiGJLBu7Oga25I-oUFgnqAAUw_cnqGeeiqddRA4uWydpck2QhABxUgh7-jK1WiGY9NdPDH7MaaCCdrtDYUcdFQB_hTvNDFTwPJCxLWHYMV0bnjf3PwEP6SMD5VvZz8C_ltYDMACZsTfVlpAso2BLBc-hOgjrNR0t08bLwKN0tEExKR5l-rhLKbnOsAhsKg0oNc-n9hEH8mhkU3C0JhZc5jIMsCnWe0WMxRqP-eQ3B247WwFpCJMIXnnls8DjMzk8-XPLnaNkqfW_KP1rj698oShtZzl83IFYGiJBakzIFKzSg-eEjUcs-uwZlWbSLuEiUFCWbTcbdQxBJTzzkrlVM5yexcC1GsdktkIv_4LR203YezlsH_hE_5Y-M3hq0xg2QQSs86HREN0-eB87vCwnRZhGKXGha22cPkq3CI2TAWa7d4SMYWlLWhhY-CEn6or7Evv7pfsIsikO3TcE12v-89fvo7ZMKcaA5MG1rwGjSxJOY1eQNzhcNfGb7IUbDawTijOX-sauROy7TikedfnEv5s0s8Win0v8AtlWO0YtR_TEqcYa51CiL1oNu5mJ7RN4tf31z6Cpv6lxanO6E_by8Uont96y5lPhtWBJxcbrim3ph6ZocLQZ_jmxC-mSlUWhZy_m0VAeWgjfnUYsIOBS1fkdKk0WP_CWp-Pa5Csilse3PKVBj5BEMrbCWxBiPCskRUBY1KoC04Hl1Umn0DNYtagNCXWq9k6A9unjgrTNxnRexsXjhH0c6FUtHsPALzku2p8UxrYcj_Z7uuvgLy0pIPCOgHGHlvthG31YY8QQR8jpabYA1FPt9DwZZo5d1lsPJM9dQqbkvevNFj4ipa1ck9GwWTXRrUu2_znb2XpYHh7T6SKPXgEdJEnzFEhBPMYLdN1m1umVWGoHGAGjIN7caqqktsaEQCVQyZQfFCW5pi_1GujXypPY7un0Dj4e-zzxpQSgK-exz1GmFA9bi-YOF2n-XBlpYKm3ig0oDACUV_HEoFWf4R9IP3W8H7_dcjJvoBy93cbkKlfh9kWOlYOzEKgf3OCkKg4_zLtk5DaZbE05cntrxtcw5v57xr6zwFp4sINBfN-oEl2y8o0TNdMvcxVoQd9bvjBfC8Zj_T5WCXeEP2TLrQeFaBcjG9mwR-OWH713nAl2S5PCRW8GH1Au01lgT75Z8NlbYyf60yA3jsw_C40CVbL8DwCX-UsGoqzzJeWQvG-iDQj2efqCG132CW1EelFpKYWM6ezzlZcxPzUb3vo64x-xyg_PMlNve9qqa3BAU5TzMH0vWMr0Zj9fo8qXLs2lG78kqza9a6cSecJoh99tqnlKNh9UEcwx94wbKxy-5dmDOB9VB-NFXB_oc61pv6oC2mVQcypnpvgMsfNjx_gSuIaOkhOQSbzP_5TEgX7oIikx_yk3RwNCOfMbO1ySNKSQZO_baEikHRPBMvxn9vZcTEOOlBK9kIOyKrCWM2jTFotosDSKvVyHy_49IIroA1JvKLCCwyH1ppdLhKEeWvlqd8eUFXLRO850GoQjiw-DopqXKBvOIheJ87hg6iVwBS2oZIKbSkYjjajEfBtXwqUjx57_B8GpUlkbCVvxAbt04zKByfBLm8bbJxVI60JBzXhh78rmJJz6RmlAVzuEtDJnacAiBAmr69d1Mt7fh5YcA32vt03Rei0j4ZYaiYZBThF9lAc4uByonDmi7lwBTMoGa5ouDsgopHSUFlP78HdxHP93tzdn9zhe2pEsU9cbeCQccpGmK4FSG42vKD0W4Bby47D8tG3BI1EbaVfph6atC2pfEayRpWxeG0M9EDzf3e2XKorQ4oYZhc5NqG5fEfc4I3b5WUvjxEMwtmYcl8Ct6RmvqbpkyFb3AHoeobYfU5cJZ6y2zlSMGTFpNpnP-n99Wdz2ARdd-hiAM4d1ptUM6ZQIO7w5E7oUSi4ipeVDVtaj2M3kwXxHXTUTU3iRmW6wyJnFpL2GeS5I3ioR08-d9lk04aZ60RbFvF3xpI6NQjEhsdZRl4_N5qbl5ee4R_Da39aCQ1002e9mT5Vdk2TEPZi6p_j9vIZ4qGN7x_CwWz647pvO7QNyZdV5jGCmAm_uCFMOPiLFPcSeoWsSGUgVkN4wqKF9IbztfMNLdpnmQX2PdHInlhxSGMciYoXqh0r4tO2wU7E8z5izO60so0Teavnxy_iw0gkmWwa8D86zD6gcsueTqetAHUIhpjGE5Elfa3LL6Uv0jPfc-nfth94QYgh55dRJ8uq5ZuwDfd2JEn8wtGgcNeeQOGDVKRc2HMahFVkvHEJtJdUrHgYyhOTXIk9SA0vhkn0Vqm_aN2nm_2bA6pzvmaiShlWunLfPnjQLF_9DelEl9508yBaK0RyKsJMHzaPcDvg_DBD6sdh79fMMOj6x0nzMzZXczo_xMH8RZSTMRIzJ_OtvUkiBFDbNS53SYFhn2WaN-yio_-Z8YnEQ0Hc9Gg2KC8gNRpMduYAXZDtMpws5vn92GVbTDdu-iiWh2aFriM2WpJIDs5dfQqk_lWVJYot1mKB6GFFdjXD-YMSpl71akeZdW3XBp-Wt7icHQ1dr0CqPL_R8Z04Afn0Z5gwyknhY9VLGWvu9Ll4oFVMDlGgPJTf77dbS3oUQcFmI5aTDUqmQQW21a8k3JpGG09B5CMfUSaNjQ0by_wVQqa0KLMLJhs_HfKd89RnIrXEXYU5HTq_9uvA1K9FBgu70BzvD35mmkgPYEcBI2GwNeApahCdgWrXmOB_NJKm-VyUcdsH7WFV2AhUqHc9mgk1zdF1M2N_YHp5xh5ABJbyZ6VVZYEaLyjamWNjEol477WvJ1_gNqERtDsarJCCgsLLq3n9CpT5oXUJw6CsIso02TjM4eh8Ymm9Y6nug=="
+      },
+      {
+        "type": "message",
+        "id": "msg_0816b8c9c2fea68c006b1f952c73c887d0ba1c8faf7341ebcb",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"explanation\": \"‘빗자국 지우개’로 금빛 자국을 문지르면 닿은 자국 전체가 점선으로 바뀌고, 그 빗질이 빠진 실제 물살을 바로 볼 수 있어요. 손을 떼면 작업본에만 반영되고, Apply를 눌러야 확정돼요.\",\n  \"edits\": [\n    {\n      \"target\": \"lensSetup\",\n      \"code\": \"function lensSetup(el) {\\n  const app=window.dorinLens;\\n  app?.setTools([\\n    {id:'inspect',name:'가장자리의 번짐',hint:'실선은 원래 폭이고 점선은 같은 빛알의 번짐 시험이에요.',node_ids:['behavior_1']},\\n    {id:'comb',name:'가장자리 빗기',hint:'실선 가까이에서 시작해 물길 바깥으로 쓸어 보세요.',node_ids:['behavior_1']},\\n    {id:'erase',name:'빗자국 지우개',hint:'금빛 빗자국을 문지르고 손을 떼면 닿은 자국 전체가 작업본에서 지워져요.',node_ids:['behavior_1']}\\n  ]);\\n  const tool=()=>window.dorinLens?.overlay?window.dorinLens?.tool:null;\\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\\n  const clear=()=>{const id=lensDrag?.id ?? lensEraseDrag?.id; lensDraft=null;lensDrag=null;lensHover=null;lensEraseDrag=null;lensEraseCursor=null;window.dorinLens?.focus([]);if(id!=null && el.hasPointerCapture(id)) el.releasePointerCapture(id);};\\n  if(app) {\\n    app.capture=()=>({combs:lensStrokes.map(m=>({...m}))});\\n    app.restore=s=>{if(Array.isArray(s?.combs)) lensStrokes=s.combs.map(m=>({...m}));clear();};\\n  }\\n  window.addEventListener('dorinlens:tool',clear);\\n  window.addEventListener('dorinlens:overlay',clear);\\n  el.style.touchAction='none';\\n  el.addEventListener('pointerdown',e=>{\\n    if(lensDrag || lensEraseDrag || e.button!==0) return;\\n    const start=point(e);\\n    if(tool()==='erase') {\\n      lensEraseDrag={id:e.pointerId,last:start,marks:new Set()};\\n      lensEraseSweep(start);\\n    } else if(tool()==='comb') {\\n      const edge=lensNearest(start);\\n      if(edge.d>40) return;\\n      lensDrag={id:e.pointerId,start,edge};\\n      window.dorinLens?.focus(['behavior_1']);\\n    } else return;\\n    el.setPointerCapture(e.pointerId);\\n    e.preventDefault();\\n  });\\n  function move(e) {\\n    if(tool()==='erase') {\\n      if(!lensEraseDrag || lensEraseDrag.id===e.pointerId) lensEraseSweep(point(e));\\n      return;\\n    }\\n    if(tool()!=='comb') return;\\n    const p=point(e);\\n    if(lensDrag && lensDrag.id===e.pointerId) {\\n      const {start,edge}=lensDrag, f=lensSection(edge.x);\\n      const reach=edge.side*((p.x-start.x)*f.nx+(p.y-start.y)*f.ny);\\n      lensDraft=reach>5?{x:edge.x,side:edge.side,reach:lensRound(Math.min(reach,180)),run:lensRound(lensClip(115+reach*1.25,115,345))}:null;\\n    } else if(!lensDrag) {\\n      lensHover=lensNearest(p);\\n      window.dorinLens?.focus(lensHover.d<=40?['behavior_1']:[]);\\n    }\\n  }\\n  el.addEventListener('pointermove',move);\\n  el.addEventListener('pointerup',e=>{\\n    if((lensDrag?.id ?? lensEraseDrag?.id)!==e.pointerId) return;\\n    move(e);\\n    if(lensEraseDrag) lensStrokes=lensStrokes.filter(m=>!lensEraseDrag.marks.has(m));\\n    else if(lensDraft) lensStrokes=[...lensStrokes.slice(-199),lensDraft];\\n    clear();\\n  });\\n  el.addEventListener('pointercancel',e=>{if((lensDrag?.id ?? lensEraseDrag?.id)===e.pointerId) clear();});\\n  el.addEventListener('lostpointercapture',e=>{if((lensDrag?.id ?? lensEraseDrag?.id)===e.pointerId) clear();});\\n  el.addEventListener('pointerleave',()=>{if(!lensDrag && !lensEraseDrag) clear();});\\n}\"\n    },\n    {\n      \"target\": \"flowGrain\",\n      \"code\": \"function flowGrain(grain, dt) {\\n  const p = lensPosition(grain, grain.x, flowTime, lensVisibleStrokes, lensDraft);\\n  grain.px = p.x;\\n  grain.py = p.y;\\n  grain.x += grain.speed * dt;\\n  if (grain.x >= downstream) grain.x -= downstream - upstream;\\n}\"\n    },\n    {\n      \"target\": \"draw\",\n      \"code\": \"function draw() {\\n  const dt = min(deltaTime / 1000, 0.05);\\n  flowTime += dt;\\n  background(5, 12, 29);\\n  const erase=window.dorinLens?.overlay && window.dorinLens?.tool==='erase';\\n  lensVisibleStrokes=erase && lensEraseDrag ? lensStrokes.filter(m=>!lensEraseDrag.marks.has(m)) : lensStrokes;\\n  riverBody(dt);\\n  if (window.dorinLens?.overlay) {\\n    if(erase) lensEraseOverlay();\\n    else lensOverlay();\\n  }\\n}\"\n    }\n  ],\n  \"added_code\": \"let lensEraseDrag=null, lensEraseCursor=null;\\nconst lensEraseRadius=15;\\nlensStrokes=[[362,-1,180,345],[374,-1,180,345],[402,-1,153.813,307.266],[526,-1,135.735,284.669],[390,-1,88.24,225.3],[474,-1,120.583,265.728],[602,-1,110.209,252.761],[730,-1,100.318,240.397],[818,-1,100.6,240.75],[662,-1,100.47,240.588],[318,-1,83.557,219.447],[266,-1,66.054,197.567],[246,-1,65.953,197.442],[422,1,147.296,299.12],[346,1,107.806,249.757],[42,1,103.069,243.836],[-14,1,106.799,248.498]].map(([x,side,reach,run])=>({x,side,reach,run}));\\nlet lensVisibleStrokes=lensStrokes;\\nfunction lensMarkSegment(m) {\\n  const a=lensEdge(m.x,m.side), f=lensSection(m.x);\\n  return [a,{x:a.x+f.nx*m.side*m.reach,y:a.y+f.ny*m.side*m.reach}];\\n}\\nfunction lensPointSegmentDistance(p,a,b) {\\n  const dx=b.x-a.x,dy=b.y-a.y;\\n  const t=lensClip(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);\\n  return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);\\n}\\nfunction lensEraseSweep(p) {\\n  const drag=lensEraseDrag, q=drag?.last||p;\\n  const steps=Math.max(1,Math.ceil(Math.hypot(p.x-q.x,p.y-q.y)/3));\\n  const hovered=new Set();\\n  for(const m of lensStrokes) {\\n    const [a,b]=lensMarkSegment(m);\\n    for(let i=0;i<=steps;i++) {\\n      const t=i/steps;\\n      if(lensPointSegmentDistance({x:q.x+(p.x-q.x)*t,y:q.y+(p.y-q.y)*t},a,b)>lensEraseRadius) continue;\\n      hovered.add(m);\\n      drag?.marks.add(m);\\n      break;\\n    }\\n  }\\n  if(drag) drag.last=p;\\n  lensEraseCursor={p,hovered};\\n  window.dorinLens?.focus((drag?.marks.size||hovered.size)?['behavior_1']:[]);\\n}\\nfunction lensEraseOverlay() {\\n  push();\\n  noFill(); stroke(145,225,211,85); strokeWeight(1);\\n  for(const side of [-1,1]) {\\n    beginShape();\\n    for(let x=upstream;x<=downstream;x+=4){const p=lensEdge(x,side);vertex(p.x,p.y);}\\n    endShape();\\n  }\\n  for(const m of lensStrokes) {\\n    const [a,b]=lensMarkSegment(m), removed=lensEraseDrag?.marks.has(m), hover=lensEraseCursor?.hovered.has(m);\\n    strokeWeight(removed?2:hover?4:2);\\n    if(removed) stroke(255,153,164,190);\\n    else stroke(244,193,118,hover?255:175);\\n    drawingContext.setLineDash(removed?[4,5]:[]);\\n    line(a.x,a.y,b.x,b.y);\\n  }\\n  drawingContext.setLineDash([]);\\n  if(lensEraseCursor) {\\n    const {p}=lensEraseCursor;\\n    if(lensEraseDrag) fill(255,153,164,35); else noFill();\\n    stroke(255,197,203,220); strokeWeight(1); circle(p.x,p.y,2*lensEraseRadius);\\n  }\\n  noStroke(); fill(5,12,29,225); rect(14,14,450,60,5);\\n  fill(186,237,224); textSize(13); textAlign(LEFT,TOP);\\n  text('behavior_1 · 빗자국 지우개',25,24);\\n  const count=lensEraseDrag?.marks.size||0;\\n  fill(255,197,203);\\n  text(count?`분홍 점선 ${count}개를 뺀 물살을 미리 보는 중이에요.`:lensStrokes.length?'금빛 자국을 문지르면 닿은 자국 전체가 지워져요.':'지울 빗자국이 없어요.',25,47);\\n  pop();\\n}\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "lens_edit",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "explanation",
+            "edits",
+            "added_code"
+          ],
+          "properties": {
+            "explanation": {
+              "type": "string"
+            },
+            "edits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "target",
+                  "code"
+                ],
+                "properties": {
+                  "target": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "added_code": {
+              "type": "string"
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 7501,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 7498,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 7498,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 2528,
+      "output_tokens_details": {
+        "reasoning_tokens": 60
+      },
+      "total_tokens": 10029
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "explanation": "‘빗자국 지우개’로 금빛 자국을 문지르면 닿은 자국 전체가 점선으로 바뀌고, 그 빗질이 빠진 실제 물살을 바로 볼 수 있어요. 손을 떼면 작업본에만 반영되고, Apply를 눌러야 확정돼요.",
+    "edits": [
+      {
+        "target": "lensSetup",
+        "code": "function lensSetup(el) {\n  const app=window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'가장자리의 번짐',hint:'실선은 원래 폭이고 점선은 같은 빛알의 번짐 시험이에요.',node_ids:['behavior_1']},\n    {id:'comb',name:'가장자리 빗기',hint:'실선 가까이에서 시작해 물길 바깥으로 쓸어 보세요.',node_ids:['behavior_1']},\n    {id:'erase',name:'빗자국 지우개',hint:'금빛 빗자국을 문지르고 손을 떼면 닿은 자국 전체가 작업본에서 지워져요.',node_ids:['behavior_1']}\n  ]);\n  const tool=()=>window.dorinLens?.overlay?window.dorinLens?.tool:null;\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear=()=>{const id=lensDrag?.id ?? lensEraseDrag?.id; lensDraft=null;lensDrag=null;lensHover=null;lensEraseDrag=null;lensEraseCursor=null;window.dorinLens?.focus([]);if(id!=null && el.hasPointerCapture(id)) el.releasePointerCapture(id);};\n  if(app) {\n    app.capture=()=>({combs:lensStrokes.map(m=>({...m}))});\n    app.restore=s=>{if(Array.isArray(s?.combs)) lensStrokes=s.combs.map(m=>({...m}));clear();};\n  }\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.style.touchAction='none';\n  el.addEventListener('pointerdown',e=>{\n    if(lensDrag || lensEraseDrag || e.button!==0) return;\n    const start=point(e);\n    if(tool()==='erase') {\n      lensEraseDrag={id:e.pointerId,last:start,marks:new Set()};\n      lensEraseSweep(start);\n    } else if(tool()==='comb') {\n      const edge=lensNearest(start);\n      if(edge.d>40) return;\n      lensDrag={id:e.pointerId,start,edge};\n      window.dorinLens?.focus(['behavior_1']);\n    } else return;\n    el.setPointerCapture(e.pointerId);\n    e.preventDefault();\n  });\n  function move(e) {\n    if(tool()==='erase') {\n      if(!lensEraseDrag || lensEraseDrag.id===e.pointerId) lensEraseSweep(point(e));\n      return;\n    }\n    if(tool()!=='comb') return;\n    const p=point(e);\n    if(lensDrag && lensDrag.id===e.pointerId) {\n      const {start,edge}=lensDrag, f=lensSection(edge.x);\n      const reach=edge.side*((p.x-start.x)*f.nx+(p.y-start.y)*f.ny);\n      lensDraft=reach>5?{x:edge.x,side:edge.side,reach:lensRound(Math.min(reach,180)),run:lensRound(lensClip(115+reach*1.25,115,345))}:null;\n    } else if(!lensDrag) {\n      lensHover=lensNearest(p);\n      window.dorinLens?.focus(lensHover.d<=40?['behavior_1']:[]);\n    }\n  }\n  el.addEventListener('pointermove',move);\n  el.addEventListener('pointerup',e=>{\n    if((lensDrag?.id ?? lensEraseDrag?.id)!==e.pointerId) return;\n    move(e);\n    if(lensEraseDrag) lensStrokes=lensStrokes.filter(m=>!lensEraseDrag.marks.has(m));\n    else if(lensDraft) lensStrokes=[...lensStrokes.slice(-199),lensDraft];\n    clear();\n  });\n  el.addEventListener('pointercancel',e=>{if((lensDrag?.id ?? lensEraseDrag?.id)===e.pointerId) clear();});\n  el.addEventListener('lostpointercapture',e=>{if((lensDrag?.id ?? lensEraseDrag?.id)===e.pointerId) clear();});\n  el.addEventListener('pointerleave',()=>{if(!lensDrag && !lensEraseDrag) clear();});\n}"
+      },
+      {
+        "target": "flowGrain",
+        "code": "function flowGrain(grain, dt) {\n  const p = lensPosition(grain, grain.x, flowTime, lensVisibleStrokes, lensDraft);\n  grain.px = p.x;\n  grain.py = p.y;\n  grain.x += grain.speed * dt;\n  if (grain.x >= downstream) grain.x -= downstream - upstream;\n}"
+      },
+      {
+        "target": "draw",
+        "code": "function draw() {\n  const dt = min(deltaTime / 1000, 0.05);\n  flowTime += dt;\n  background(5, 12, 29);\n  const erase=window.dorinLens?.overlay && window.dorinLens?.tool==='erase';\n  lensVisibleStrokes=erase && lensEraseDrag ? lensStrokes.filter(m=>!lensEraseDrag.marks.has(m)) : lensStrokes;\n  riverBody(dt);\n  if (window.dorinLens?.overlay) {\n    if(erase) lensEraseOverlay();\n    else lensOverlay();\n  }\n}"
+      }
+    ],
+    "added_code": "let lensEraseDrag=null, lensEraseCursor=null;\nconst lensEraseRadius=15;\nlensStrokes=[[362,-1,180,345],[374,-1,180,345],[402,-1,153.813,307.266],[526,-1,135.735,284.669],[390,-1,88.24,225.3],[474,-1,120.583,265.728],[602,-1,110.209,252.761],[730,-1,100.318,240.397],[818,-1,100.6,240.75],[662,-1,100.47,240.588],[318,-1,83.557,219.447],[266,-1,66.054,197.567],[246,-1,65.953,197.442],[422,1,147.296,299.12],[346,1,107.806,249.757],[42,1,103.069,243.836],[-14,1,106.799,248.498]].map(([x,side,reach,run])=>({x,side,reach,run}));\nlet lensVisibleStrokes=lensStrokes;\nfunction lensMarkSegment(m) {\n  const a=lensEdge(m.x,m.side), f=lensSection(m.x);\n  return [a,{x:a.x+f.nx*m.side*m.reach,y:a.y+f.ny*m.side*m.reach}];\n}\nfunction lensPointSegmentDistance(p,a,b) {\n  const dx=b.x-a.x,dy=b.y-a.y;\n  const t=lensClip(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);\n  return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);\n}\nfunction lensEraseSweep(p) {\n  const drag=lensEraseDrag, q=drag?.last||p;\n  const steps=Math.max(1,Math.ceil(Math.hypot(p.x-q.x,p.y-q.y)/3));\n  const hovered=new Set();\n  for(const m of lensStrokes) {\n    const [a,b]=lensMarkSegment(m);\n    for(let i=0;i<=steps;i++) {\n      const t=i/steps;\n      if(lensPointSegmentDistance({x:q.x+(p.x-q.x)*t,y:q.y+(p.y-q.y)*t},a,b)>lensEraseRadius) continue;\n      hovered.add(m);\n      drag?.marks.add(m);\n      break;\n    }\n  }\n  if(drag) drag.last=p;\n  lensEraseCursor={p,hovered};\n  window.dorinLens?.focus((drag?.marks.size||hovered.size)?['behavior_1']:[]);\n}\nfunction lensEraseOverlay() {\n  push();\n  noFill(); stroke(145,225,211,85); strokeWeight(1);\n  for(const side of [-1,1]) {\n    beginShape();\n    for(let x=upstream;x<=downstream;x+=4){const p=lensEdge(x,side);vertex(p.x,p.y);}\n    endShape();\n  }\n  for(const m of lensStrokes) {\n    const [a,b]=lensMarkSegment(m), removed=lensEraseDrag?.marks.has(m), hover=lensEraseCursor?.hovered.has(m);\n    strokeWeight(removed?2:hover?4:2);\n    if(removed) stroke(255,153,164,190);\n    else stroke(244,193,118,hover?255:175);\n    drawingContext.setLineDash(removed?[4,5]:[]);\n    line(a.x,a.y,b.x,b.y);\n  }\n  drawingContext.setLineDash([]);\n  if(lensEraseCursor) {\n    const {p}=lensEraseCursor;\n    if(lensEraseDrag) fill(255,153,164,35); else noFill();\n    stroke(255,197,203,220); strokeWeight(1); circle(p.x,p.y,2*lensEraseRadius);\n  }\n  noStroke(); fill(5,12,29,225); rect(14,14,450,60,5);\n  fill(186,237,224); textSize(13); textAlign(LEFT,TOP);\n  text('behavior_1 · 빗자국 지우개',25,24);\n  const count=lensEraseDrag?.marks.size||0;\n  fill(255,197,203);\n  text(count?`분홍 점선 ${count}개를 뺀 물살을 미리 보는 중이에요.`:lensStrokes.length?'금빛 자국을 문지르면 닿은 자국 전체가 지워져요.':'지울 빗자국이 없어요.',25,47);\n  pop();\n}",
+    "code": "const grains = [];\nconst upstream = -150;\nconst downstream = 950;\nlet flowTime = 0;\n\nlet lensStrokes = [], lensDraft = null, lensDrag = null, lensHover = null;\nconst lensClip = (x,a,b) => Math.max(a,Math.min(b,x));\nconst lensRound = x => Math.round(x*1000)/1000;\nlet lensEraseDrag=null, lensEraseCursor=null;\nconst lensEraseRadius=15;\nlensStrokes=[[362,-1,180,345],[374,-1,180,345],[402,-1,153.813,307.266],[526,-1,135.735,284.669],[390,-1,88.24,225.3],[474,-1,120.583,265.728],[602,-1,110.209,252.761],[730,-1,100.318,240.397],[818,-1,100.6,240.75],[662,-1,100.47,240.588],[318,-1,83.557,219.447],[266,-1,66.054,197.567],[246,-1,65.953,197.442],[422,1,147.296,299.12],[346,1,107.806,249.757],[42,1,103.069,243.836],[-14,1,106.799,248.498]].map(([x,side,reach,run])=>({x,side,reach,run}));\nlet lensVisibleStrokes=lensStrokes;\nfunction lensMarkSegment(m) {\n  const a=lensEdge(m.x,m.side), f=lensSection(m.x);\n  return [a,{x:a.x+f.nx*m.side*m.reach,y:a.y+f.ny*m.side*m.reach}];\n}\nfunction lensPointSegmentDistance(p,a,b) {\n  const dx=b.x-a.x,dy=b.y-a.y;\n  const t=lensClip(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);\n  return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);\n}\nfunction lensEraseSweep(p) {\n  const drag=lensEraseDrag, q=drag?.last||p;\n  const steps=Math.max(1,Math.ceil(Math.hypot(p.x-q.x,p.y-q.y)/3));\n  const hovered=new Set();\n  for(const m of lensStrokes) {\n    const [a,b]=lensMarkSegment(m);\n    for(let i=0;i<=steps;i++) {\n      const t=i/steps;\n      if(lensPointSegmentDistance({x:q.x+(p.x-q.x)*t,y:q.y+(p.y-q.y)*t},a,b)>lensEraseRadius) continue;\n      hovered.add(m);\n      drag?.marks.add(m);\n      break;\n    }\n  }\n  if(drag) drag.last=p;\n  lensEraseCursor={p,hovered};\n  window.dorinLens?.focus((drag?.marks.size||hovered.size)?['behavior_1']:[]);\n}\nfunction lensEraseOverlay() {\n  push();\n  noFill(); stroke(145,225,211,85); strokeWeight(1);\n  for(const side of [-1,1]) {\n    beginShape();\n    for(let x=upstream;x<=downstream;x+=4){const p=lensEdge(x,side);vertex(p.x,p.y);}\n    endShape();\n  }\n  for(const m of lensStrokes) {\n    const [a,b]=lensMarkSegment(m), removed=lensEraseDrag?.marks.has(m), hover=lensEraseCursor?.hovered.has(m);\n    strokeWeight(removed?2:hover?4:2);\n    if(removed) stroke(255,153,164,190);\n    else stroke(244,193,118,hover?255:175);\n    drawingContext.setLineDash(removed?[4,5]:[]);\n    line(a.x,a.y,b.x,b.y);\n  }\n  drawingContext.setLineDash([]);\n  if(lensEraseCursor) {\n    const {p}=lensEraseCursor;\n    if(lensEraseDrag) fill(255,153,164,35); else noFill();\n    stroke(255,197,203,220); strokeWeight(1); circle(p.x,p.y,2*lensEraseRadius);\n  }\n  noStroke(); fill(5,12,29,225); rect(14,14,450,60,5);\n  fill(186,237,224); textSize(13); textAlign(LEFT,TOP);\n  text('behavior_1 · 빗자국 지우개',25,24);\n  const count=lensEraseDrag?.marks.size||0;\n  fill(255,197,203);\n  text(count?`분홍 점선 ${count}개를 뺀 물살을 미리 보는 중이에요.`:lensStrokes.length?'금빛 자국을 문지르면 닿은 자국 전체가 지워져요.':'지울 빗자국이 없어요.',25,47);\n  pop();\n}\n\nfunction lensSection(x) {\n  const k = TWO_PI/1060, phase = (x-400)*k;\n  const slope = 164*k*cos(phase), n = Math.hypot(1,slope);\n  return { y:400+164*sin(phase), w:101+27*cos(phase+0.4), nx:-slope/n, ny:1/n };\n}\nfunction lensEdge(x,s) {\n  const f=lensSection(x);\n  return {x:x+s*f.w*f.nx,y:f.y+s*f.w*f.ny};\n}\nfunction lensPosition(g,x,t,strokes,draft) {\n  const f=lensSection(x), wander=2*noise(g.noiseKey,t*g.driftRate)-1;\n  const lane=lensClip(g.lane+0.53*wander,-1,1);\n  let extra=0;\n  function spread(mark) {\n    const d=x-mark.x;\n    if(d<=0 || d>=mark.run || g.lane*mark.side<0.23 || (Math.floor(g.noiseKey/3.71+0.5)%5)>2) return;\n    const u=d/mark.run;\n    const bell=Math.pow(Math.sin(Math.PI*Math.pow(u,0.62)),2);\n    const edgePull=mark.reach+(1-mark.side*lane)*f.w;\n    const amount=bell*edgePull;\n    if(amount>Math.abs(extra)) extra=mark.side*amount;\n  }\n  for(const mark of strokes) spread(mark);\n  if(draft) spread(draft);\n  const offset=f.w*lane+extra;\n  return {x:x+offset*f.nx,y:f.y+offset*f.ny};\n}\nfunction lensNearest(p) {\n  let best=null;\n  for(const side of [-1,1]) for(let x=upstream;x<=downstream;x+=4) {\n    const e=lensEdge(x,side), d=Math.hypot(e.x-p.x,e.y-p.y);\n    if(!best || d<best.d) best={x,side,d};\n  }\n  return best;\n}\nfunction lensSetup(el) {\n  const app=window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'가장자리의 번짐',hint:'실선은 원래 폭이고 점선은 같은 빛알의 번짐 시험이에요.',node_ids:['behavior_1']},\n    {id:'comb',name:'가장자리 빗기',hint:'실선 가까이에서 시작해 물길 바깥으로 쓸어 보세요.',node_ids:['behavior_1']},\n    {id:'erase',name:'빗자국 지우개',hint:'금빛 빗자국을 문지르고 손을 떼면 닿은 자국 전체가 작업본에서 지워져요.',node_ids:['behavior_1']}\n  ]);\n  const tool=()=>window.dorinLens?.overlay?window.dorinLens?.tool:null;\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear=()=>{const id=lensDrag?.id ?? lensEraseDrag?.id; lensDraft=null;lensDrag=null;lensHover=null;lensEraseDrag=null;lensEraseCursor=null;window.dorinLens?.focus([]);if(id!=null && el.hasPointerCapture(id)) el.releasePointerCapture(id);};\n  if(app) {\n    app.capture=()=>({combs:lensStrokes.map(m=>({...m}))});\n    app.restore=s=>{if(Array.isArray(s?.combs)) lensStrokes=s.combs.map(m=>({...m}));clear();};\n  }\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.style.touchAction='none';\n  el.addEventListener('pointerdown',e=>{\n    if(lensDrag || lensEraseDrag || e.button!==0) return;\n    const start=point(e);\n    if(tool()==='erase') {\n      lensEraseDrag={id:e.pointerId,last:start,marks:new Set()};\n      lensEraseSweep(start);\n    } else if(tool()==='comb') {\n      const edge=lensNearest(start);\n      if(edge.d>40) return;\n      lensDrag={id:e.pointerId,start,edge};\n      window.dorinLens?.focus(['behavior_1']);\n    } else return;\n    el.setPointerCapture(e.pointerId);\n    e.preventDefault();\n  });\n  function move(e) {\n    if(tool()==='erase') {\n      if(!lensEraseDrag || lensEraseDrag.id===e.pointerId) lensEraseSweep(point(e));\n      return;\n    }\n    if(tool()!=='comb') return;\n    const p=point(e);\n    if(lensDrag && lensDrag.id===e.pointerId) {\n      const {start,edge}=lensDrag, f=lensSection(edge.x);\n      const reach=edge.side*((p.x-start.x)*f.nx+(p.y-start.y)*f.ny);\n      lensDraft=reach>5?{x:edge.x,side:edge.side,reach:lensRound(Math.min(reach,180)),run:lensRound(lensClip(115+reach*1.25,115,345))}:null;\n    } else if(!lensDrag) {\n      lensHover=lensNearest(p);\n      window.dorinLens?.focus(lensHover.d<=40?['behavior_1']:[]);\n    }\n  }\n  el.addEventListener('pointermove',move);\n  el.addEventListener('pointerup',e=>{\n    if((lensDrag?.id ?? lensEraseDrag?.id)!==e.pointerId) return;\n    move(e);\n    if(lensEraseDrag) lensStrokes=lensStrokes.filter(m=>!lensEraseDrag.marks.has(m));\n    else if(lensDraft) lensStrokes=[...lensStrokes.slice(-199),lensDraft];\n    clear();\n  });\n  el.addEventListener('pointercancel',e=>{if((lensDrag?.id ?? lensEraseDrag?.id)===e.pointerId) clear();});\n  el.addEventListener('lostpointercapture',e=>{if((lensDrag?.id ?? lensEraseDrag?.id)===e.pointerId) clear();});\n  el.addEventListener('pointerleave',()=>{if(!lensDrag && !lensEraseDrag) clear();});\n}\nfunction lensTrace(mark,trial) {\n  let g=null, best=Infinity;\n  for(const q of grains) {\n    const d=mark.x-q.lensX;\n    if(d<0 || q.lane*mark.side<0.23 || Math.round(q.noiseKey/3.71)%5>2) continue;\n    if(d<best){best=d;g=q;}\n  }\n  if(!g) return;\n  noStroke(); fill(236,195,129); circle(g.px,g.py,6);\n  for(let pass=0;pass<2;pass++) {\n    noFill(); strokeWeight(pass?1.8:1);\n    stroke(pass?color(244,193,118,220):color(185,235,230,130));\n    drawingContext.setLineDash(pass&&trial?[5,5]:[]);\n    beginShape();\n    const end=Math.min(mark.x+mark.run,downstream-0.01);\n    for(let i=0;i<=48;i++) {\n      const x=g.lensX+(end-g.lensX)*i/48;\n      const p=lensPosition(g,x,flowTime+(x-g.lensX)/g.speed,lensStrokes,pass&&trial?mark:null);\n      vertex(p.x,p.y);\n    }\n    endShape();\n  }\n  drawingContext.setLineDash([]);\n}\nfunction lensOverlay() {\n  const comb=window.dorinLens?.tool==='comb';\n  push(); noFill(); stroke(145,225,211,110); strokeWeight(1);\n  for(const side of [-1,1]) {\n    beginShape();\n    for(let x=upstream;x<=downstream;x+=4){const p=lensEdge(x,side);vertex(p.x,p.y);}\n    endShape();\n  }\n  for(const m of lensStrokes) {\n    const p=lensEdge(m.x,m.side), f=lensSection(m.x);\n    stroke(244,193,118,150);\n    line(p.x,p.y,p.x+f.nx*m.side*m.reach,p.y+f.ny*m.side*m.reach);\n  }\n  const h=lensDrag?.edge || (lensHover?.d<=40?lensHover:null);\n  const sample=h?{x:h.x,side:h.side,reach:55,run:210}:{x:365,side:-1,reach:55,run:210};\n  const saved=lensStrokes[lensStrokes.length-1];\n  if(saved && !lensDraft) lensTrace(saved,false);\n  lensTrace(lensDraft||sample,true);\n  if(comb) {\n    const m=lensDraft||sample,p=lensEdge(m.x,m.side),f=lensSection(m.x);\n    const x=p.x+f.nx*m.side*m.reach,y=p.y+f.ny*m.side*m.reach;\n    stroke(244,193,118,220); noFill(); circle(p.x,p.y,10);\n    drawingContext.setLineDash([3,4]); line(p.x,p.y,x,y); drawingContext.setLineDash([]);\n    circle(x,y,8);\n  }\n  noStroke(); fill(5,12,29,225); rect(14,14,460,60,5);\n  fill(186,237,224); textSize(13); textAlign(LEFT,TOP);\n  text('behavior_1 · 가장자리의 번짐',25,24);\n  fill(244,193,118);\n  text('민트: 폭 한계와 비교 경로   ·   금색 점선: 번짐 시험   ·   금색 실선: 작업 중인 번짐',25,47);\n  pop();\n}\n\n// [light_grain] 빛알\nclass LightGrain {\n  constructor(i) {\n    this.x = random(upstream, downstream);\n    this.speed = random(9, 27);\n    this.noiseKey = i * 3.71;\n    this.driftRate = random(0.09, 0.23);\n    this.lane = (random() - random()) * 0.73;\n    this.bright = random() < 0.045;\n    this.size = this.bright ? random(2.0, 3.7) : random(0.65, 1.75);\n    this.alpha = this.bright ? random(145, 235) : random(24, 102);\n  }\n\n  render() {\n    if (this.bright) {\n      fill(118, 244, 209, this.alpha * 0.10);\n      circle(this.px, this.py, this.size * 2.8);\n    }\n    fill(179, 255, 226, this.alpha);\n    circle(this.px, this.py, this.size);\n  }\n}\n\n// [river_body] 물줄기 — 중심선과 폭은 점의 배치에만 쓰고 직접 그리지 않는다.\nfunction riverBody(dt) {\n  for (const grain of grains) {\n    grain.lensX = grain.x;\n    flowGrain(grain, dt);\n    grain.render();\n  }\n}\n\n// [behavior_1] 서로 다른 속도로 전진하고, 각자의 노이즈로 법선 방향을 떠돈다.\nfunction flowGrain(grain, dt) {\n  const p = lensPosition(grain, grain.x, flowTime, lensVisibleStrokes, lensDraft);\n  grain.px = p.x;\n  grain.py = p.y;\n  grain.x += grain.speed * dt;\n  if (grain.x >= downstream) grain.x -= downstream - upstream;\n}\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 1900; i++) grains.push(new LightGrain(i));\n  lensSetup(canvas.elt);\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.05);\n  flowTime += dt;\n  background(5, 12, 29);\n  const erase=window.dorinLens?.overlay && window.dorinLens?.tool==='erase';\n  lensVisibleStrokes=erase && lensEraseDrag ? lensStrokes.filter(m=>!lensEraseDrag.marks.has(m)) : lensStrokes;\n  riverBody(dt);\n  if (window.dorinLens?.overlay) {\n    if(erase) lensEraseOverlay();\n    else lensOverlay();\n  }\n}"
+  },
+  "app_meta": {
+    "label": "Lens: edit “빗자국 지우개”",
+    "presetId": "canvas",
+    "index": 2,
+    "level": null,
+    "request": "이거 빗은거 지우는 툴도 만들어줘",
+    "optionsId": "qintxoxvg4r",
+    "option": 0
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "물길이 생기는 동안",
+      "concept": "어두운 물속에서 빛나는 알갱이들이 흘러가며, 보이지 않던 물길의 모양을 드러낸다. 한 장면에서는 흐름이 넓은 리본처럼 굽이치고, 다른 장면에서는 서로 다른 두 물살이 맞물려 잠시 소용돌이를 만든다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "light_grain",
+            "name": "빛알",
+            "kind": "primitive",
+            "description": "물 자체를 그리지 않고도 물살을 볼 수 있게 하는 작은 부유 입자.",
+            "appearance": "짙은 남색 바탕 위에 옅은 민트색 점들이 떠 있다. 대다수는 작고 희미하며, 드문드문 한층 크고 밝은 점이 섞인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#091724');\n  randomSeed(12);\n  noStroke();\n  for (let i = 0; i < 65; i++) {\n    let bright = random() < 0.08;\n    fill(167, 246, 220, bright ? 240 : random(45, 125));\n    circle(random(22, 138), random(22, 138), bright ? 4 : random(1, 2.4));\n  }\n}"
+          },
+          {
+            "id": "river_body",
+            "name": "물줄기",
+            "kind": "collection",
+            "description": "빛알들이 같은 굽이를 통과할 때 나타나는 미세한 하나의 연속된 물길.",
+            "appearance": "민트색 점무리가 화면을 가로지르는 넓은 S자 띠를 이룬다. 띠의 가장자리는 점이 드문드문 흩어지며 풀린다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background(6, 13, 30);\n  randomSeed(17);\n  noStroke();\n\n  for (let i = 0; i < 1150; i++) {\n    let x = random(-25, 185);\n    let phase = TWO_PI * x / 160;\n    let y = 80 - 25 * sin(phase);\n    let slope = -25 * TWO_PI / 160 * cos(phase);\n    let offset = randomGaussian() * 10;\n    if (abs(offset) > 29) continue;\n    let normal = sqrt(1 + slope * slope);\n    let edge = exp(-sq(offset / 23));\n    let bright = random() < 0.025;\n    fill(169, 247, 220, edge * (bright ? 225 : random(24, 112)));\n    circle(x - slope * offset / normal, y + offset / normal,\n      bright ? random(1.7, 2.7) : random(0.55, 1.5));\n  }\n}"
+          },
+          {
+            "id": "amber_drift",
+            "name": "호박빛 부유물",
+            "kind": "primitive",
+            "description": "민트색 물살과 반대쪽에서 들어와 두 흐름이 섞이는 자리를 읽게 하는 입자.",
+            "appearance": "작은 호박색 타원들이 성기게 떠 있다. 타원의 긴 축은 각 입자가 움직이는 방향을 따른다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#091724');\n  randomSeed(3);\n  noStroke();\n  for (let i = 0; i < 38; i++) {\n    push();\n    translate(random(20, 140), random(28, 132));\n    rotate(random(-0.5, 0.1));\n    fill(248, 183, 115, random(70, 190));\n    ellipse(0, 0, random(2, 5), 1.6);\n    pop();\n  }\n}"
+          },
+          {
+            "id": "confluence",
+            "name": "맞물린 물살",
+            "kind": "collection",
+            "description": "두 색의 입자가 하나의 회전 중심을 공유하면서도 서로 다른 출발점을 드러내는 합류부.",
+            "appearance": "민트색과 호박색 점무리가 양쪽에서 들어와 화면 가운데의 어두운 타원형 빈자리를 감싼다. 서로 겹치는 곳에서도 두 색이 구분된다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#091724');\n  randomSeed(25);\n  noStroke();\n  for (let side = 0; side < 2; side++) {\n    fill(side ? '#f8b773' : '#a7f6dc');\n    for (let i = 0; i < 135; i++) {\n      let u = random();\n      let a = side * PI + 2.7 * u;\n      let r = 80 - 53 * u + randomGaussian() * 5;\n      circle(80 + r * cos(a), 80 + 0.7 * r * sin(a), random(1, 2.5));\n    }\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "breathing_bend",
+            "name": "숨 쉬는 굽이",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "빛알들이 제각기 흘러가면서도 물줄기 전체가 천천히 몸을 뒤척인다.",
+            "mechanism": "빛알을 왼쪽 가장자리에서 띠의 중심 높이 부근에 뿌리고, 각자의 일정한 속도로 오른쪽까지 흘려보낸 뒤 재투입한다. 띠의 중심 높이는 화면 너비에 걸쳐 한 주기를 이루는 사인파로 정하고 위상을 천천히 옮기며, 각 입자는 고유한 높이 편차를 유지한 채 새 중심 높이를 부드럽게 따라간다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#091724');\n  let t = frameCount * 0.012;\n  fill(167, 246, 220, 155);\n  for (let i = 0; i < 180; i++) {\n    let x = (i * 31.7 + frameCount * (0.4 + (i % 7) * 0.09)) % width;\n    let y = 80 + 25 * sin(x / width * TWO_PI - t) + 11 * sin(i * 2.4);\n    circle(x, y, i % 17 === 0 ? 3 : 1.7);\n  }\n}"
+          },
+          {
+            "id": "shared_eddy",
+            "name": "함께 도는 여울",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "두 물살이 마주치지만 정면으로 부딪치지 않고 같은 방향으로 돌아 나간다.",
+            "mechanism": "민트색 입자는 왼쪽 위에서, 호박색 입자는 오른쪽 아래에서 들어와 중앙의 빈 타원에 접하는 경로를 따라 같은 방향으로 반 바퀴가량 돈 뒤 반대편 가장자리로 빠져나간다. 경로마다 회전 반경을 조금씩 다르게 하고, 모든 경로가 공유하는 타원 중심을 작은 원을 따라 천천히 움직인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#091724');\n  let t = frameCount * 0.01;\n  for (let s = 0; s < 2; s++) {\n    fill(s ? '#f8b773' : '#a7f6dc');\n    for (let i = 0; i < 95; i++) {\n      let u = (i / 95 + t * 0.3) % 1;\n      let r = 107 - 77 * sin(PI * u) + 5 * sin(i * 5);\n      let a = PI + 0.45 + s * PI + PI * u;\n      let x = 80 + 5 * cos(t) + r * cos(a);\n      let y = 80 + 5 * sin(t) + 0.68 * r * sin(a);\n      circle(x, y, 1.7);\n    }\n  }\n}"
+          },
+          {
+            "id": "lingering_light",
+            "name": "물살의 잔광",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "또렷한 점으로만 보이던 물길에 짧은 기억을 남겨 지나간 방향을 느끼게 한다.",
+            "mechanism": "빛알마다 최근 몇 프레임의 위치를 저장해 현재 위치 뒤에 짧은 민트색 선을 잇고, 오래된 구간일수록 투명하게 그린다. 입자가 화면 밖으로 나가 재투입되면 이전 위치 기록을 지운다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#091724');\n  for (let i = 0; i < 19; i++) {\n    let x = (i * 23 + frameCount * 1.4) % 180 - 10;\n    for (let k = 9; k >= 0; k--) {\n      let a = x - k * 1.4;\n      let b = a - 1.4;\n      stroke(167, 246, 220, 190 - k * 19);\n      line(a, 80 + 23 * sin(a * 0.04 + i) + 15 * sin(i),\n           b, 80 + 23 * sin(b * 0.04 + i) + 15 * sin(i));\n    }\n  }\n}"
+          },
+          {
+            "id": "behavior_1",
+            "name": "무질서하게 흩어지면서 흐르는 ",
+            "description": "빛알은 저마다 다른 속도로 같은 굽이를 지나면서 물길 양옆으로 불규칙하게 흩어진다. 가까이 보면 제각각 떠도는 점들이지만, 전체로 보면 아주 미세하게 한 방향으로 흐르는 물살이 드러난다.",
+            "thumbnail_code": "let grains = [];\n\nfunction setup() {\n  createCanvas(160, 160);\n  noStroke();\n  for (let i = 0; i < 210; i++) {\n    const bright = random() < 0.09;\n    grains.push({\n      x: random(-22, 182), speed: random(6, 18), seed: random(1000),\n      size: bright ? random(2, 3) : random(0.8, 1.7),\n      alpha: bright ? random(175, 245) : random(45, 140)\n    });\n  }\n}\n\nfunction draw() {\n  background(7, 15, 31);\n  const dt = min(deltaTime, 50) / 1000;\n  const t = millis() / 1000;\n  const k = TWO_PI / 176;\n  for (const p of grains) {\n    p.x += p.speed * dt;\n    if (p.x > 182) p.x -= 204;\n    const a = (p.x - 80) * k;\n    const y = 80 - 25 * sin(a);\n    const slope = -25 * k * cos(a);\n    const wander = 19 * constrain(3 * (noise(p.seed, t * 0.32) - 0.5), -1, 1);\n    const offset = wander / sqrt(1 + slope * slope);\n    fill(171, 250, 221, p.alpha);\n    circle(p.x - slope * offset, y + offset, p.size);\n  }\n}",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "mechanism": "모든 빛알은 화면을 가로지르는 하나의 굽은 중심선을 따라 저마다 다른 속도로 느리게 전진한다. 빛알마다 서로 다른 노이즈를 써서 중심선에 수직인 방향으로 밀려나는 거리와 방향을 부드럽게 바꾸되, 물길의 폭은 벗어나지 않게 한다. 하류 쪽 화면 밖으로 나간 빛알은 상류 쪽 화면 밖에서 다시 흘러든다."
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "leave_a_trace",
+            "description": "민트색 물살에만 짧은 잔광을 더한다. 한 물줄기에서는 굽이의 방향이 선명해지고, 합류부에서는 두 물살이 점과 선으로 구분된다.",
+            "replaces": [],
+            "with": [
+              "lingering_light"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "lingering_light",
+                "to": "light_grain"
+              }
+            ]
+          },
+          {
+            "id": "meet_in_the_middle",
+            "description": "홀로 굽이치는 물줄기를 두 물살의 만남으로 바꾼다. 화면을 가로지르던 시선이 가운데의 빈자리 주위를 돌게 된다.",
+            "replaces": [
+              "river_body",
+              "breathing_bend"
+            ],
+            "with": [
+              "amber_drift",
+              "confluence",
+              "shared_eddy"
+            ],
+            "links": [
+              {
+                "kind": "member",
+                "from": "light_grain",
+                "to": "confluence"
+              },
+              {
+                "kind": "member",
+                "from": "amber_drift",
+                "to": "confluence"
+              },
+              {
+                "kind": "target",
+                "from": "shared_eddy",
+                "to": "confluence"
+              }
+            ]
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "quiet_current",
+          "name": "느린 물길",
+          "concept": "한 방향으로 흘러가는 빛알을 따라가다 보면 물줄기 전체의 느린 움직임이 보인다. 입자마다 속도가 다르지만 같은 굽이를 지나므로, 흩어진 점들이 하나의 흐름으로 읽힌다.",
+          "entities": [
+            {
+              "id": "light_grain",
+              "members": []
+            },
+            {
+              "id": "river_body",
+              "members": [
+                "light_grain"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "breathing_bend",
+              "targets": [
+                "river_body"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "turning_confluence",
+          "name": "두 물살 사이",
+          "concept": "민트색과 호박색 물살이 서로 다른 쪽에서 들어와 가운데 빈자리를 함께 감아 돈다. 입자는 계속 바뀌지만 두 물살이 공유하는 굽이 덕분에 어두운 중심은 잠시 형태를 얻는다.",
+          "entities": [
+            {
+              "id": "light_grain",
+              "members": []
+            },
+            {
+              "id": "amber_drift",
+              "members": []
+            },
+            {
+              "id": "confluence",
+              "members": [
+                "light_grain",
+                "amber_drift"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "shared_eddy",
+              "targets": [
+                "confluence"
+              ]
+            }
+          ]
+        }
+      ],
+      "canvas": {
+        "id": "canvas",
+        "name": "Canvas",
+        "concept": "한 방향으로 흘러가는 빛알을 따라가다 보면 물줄기 전체의 느린 움직임이 보인다. 입자마다 속도가 다르지만 같은 굽이를 지나므로, 흩어진 점들이 하나의 흐름으로 읽힌다.",
+        "from": "quiet_current",
+        "entities": [
+          {
+            "id": "light_grain",
+            "members": []
+          },
+          {
+            "id": "river_body",
+            "members": [
+              "light_grain"
+            ]
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "behavior_1",
+            "targets": [
+              "river_body"
+            ]
+          }
+        ]
+      }
+    },
+    "outputs": {
+      "canvas": {
+        "code": "const grains = [];\nconst upstream = -150;\nconst downstream = 950;\nlet flowTime = 0;\n\n// [light_grain] 빛알\nclass LightGrain {\n  constructor(i) {\n    this.x = random(upstream, downstream);\n    this.speed = random(9, 27);\n    this.noiseKey = i * 3.71;\n    this.driftRate = random(0.09, 0.23);\n    this.lane = (random() - random()) * 0.73;\n    this.bright = random() < 0.045;\n    this.size = this.bright ? random(2.0, 3.7) : random(0.65, 1.75);\n    this.alpha = this.bright ? random(145, 235) : random(24, 102);\n  }\n\n  render() {\n    if (this.bright) {\n      fill(118, 244, 209, this.alpha * 0.10);\n      circle(this.px, this.py, this.size * 2.8);\n    }\n    fill(179, 255, 226, this.alpha);\n    circle(this.px, this.py, this.size);\n  }\n}\n\n// [river_body] 물줄기 — 중심선과 폭은 점의 배치에만 쓰고 직접 그리지 않는다.\nfunction riverBody(dt) {\n  const k = TWO_PI / 1060;\n  for (const grain of grains) {\n    const phase = (grain.x - 400) * k;\n    const centerY = 400 + 164 * sin(phase);\n    const slope = 164 * k * cos(phase);\n    const halfWidth = 101 + 27 * cos(phase + 0.4);\n    flowGrain(grain, dt, centerY, slope, halfWidth);\n    grain.render();\n  }\n}\n\n// [behavior_1] 서로 다른 속도로 전진하고, 각자의 노이즈로 법선 방향을 떠돈다.\nfunction flowGrain(grain, dt, centerY, slope, halfWidth) {\n  const wander = 2 * noise(grain.noiseKey, flowTime * grain.driftRate) - 1;\n  const offset = halfWidth * constrain(grain.lane + 0.53 * wander, -1, 1);\n  const normalScale = offset / Math.hypot(1, slope);\n  grain.px = grain.x - slope * normalScale;\n  grain.py = centerY + normalScale;\n  grain.x += grain.speed * dt;\n  if (grain.x >= downstream) grain.x -= downstream - upstream;\n}\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 1900; i++) grains.push(new LightGrain(i));\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.05);\n  flowTime += dt;\n  background(5, 12, 29);\n  riverBody(dt);\n}",
+        "notes": "별도 조작 없이 재생됩니다. 물길의 윤곽은 그리지 않고, 왼쪽에서 오른쪽으로 흐르는 민트빛 점들의 밀도로 S자 굽이와 흐릿한 가장자리를 드러냅니다."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "canvas": {
+        "breathing_bend": {
+          "x": 0,
+          "y": 0
+        },
+        "light_grain": {
+          "x": 289.3354211459507,
+          "y": 265.20377513510414
+        },
+        "river_body": {
+          "x": 851.9774464981442,
+          "y": 45.71731646547727
+        },
+        "behavior_1": {
+          "x": 257.1535680433288,
+          "y": -72.48903187026178
+        }
+      }
+    },
+    "lens": {
+      "presetId": "canvas",
+      "concern": "좀 더 퍼지면서 흘렀으면 좋겠어",
+      "annotation": null,
+      "analysis": "빛알이 한 줄로 모여 흐르기보다 옆으로 더 퍼지길 원하는데, 지금은 구간마다 정해진 물길 폭 안에서 각자 자리를 중심으로만 떠돌아요.",
+      "cards": [
+        {
+          "title": "물길 너비 펼치기",
+          "summary": "폭의 경계를 잡아당겨 물길을 넓혀요.",
+          "node_ids": [
+            "river_body"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "target": {
+            "name": "물길의 양쪽 경계",
+            "shows": "중심선과 실제 폭의 한계, 그 안에서 빛알이 차지하는 범위"
+          },
+          "tools": [
+            {
+              "name": "물길 벌리기",
+              "interaction": "direct manipulation",
+              "gesture": "원하는 굽이에서 경계 한쪽을 바깥으로 당겨요.",
+              "effect": "그 주변의 양쪽 폭이 부드럽게 넓어져, 같은 빛알이 더 널찍하게 흘러요.",
+              "node_ids": [
+                "river_body"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050c1d\"/><g fill=\"none\"><path d=\"M8 46C45 4 95 76 152 32M8 72C45 30 95 102 152 58\" stroke=\"#6ed8bd\"/><path d=\"M8 40C45 -9 95 62 152 32M8 78C45 43 95 116 152 58\" stroke=\"#aaffdf\" stroke-dasharray=\"3 4\"/><path d=\"M81 35l7 -15m-7 5l7 -5 1 8\" stroke=\"#c5ffeb\"/></g><g fill=\"#b3ffe2\"><circle cx=\"24\" cy=\"51\" r=\"2\"/><circle cx=\"47\" cy=\"49\" r=\"1.5\"/><circle cx=\"69\" cy=\"55\" r=\"2\"/><circle cx=\"86\" cy=\"63\" r=\"1.5\"/><circle cx=\"109\" cy=\"63\" r=\"2\"/><circle cx=\"135\" cy=\"52\" r=\"1.5\"/></g></svg>"
+        },
+        {
+          "title": "빛알의 옆걸음",
+          "summary": "빛알의 옆걸음을 늘려 폭 안에서 더 자유롭게 떠돌게 해요.",
+          "node_ids": [
+            "behavior_1"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "target": {
+            "name": "빛알마다 다른 옆걸음",
+            "shows": "고른 빛알의 기본 자리, 지금의 옆 흔들림, 폭에 막히는 지점"
+          },
+          "tools": [
+            {
+              "name": "흔들림 늘리기",
+              "interaction": "direct manipulation",
+              "gesture": "빛알 하나를 골라 옆 흔들림 범위의 손잡이를 늘려요.",
+              "effect": "물길 폭은 그대로 두고, 모든 빛알이 제 자리에서 옆으로 떠도는 폭을 키워요.",
+              "node_ids": [
+                "behavior_1"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050c1d\"/><path d=\"M12 23Q80 6 148 28M12 79Q80 62 148 84\" fill=\"none\" stroke=\"#397c75\"/><path d=\"M77 23V75\" stroke=\"#6ed8bd\" stroke-dasharray=\"3 4\"/><path d=\"M69 36h16m-16 26h16M77 36V19m-4 5l4 -5 4 5\" fill=\"none\" stroke=\"#c5ffeb\"/><g fill=\"#b3ffe2\"><circle cx=\"77\" cy=\"47\" r=\"3\"/><circle cx=\"39\" cy=\"54\" r=\"2\"/><circle cx=\"54\" cy=\"44\" r=\"1\"/><circle cx=\"112\" cy=\"57\" r=\"2\"/><circle cx=\"126\" cy=\"44\" r=\"1.5\"/></g><circle cx=\"77\" cy=\"56\" r=\"3\" fill=\"none\" stroke=\"#6ed8bd\"/></svg>"
+        },
+        {
+          "title": "물길 밖으로 번지는 빛",
+          "summary": "가장자리를 빗어 빛알 일부가 물길 밖으로 흘러나오게 해요.",
+          "node_ids": [
+            "behavior_1"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "target": {
+            "name": "가장자리의 번짐",
+            "shows": "현재 폭의 한계와, 같은 빛알이 그 밖으로 번졌다 돌아오는 시험 궤적"
+          },
+          "tools": [
+            {
+              "name": "가장자리 빗기",
+              "interaction": "sketch",
+              "gesture": "물길 어느 쪽이든 가장자리에서 바깥으로 짧게 빗질해요.",
+              "effect": "빗은 구간에선 가장자리 빛알 일부가 폭에 막히지 않고 바깥으로 번졌다가 하류에서 서서히 합류해요.",
+              "node_ids": [
+                "behavior_1"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050c1d\"/><path d=\"M8 35Q68 13 152 41M8 67Q68 45 152 73\" fill=\"none\" stroke=\"#397c75\"/><path d=\"M43 28C73 -1 114 15 146 40M56 26C85 5 111 26 132 36\" fill=\"none\" stroke=\"#6ed8bd\" stroke-dasharray=\"3 4\"/><path d=\"M63 33l9 -20m-7 4l7 -4 2 8\" fill=\"none\" stroke=\"#c5ffeb\"/><g fill=\"#b3ffe2\"><circle cx=\"26\" cy=\"48\" r=\"2\"/><circle cx=\"50\" cy=\"44\" r=\"1.5\"/><circle cx=\"84\" cy=\"40\" r=\"2\"/><circle cx=\"108\" cy=\"48\" r=\"1.5\"/><circle cx=\"139\" cy=\"53\" r=\"2\"/><circle cx=\"90\" cy=\"16\" r=\"1.5\" opacity=\".7\"/><circle cx=\"110\" cy=\"23\" r=\"1\" opacity=\".6\"/></g></svg>"
+        }
+      ],
+      "built": {
+        "2": {
+          "explanation": "‘가장자리의 번짐’에서 실선은 원래 물길의 폭 한계, 점선은 같은 빛알이 바깥으로 번졌다가 하류에서 돌아오는 시험 궤적이에요. ‘가장자리 빗기’로 양쪽 가장자리 어디에서든 바깥으로 쓸면 그 구간을 지나는 일부 빛알이 실제로 퍼지고, 길게 쓸수록 더 멀리 번져요. 여러 빗질을 겹쳐 보고 마음에 들면 앱에서 적용하세요.",
+          "edits": [
+            {
+              "target": "riverBody",
+              "code": "function riverBody(dt) {\n  for (const grain of grains) {\n    grain.lensX = grain.x;\n    flowGrain(grain, dt);\n    grain.render();\n  }\n}"
+            },
+            {
+              "target": "flowGrain",
+              "code": "function flowGrain(grain, dt) {\n  const p = lensPosition(grain, grain.x, flowTime, lensStrokes, lensDraft);\n  grain.px = p.x;\n  grain.py = p.y;\n  grain.x += grain.speed * dt;\n  if (grain.x >= downstream) grain.x -= downstream - upstream;\n}"
+            },
+            {
+              "target": "setup",
+              "code": "function setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 1900; i++) grains.push(new LightGrain(i));\n  lensSetup(canvas.elt);\n}"
+            },
+            {
+              "target": "draw",
+              "code": "function draw() {\n  const dt = min(deltaTime / 1000, 0.05);\n  flowTime += dt;\n  background(5, 12, 29);\n  riverBody(dt);\n  if (window.dorinLens?.overlay) lensOverlay();\n}"
+            }
+          ],
+          "added_code": "let lensStrokes = [], lensDraft = null, lensDrag = null, lensHover = null;\nconst lensClip = (x,a,b) => Math.max(a,Math.min(b,x));\nconst lensRound = x => Math.round(x*1000)/1000;\nfunction lensSection(x) {\n  const k = TWO_PI/1060, phase = (x-400)*k;\n  const slope = 164*k*cos(phase), n = Math.hypot(1,slope);\n  return { y:400+164*sin(phase), w:101+27*cos(phase+0.4), nx:-slope/n, ny:1/n };\n}\nfunction lensEdge(x,s) {\n  const f=lensSection(x);\n  return {x:x+s*f.w*f.nx,y:f.y+s*f.w*f.ny};\n}\nfunction lensPosition(g,x,t,strokes,draft) {\n  const f=lensSection(x), wander=2*noise(g.noiseKey,t*g.driftRate)-1;\n  const lane=lensClip(g.lane+0.53*wander,-1,1);\n  let extra=0;\n  function spread(mark) {\n    const d=x-mark.x;\n    if(d<=0 || d>=mark.run || g.lane*mark.side<0.23 || (Math.floor(g.noiseKey/3.71+0.5)%5)>2) return;\n    const u=d/mark.run;\n    const bell=Math.pow(Math.sin(Math.PI*Math.pow(u,0.62)),2);\n    const edgePull=mark.reach+(1-mark.side*lane)*f.w;\n    const amount=bell*edgePull;\n    if(amount>Math.abs(extra)) extra=mark.side*amount;\n  }\n  for(const mark of strokes) spread(mark);\n  if(draft) spread(draft);\n  const offset=f.w*lane+extra;\n  return {x:x+offset*f.nx,y:f.y+offset*f.ny};\n}\nfunction lensNearest(p) {\n  let best=null;\n  for(const side of [-1,1]) for(let x=upstream;x<=downstream;x+=4) {\n    const e=lensEdge(x,side), d=Math.hypot(e.x-p.x,e.y-p.y);\n    if(!best || d<best.d) best={x,side,d};\n  }\n  return best;\n}\nfunction lensSetup(el) {\n  const app=window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'가장자리의 번짐',hint:'실선은 원래 폭이고 점선은 같은 빛알의 번짐 시험이에요.',node_ids:['behavior_1']},\n    {id:'comb',name:'가장자리 빗기',hint:'실선 가까이에서 시작해 물길 바깥으로 쓸어 보세요.',node_ids:['behavior_1']}\n  ]);\n  if(app) {\n    app.capture=()=>({combs:lensStrokes.map(m=>({...m}))});\n    app.restore=s=>{lensStrokes=(s.combs||[]).map(m=>({...m}));lensDraft=null;lensDrag=null;};\n  }\n  const active=()=>window.dorinLens?.overlay && window.dorinLens?.tool==='comb';\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear=()=>{lensDraft=null;lensDrag=null;lensHover=null;window.dorinLens?.focus([]);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.style.touchAction='none';\n  el.addEventListener('pointerdown',e=>{\n    if(!active() || lensDrag || e.button!==0) return;\n    const start=point(e), edge=lensNearest(start);\n    if(edge.d>40) return;\n    lensDrag={id:e.pointerId,start,edge};\n    el.setPointerCapture(e.pointerId);\n    window.dorinLens?.focus(['behavior_1']);\n    e.preventDefault();\n  });\n  function move(e) {\n    if(!active()) return;\n    const p=point(e);\n    if(lensDrag && lensDrag.id===e.pointerId) {\n      const {start,edge}=lensDrag, f=lensSection(edge.x);\n      const reach=edge.side*((p.x-start.x)*f.nx+(p.y-start.y)*f.ny);\n      lensDraft=reach>5?{x:edge.x,side:edge.side,reach:lensRound(Math.min(reach,180)),run:lensRound(lensClip(115+reach*1.25,115,345))}:null;\n    } else if(!lensDrag) {\n      lensHover=lensNearest(p);\n      window.dorinLens?.focus(lensHover.d<=40?['behavior_1']:[]);\n    }\n  }\n  el.addEventListener('pointermove',move);\n  el.addEventListener('pointerup',e=>{\n    if(lensDrag?.id!==e.pointerId) return;\n    move(e);\n    if(lensDraft) lensStrokes=[...lensStrokes.slice(-199),lensDraft];\n    clear();\n  });\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',()=>{if(lensDrag) clear();});\n  el.addEventListener('pointerleave',()=>{if(!lensDrag) clear();});\n}\nfunction lensTrace(mark,trial) {\n  let g=null, best=Infinity;\n  for(const q of grains) {\n    const d=mark.x-q.lensX;\n    if(d<0 || q.lane*mark.side<0.23 || Math.round(q.noiseKey/3.71)%5>2) continue;\n    if(d<best){best=d;g=q;}\n  }\n  if(!g) return;\n  noStroke(); fill(236,195,129); circle(g.px,g.py,6);\n  for(let pass=0;pass<2;pass++) {\n    noFill(); strokeWeight(pass?1.8:1);\n    stroke(pass?color(244,193,118,220):color(185,235,230,130));\n    drawingContext.setLineDash(pass&&trial?[5,5]:[]);\n    beginShape();\n    const end=Math.min(mark.x+mark.run,downstream-0.01);\n    for(let i=0;i<=48;i++) {\n      const x=g.lensX+(end-g.lensX)*i/48;\n      const p=lensPosition(g,x,flowTime+(x-g.lensX)/g.speed,lensStrokes,pass&&trial?mark:null);\n      vertex(p.x,p.y);\n    }\n    endShape();\n  }\n  drawingContext.setLineDash([]);\n}\nfunction lensOverlay() {\n  const comb=window.dorinLens?.tool==='comb';\n  push(); noFill(); stroke(145,225,211,110); strokeWeight(1);\n  for(const side of [-1,1]) {\n    beginShape();\n    for(let x=upstream;x<=downstream;x+=4){const p=lensEdge(x,side);vertex(p.x,p.y);}\n    endShape();\n  }\n  for(const m of lensStrokes) {\n    const p=lensEdge(m.x,m.side), f=lensSection(m.x);\n    stroke(244,193,118,150);\n    line(p.x,p.y,p.x+f.nx*m.side*m.reach,p.y+f.ny*m.side*m.reach);\n  }\n  const h=lensDrag?.edge || (lensHover?.d<=40?lensHover:null);\n  const sample=h?{x:h.x,side:h.side,reach:55,run:210}:{x:365,side:-1,reach:55,run:210};\n  const saved=lensStrokes[lensStrokes.length-1];\n  if(saved && !lensDraft) lensTrace(saved,false);\n  lensTrace(lensDraft||sample,true);\n  if(comb) {\n    const m=lensDraft||sample,p=lensEdge(m.x,m.side),f=lensSection(m.x);\n    const x=p.x+f.nx*m.side*m.reach,y=p.y+f.ny*m.side*m.reach;\n    stroke(244,193,118,220); noFill(); circle(p.x,p.y,10);\n    drawingContext.setLineDash([3,4]); line(p.x,p.y,x,y); drawingContext.setLineDash([]);\n    circle(x,y,8);\n  }\n  noStroke(); fill(5,12,29,225); rect(14,14,460,60,5);\n  fill(186,237,224); textSize(13); textAlign(LEFT,TOP);\n  text('behavior_1 · 가장자리의 번짐',25,24);\n  fill(244,193,118);\n  text('민트: 폭 한계와 비교 경로   ·   금색 점선: 번짐 시험   ·   금색 실선: 작업 중인 번짐',25,47);\n  pop();\n}",
+          "code": "const grains = [];\nconst upstream = -150;\nconst downstream = 950;\nlet flowTime = 0;\n\nlet lensStrokes = [], lensDraft = null, lensDrag = null, lensHover = null;\nconst lensClip = (x,a,b) => Math.max(a,Math.min(b,x));\nconst lensRound = x => Math.round(x*1000)/1000;\nfunction lensSection(x) {\n  const k = TWO_PI/1060, phase = (x-400)*k;\n  const slope = 164*k*cos(phase), n = Math.hypot(1,slope);\n  return { y:400+164*sin(phase), w:101+27*cos(phase+0.4), nx:-slope/n, ny:1/n };\n}\nfunction lensEdge(x,s) {\n  const f=lensSection(x);\n  return {x:x+s*f.w*f.nx,y:f.y+s*f.w*f.ny};\n}\nfunction lensPosition(g,x,t,strokes,draft) {\n  const f=lensSection(x), wander=2*noise(g.noiseKey,t*g.driftRate)-1;\n  const lane=lensClip(g.lane+0.53*wander,-1,1);\n  let extra=0;\n  function spread(mark) {\n    const d=x-mark.x;\n    if(d<=0 || d>=mark.run || g.lane*mark.side<0.23 || (Math.floor(g.noiseKey/3.71+0.5)%5)>2) return;\n    const u=d/mark.run;\n    const bell=Math.pow(Math.sin(Math.PI*Math.pow(u,0.62)),2);\n    const edgePull=mark.reach+(1-mark.side*lane)*f.w;\n    const amount=bell*edgePull;\n    if(amount>Math.abs(extra)) extra=mark.side*amount;\n  }\n  for(const mark of strokes) spread(mark);\n  if(draft) spread(draft);\n  const offset=f.w*lane+extra;\n  return {x:x+offset*f.nx,y:f.y+offset*f.ny};\n}\nfunction lensNearest(p) {\n  let best=null;\n  for(const side of [-1,1]) for(let x=upstream;x<=downstream;x+=4) {\n    const e=lensEdge(x,side), d=Math.hypot(e.x-p.x,e.y-p.y);\n    if(!best || d<best.d) best={x,side,d};\n  }\n  return best;\n}\nfunction lensSetup(el) {\n  const app=window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'가장자리의 번짐',hint:'실선은 원래 폭이고 점선은 같은 빛알의 번짐 시험이에요.',node_ids:['behavior_1']},\n    {id:'comb',name:'가장자리 빗기',hint:'실선 가까이에서 시작해 물길 바깥으로 쓸어 보세요.',node_ids:['behavior_1']}\n  ]);\n  if(app) {\n    app.capture=()=>({combs:lensStrokes.map(m=>({...m}))});\n    app.restore=s=>{lensStrokes=(s.combs||[]).map(m=>({...m}));lensDraft=null;lensDrag=null;};\n  }\n  const active=()=>window.dorinLens?.overlay && window.dorinLens?.tool==='comb';\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear=()=>{lensDraft=null;lensDrag=null;lensHover=null;window.dorinLens?.focus([]);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.style.touchAction='none';\n  el.addEventListener('pointerdown',e=>{\n    if(!active() || lensDrag || e.button!==0) return;\n    const start=point(e), edge=lensNearest(start);\n    if(edge.d>40) return;\n    lensDrag={id:e.pointerId,start,edge};\n    el.setPointerCapture(e.pointerId);\n    window.dorinLens?.focus(['behavior_1']);\n    e.preventDefault();\n  });\n  function move(e) {\n    if(!active()) return;\n    const p=point(e);\n    if(lensDrag && lensDrag.id===e.pointerId) {\n      const {start,edge}=lensDrag, f=lensSection(edge.x);\n      const reach=edge.side*((p.x-start.x)*f.nx+(p.y-start.y)*f.ny);\n      lensDraft=reach>5?{x:edge.x,side:edge.side,reach:lensRound(Math.min(reach,180)),run:lensRound(lensClip(115+reach*1.25,115,345))}:null;\n    } else if(!lensDrag) {\n      lensHover=lensNearest(p);\n      window.dorinLens?.focus(lensHover.d<=40?['behavior_1']:[]);\n    }\n  }\n  el.addEventListener('pointermove',move);\n  el.addEventListener('pointerup',e=>{\n    if(lensDrag?.id!==e.pointerId) return;\n    move(e);\n    if(lensDraft) lensStrokes=[...lensStrokes.slice(-199),lensDraft];\n    clear();\n  });\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',()=>{if(lensDrag) clear();});\n  el.addEventListener('pointerleave',()=>{if(!lensDrag) clear();});\n}\nfunction lensTrace(mark,trial) {\n  let g=null, best=Infinity;\n  for(const q of grains) {\n    const d=mark.x-q.lensX;\n    if(d<0 || q.lane*mark.side<0.23 || Math.round(q.noiseKey/3.71)%5>2) continue;\n    if(d<best){best=d;g=q;}\n  }\n  if(!g) return;\n  noStroke(); fill(236,195,129); circle(g.px,g.py,6);\n  for(let pass=0;pass<2;pass++) {\n    noFill(); strokeWeight(pass?1.8:1);\n    stroke(pass?color(244,193,118,220):color(185,235,230,130));\n    drawingContext.setLineDash(pass&&trial?[5,5]:[]);\n    beginShape();\n    const end=Math.min(mark.x+mark.run,downstream-0.01);\n    for(let i=0;i<=48;i++) {\n      const x=g.lensX+(end-g.lensX)*i/48;\n      const p=lensPosition(g,x,flowTime+(x-g.lensX)/g.speed,lensStrokes,pass&&trial?mark:null);\n      vertex(p.x,p.y);\n    }\n    endShape();\n  }\n  drawingContext.setLineDash([]);\n}\nfunction lensOverlay() {\n  const comb=window.dorinLens?.tool==='comb';\n  push(); noFill(); stroke(145,225,211,110); strokeWeight(1);\n  for(const side of [-1,1]) {\n    beginShape();\n    for(let x=upstream;x<=downstream;x+=4){const p=lensEdge(x,side);vertex(p.x,p.y);}\n    endShape();\n  }\n  for(const m of lensStrokes) {\n    const p=lensEdge(m.x,m.side), f=lensSection(m.x);\n    stroke(244,193,118,150);\n    line(p.x,p.y,p.x+f.nx*m.side*m.reach,p.y+f.ny*m.side*m.reach);\n  }\n  const h=lensDrag?.edge || (lensHover?.d<=40?lensHover:null);\n  const sample=h?{x:h.x,side:h.side,reach:55,run:210}:{x:365,side:-1,reach:55,run:210};\n  const saved=lensStrokes[lensStrokes.length-1];\n  if(saved && !lensDraft) lensTrace(saved,false);\n  lensTrace(lensDraft||sample,true);\n  if(comb) {\n    const m=lensDraft||sample,p=lensEdge(m.x,m.side),f=lensSection(m.x);\n    const x=p.x+f.nx*m.side*m.reach,y=p.y+f.ny*m.side*m.reach;\n    stroke(244,193,118,220); noFill(); circle(p.x,p.y,10);\n    drawingContext.setLineDash([3,4]); line(p.x,p.y,x,y); drawingContext.setLineDash([]);\n    circle(x,y,8);\n  }\n  noStroke(); fill(5,12,29,225); rect(14,14,460,60,5);\n  fill(186,237,224); textSize(13); textAlign(LEFT,TOP);\n  text('behavior_1 · 가장자리의 번짐',25,24);\n  fill(244,193,118);\n  text('민트: 폭 한계와 비교 경로   ·   금색 점선: 번짐 시험   ·   금색 실선: 작업 중인 번짐',25,47);\n  pop();\n}\n\n// [light_grain] 빛알\nclass LightGrain {\n  constructor(i) {\n    this.x = random(upstream, downstream);\n    this.speed = random(9, 27);\n    this.noiseKey = i * 3.71;\n    this.driftRate = random(0.09, 0.23);\n    this.lane = (random() - random()) * 0.73;\n    this.bright = random() < 0.045;\n    this.size = this.bright ? random(2.0, 3.7) : random(0.65, 1.75);\n    this.alpha = this.bright ? random(145, 235) : random(24, 102);\n  }\n\n  render() {\n    if (this.bright) {\n      fill(118, 244, 209, this.alpha * 0.10);\n      circle(this.px, this.py, this.size * 2.8);\n    }\n    fill(179, 255, 226, this.alpha);\n    circle(this.px, this.py, this.size);\n  }\n}\n\n// [river_body] 물줄기 — 중심선과 폭은 점의 배치에만 쓰고 직접 그리지 않는다.\nfunction riverBody(dt) {\n  for (const grain of grains) {\n    grain.lensX = grain.x;\n    flowGrain(grain, dt);\n    grain.render();\n  }\n}\n\n// [behavior_1] 서로 다른 속도로 전진하고, 각자의 노이즈로 법선 방향을 떠돈다.\nfunction flowGrain(grain, dt) {\n  const p = lensPosition(grain, grain.x, flowTime, lensStrokes, lensDraft);\n  grain.px = p.x;\n  grain.py = p.y;\n  grain.x += grain.speed * dt;\n  if (grain.x >= downstream) grain.x -= downstream - upstream;\n}\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 1900; i++) grains.push(new LightGrain(i));\n  lensSetup(canvas.elt);\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.05);\n  flowTime += dt;\n  background(5, 12, 29);\n  riverBody(dt);\n  if (window.dorinLens?.overlay) lensOverlay();\n}",
+          "zoomHistory": [
+            {
+              "id": "9i4j11v3ojp",
+              "query": "",
+              "axis": "물길 가장자리에서 빛알이 번지는 방식",
+              "aspects": [],
+              "from": {
+                "title": "물길 밖으로 번지는 빛",
+                "summary": "가장자리를 빗어 빛알 일부가 물길 밖으로 흘러나오게 해요.",
+                "node_ids": [
+                  "behavior_1"
+                ],
+                "new_nodes": [],
+                "new_links": [],
+                "target": {
+                  "name": "가장자리의 번짐",
+                  "shows": "현재 폭의 한계와, 같은 빛알이 그 밖으로 번졌다 돌아오는 시험 궤적"
+                },
+                "tools": [
+                  {
+                    "name": "가장자리 빗기",
+                    "interaction": "sketch",
+                    "gesture": "물길 어느 쪽이든 가장자리에서 바깥으로 짧게 빗질해요.",
+                    "effect": "빗은 구간에선 가장자리 빛알 일부가 폭에 막히지 않고 바깥으로 번졌다가 하류에서 서서히 합류해요.",
+                    "node_ids": [
+                      "behavior_1"
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "1": {
+                  "list": [
+                    {
+                      "name": "옅은 띠의 바깥선",
+                      "summary": "바깥선을 그려 구간마다 번지는 폭을 빚어요.",
+                      "node_ids": [
+                        "behavior_1"
+                      ],
+                      "inspect": {
+                        "name": "원래 가장자리와 실제 번짐",
+                        "shows": "기본 폭의 경계와 현재 빗질로 경계 밖에 놓인 빛알을 표시하고, 그린 띠의 미리보기는 점선으로 구분해요."
+                      },
+                      "tools": [
+                        {
+                          "name": "바깥선 그리기",
+                          "gesture": "원하는 쪽 가장자리를 따라 바깥선을 한 획으로 그려요.",
+                          "effect": "그린 구간에서만 기존 빗질의 바깥 밀림을 새 띠 안으로 제한하고, 같은 빛알이 흐르는 모습으로 미리 보여줘요.",
+                          "node_ids": [
+                            "behavior_1"
+                          ]
+                        }
+                      ],
+                      "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050c1d\"/><path d=\"M0 70Q44 81 80 51T160 29\" fill=\"none\" stroke=\"#6dcbb8\"/><path d=\"M12 68Q48 79 83 42T151 11L151 28Q111 22 80 51T12 73Z\" fill=\"#f4c176\" opacity=\".13\"/><path d=\"M12 68Q48 79 83 42T151 11\" fill=\"none\" stroke=\"#f4c176\" stroke-dasharray=\"4 3\"/><g fill=\"#b3ffe2\"><circle cx=\"25\" cy=\"78\" r=\"2\"/><circle cx=\"50\" cy=\"73\" r=\"2\"/><circle cx=\"73\" cy=\"61\" r=\"2\"/><circle cx=\"92\" cy=\"43\" r=\"1.4\"/><circle cx=\"112\" cy=\"29\" r=\"1\"/><circle cx=\"143\" cy=\"17\" r=\"1\"/></g><circle cx=\"151\" cy=\"11\" r=\"4\" fill=\"none\" stroke=\"#f4c176\"/></svg>"
+                    },
+                    {
+                      "name": "바깥으로 갈수록 성긴 띠",
+                      "summary": "띠를 빗어 바깥쪽에 남는 빛알을 줄여요.",
+                      "node_ids": [
+                        "behavior_1"
+                      ],
+                      "inspect": {
+                        "name": "거리별 빛알 자국",
+                        "shows": "같은 프레임에서 경계 밖 거리를 기준으로 빛알을 나눠 표시하고, 빗는 위치에 해당하는 빛알을 화면에서 강조해요."
+                      },
+                      "tools": [
+                        {
+                          "name": "성기게 빗기",
+                          "gesture": "가장자리 바깥에서 더 성기게 만들고 싶은 부분을 빗어요.",
+                          "effect": "빗은 구간과 거리에 따라 바깥까지 허용되는 빛알의 비율을 낮추고, 빛알마다 고정된 선택값과 부드러운 전환을 써서 깜빡임 없이 미리 보여줘요.",
+                          "node_ids": [
+                            "behavior_1"
+                          ]
+                        }
+                      ],
+                      "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050c1d\"/><path d=\"M0 76Q54 82 85 55T160 34\" fill=\"none\" stroke=\"#6dcbb8\"/><g fill=\"#b3ffe2\"><circle cx=\"32\" cy=\"78\" r=\"2\"/><circle cx=\"48\" cy=\"75\" r=\"2\"/><circle cx=\"60\" cy=\"69\" r=\"2\"/><circle cx=\"68\" cy=\"65\" r=\"2\"/><circle cx=\"80\" cy=\"58\" r=\"2\"/><circle cx=\"54\" cy=\"60\" r=\"1.4\"/><circle cx=\"73\" cy=\"54\" r=\"1.4\"/><circle cx=\"88\" cy=\"46\" r=\"1.4\"/><circle cx=\"60\" cy=\"46\" r=\"1\"/><circle cx=\"87\" cy=\"29\" r=\".8\"/></g><path d=\"M44 54Q65 38 99 32M51 43Q70 29 101 25\" fill=\"none\" stroke=\"#f4c176\" stroke-dasharray=\"3 3\"/></svg>"
+                    }
+                  ],
+                  "suggested": 0
+                },
+                "": {
+                  "list": [
+                    {
+                      "name": "빗은 자리에서 번졌다 합류",
+                      "summary": "가장자리를 빗어 빛알 몇 줄기를 내보내요.",
+                      "node_ids": [
+                        "behavior_1"
+                      ],
+                      "inspect": {
+                        "name": "빗질이 만든 갈래",
+                        "shows": "원래 폭의 경계와 저장된 빗질을 표시하고, 빗질을 하나 짚으면 같은 빛알의 현재 경로와 그 빗질만 뺀 경로를 겹쳐 보여줘요."
+                      },
+                      "tools": [
+                        {
+                          "name": "가장자리 빗기",
+                          "gesture": "가장자리에서 바깥으로 쓸거나, 저장된 빗살의 끝을 잡아 당겨요.",
+                          "effect": "그쪽의 일부 빛알이 하류에서 얼마나 멀리, 얼마나 오래 벗어날지 함께 바꾸고, 겹친 곳에서는 기존처럼 가장 큰 밀어냄만 적용해요.",
+                          "node_ids": [
+                            "behavior_1"
+                          ]
+                        }
+                      ],
+                      "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050c1d\"/><path d=\"M0 45Q40 14 80 44T160 44M0 68Q40 37 80 67T160 67\" fill=\"none\" stroke=\"#92dfd2\" opacity=\".55\"/><path d=\"M48 30L52 12M66 36L72 16\" stroke=\"#f4c176\"/><path d=\"M48 30Q74 3 101 41T151 52M66 36Q91 10 116 46T157 47\" fill=\"none\" stroke=\"#f4c176\" stroke-dasharray=\"3 3\"/><path d=\"M5 52Q36 23 81 53T155 56\" fill=\"none\" stroke=\"#b3ffe2\" stroke-dasharray=\"1 5\" stroke-width=\"3\"/></svg>"
+                    },
+                    {
+                      "name": "옅게 풀리는 물길 가장자리",
+                      "summary": "가장자리 바깥에 옅은 띠를 그려요.",
+                      "node_ids": [
+                        "behavior_1"
+                      ],
+                      "inspect": {
+                        "name": "경계 안팎의 빛알",
+                        "shows": "짚은 단면에서 잘리기 전의 좌우 위치와 현재 위치를 같은 빛알끼리 짝지어 보여주고, 시험 중에는 새 경계가 허용한 위치도 겹쳐 보여줘요."
+                      },
+                      "tools": [
+                        {
+                          "name": "풀리는 가장자리 그리기",
+                          "gesture": "원래 경계를 따라 바깥쪽에 옅은 띠의 끝선을 그려요.",
+                          "effect": "빗질을 대신하는 시험 규칙으로, 그린 구간에서는 좌우로 떠돌다 원래 경계를 넘으려는 빛알의 움직임을 새 끝선 안에서 부드럽게 받아줘요.",
+                          "node_ids": [
+                            "behavior_1"
+                          ]
+                        }
+                      ],
+                      "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050c1d\"/><path d=\"M0 43Q40 13 80 43T160 43L160 28Q120 59 80 24T0 34Z\" fill=\"#8cead3\" opacity=\".19\"/><path d=\"M0 43Q40 13 80 43T160 43M0 67Q40 37 80 67T160 67\" fill=\"none\" stroke=\"#92dfd2\" opacity=\".65\"/><path d=\"M0 34Q40 1 80 24T160 28\" fill=\"none\" stroke=\"#f4c176\" stroke-dasharray=\"4 3\"/><path d=\"M5 51Q36 23 81 53T155 54M9 32Q37 11 82 32T152 40\" fill=\"none\" stroke=\"#b3ffe2\" stroke-dasharray=\"1 6\" stroke-width=\"2\"/></svg>"
+                    },
+                    {
+                      "name": "물길에서 갈라지는 잔물줄기",
+                      "summary": "바깥으로 새는 가느다란 길을 그려요.",
+                      "node_ids": [
+                        "behavior_1"
+                      ],
+                      "inspect": {
+                        "name": "갈라지는 자리와 돌아오는 자리",
+                        "shows": "같은 시점의 빛알로 현재 빗질 경로와 시험 갈래의 경로를 계산해 겹치고, 시험 갈래로 들어가는 빛알을 밝혀요."
+                      },
+                      "tools": [
+                        {
+                          "name": "잔물줄기 긋기",
+                          "gesture": "한쪽 가장자리에서 바깥으로 길을 그어 하류의 같은 쪽 가장자리에 다시 이어요.",
+                          "effect": "빗질을 대신하는 시험 규칙으로, 시작점을 지나는 가장자리 빛알 일부를 그린 갈래에 태워 각자의 속도로 흘려보낸 뒤 끝에서 합류시켜요.",
+                          "node_ids": [
+                            "behavior_1"
+                          ]
+                        }
+                      ],
+                      "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050c1d\"/><path d=\"M0 45Q40 14 80 44T160 44M0 68Q40 37 80 67T160 67\" fill=\"none\" stroke=\"#92dfd2\" opacity=\".55\"/><path d=\"M5 52Q36 23 81 53T155 56\" fill=\"none\" stroke=\"#b3ffe2\" stroke-dasharray=\"1 5\" stroke-width=\"3\"/><path d=\"M34 31C62 28 66 6 95 13S132 45 148 47\" fill=\"none\" stroke=\"#f4c176\" stroke-dasharray=\"4 3\"/><circle cx=\"34\" cy=\"31\" r=\"3\" fill=\"#f4c176\"/><circle cx=\"148\" cy=\"47\" r=\"3\" fill=\"#f4c176\"/></svg>"
+                    }
+                  ],
+                  "suggested": 0
+                }
+              },
+              "current": "1",
+              "base": {
+                "code": "const grains = [];\nconst upstream = -150;\nconst downstream = 950;\nlet flowTime = 0;\n\nlet lensStrokes = [], lensDraft = null, lensDrag = null, lensHover = null;\nconst lensClip = (x,a,b) => Math.max(a,Math.min(b,x));\nconst lensRound = x => Math.round(x*1000)/1000;\nfunction lensSection(x) {\n  const k = TWO_PI/1060, phase = (x-400)*k;\n  const slope = 164*k*cos(phase), n = Math.hypot(1,slope);\n  return { y:400+164*sin(phase), w:101+27*cos(phase+0.4), nx:-slope/n, ny:1/n };\n}\nfunction lensEdge(x,s) {\n  const f=lensSection(x);\n  return {x:x+s*f.w*f.nx,y:f.y+s*f.w*f.ny};\n}\nfunction lensPosition(g,x,t,strokes,draft) {\n  const f=lensSection(x), wander=2*noise(g.noiseKey,t*g.driftRate)-1;\n  const lane=lensClip(g.lane+0.53*wander,-1,1);\n  let extra=0;\n  function spread(mark) {\n    const d=x-mark.x;\n    if(d<=0 || d>=mark.run || g.lane*mark.side<0.23 || (Math.floor(g.noiseKey/3.71+0.5)%5)>2) return;\n    const u=d/mark.run;\n    const bell=Math.pow(Math.sin(Math.PI*Math.pow(u,0.62)),2);\n    const edgePull=mark.reach+(1-mark.side*lane)*f.w;\n    const amount=bell*edgePull;\n    if(amount>Math.abs(extra)) extra=mark.side*amount;\n  }\n  for(const mark of strokes) spread(mark);\n  if(draft) spread(draft);\n  const offset=f.w*lane+extra;\n  return {x:x+offset*f.nx,y:f.y+offset*f.ny};\n}\nfunction lensNearest(p) {\n  let best=null;\n  for(const side of [-1,1]) for(let x=upstream;x<=downstream;x+=4) {\n    const e=lensEdge(x,side), d=Math.hypot(e.x-p.x,e.y-p.y);\n    if(!best || d<best.d) best={x,side,d};\n  }\n  return best;\n}\nfunction lensSetup(el) {\n  const app=window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'가장자리의 번짐',hint:'실선은 원래 폭이고 점선은 같은 빛알의 번짐 시험이에요.',node_ids:['behavior_1']},\n    {id:'comb',name:'가장자리 빗기',hint:'실선 가까이에서 시작해 물길 바깥으로 쓸어 보세요.',node_ids:['behavior_1']}\n  ]);\n  if(app) {\n    app.capture=()=>({combs:lensStrokes.map(m=>({...m}))});\n    app.restore=s=>{lensStrokes=(s.combs||[]).map(m=>({...m}));lensDraft=null;lensDrag=null;};\n  }\n  const active=()=>window.dorinLens?.overlay && window.dorinLens?.tool==='comb';\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear=()=>{lensDraft=null;lensDrag=null;lensHover=null;window.dorinLens?.focus([]);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.style.touchAction='none';\n  el.addEventListener('pointerdown',e=>{\n    if(!active() || lensDrag || e.button!==0) return;\n    const start=point(e), edge=lensNearest(start);\n    if(edge.d>40) return;\n    lensDrag={id:e.pointerId,start,edge};\n    el.setPointerCapture(e.pointerId);\n    window.dorinLens?.focus(['behavior_1']);\n    e.preventDefault();\n  });\n  function move(e) {\n    if(!active()) return;\n    const p=point(e);\n    if(lensDrag && lensDrag.id===e.pointerId) {\n      const {start,edge}=lensDrag, f=lensSection(edge.x);\n      const reach=edge.side*((p.x-start.x)*f.nx+(p.y-start.y)*f.ny);\n      lensDraft=reach>5?{x:edge.x,side:edge.side,reach:lensRound(Math.min(reach,180)),run:lensRound(lensClip(115+reach*1.25,115,345))}:null;\n    } else if(!lensDrag) {\n      lensHover=lensNearest(p);\n      window.dorinLens?.focus(lensHover.d<=40?['behavior_1']:[]);\n    }\n  }\n  el.addEventListener('pointermove',move);\n  el.addEventListener('pointerup',e=>{\n    if(lensDrag?.id!==e.pointerId) return;\n    move(e);\n    if(lensDraft) lensStrokes=[...lensStrokes.slice(-199),lensDraft];\n    clear();\n  });\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',()=>{if(lensDrag) clear();});\n  el.addEventListener('pointerleave',()=>{if(!lensDrag) clear();});\n}\nfunction lensTrace(mark,trial) {\n  let g=null, best=Infinity;\n  for(const q of grains) {\n    const d=mark.x-q.lensX;\n    if(d<0 || q.lane*mark.side<0.23 || Math.round(q.noiseKey/3.71)%5>2) continue;\n    if(d<best){best=d;g=q;}\n  }\n  if(!g) return;\n  noStroke(); fill(236,195,129); circle(g.px,g.py,6);\n  for(let pass=0;pass<2;pass++) {\n    noFill(); strokeWeight(pass?1.8:1);\n    stroke(pass?color(244,193,118,220):color(185,235,230,130));\n    drawingContext.setLineDash(pass&&trial?[5,5]:[]);\n    beginShape();\n    const end=Math.min(mark.x+mark.run,downstream-0.01);\n    for(let i=0;i<=48;i++) {\n      const x=g.lensX+(end-g.lensX)*i/48;\n      const p=lensPosition(g,x,flowTime+(x-g.lensX)/g.speed,lensStrokes,pass&&trial?mark:null);\n      vertex(p.x,p.y);\n    }\n    endShape();\n  }\n  drawingContext.setLineDash([]);\n}\nfunction lensOverlay() {\n  const comb=window.dorinLens?.tool==='comb';\n  push(); noFill(); stroke(145,225,211,110); strokeWeight(1);\n  for(const side of [-1,1]) {\n    beginShape();\n    for(let x=upstream;x<=downstream;x+=4){const p=lensEdge(x,side);vertex(p.x,p.y);}\n    endShape();\n  }\n  for(const m of lensStrokes) {\n    const p=lensEdge(m.x,m.side), f=lensSection(m.x);\n    stroke(244,193,118,150);\n    line(p.x,p.y,p.x+f.nx*m.side*m.reach,p.y+f.ny*m.side*m.reach);\n  }\n  const h=lensDrag?.edge || (lensHover?.d<=40?lensHover:null);\n  const sample=h?{x:h.x,side:h.side,reach:55,run:210}:{x:365,side:-1,reach:55,run:210};\n  const saved=lensStrokes[lensStrokes.length-1];\n  if(saved && !lensDraft) lensTrace(saved,false);\n  lensTrace(lensDraft||sample,true);\n  if(comb) {\n    const m=lensDraft||sample,p=lensEdge(m.x,m.side),f=lensSection(m.x);\n    const x=p.x+f.nx*m.side*m.reach,y=p.y+f.ny*m.side*m.reach;\n    stroke(244,193,118,220); noFill(); circle(p.x,p.y,10);\n    drawingContext.setLineDash([3,4]); line(p.x,p.y,x,y); drawingContext.setLineDash([]);\n    circle(x,y,8);\n  }\n  noStroke(); fill(5,12,29,225); rect(14,14,460,60,5);\n  fill(186,237,224); textSize(13); textAlign(LEFT,TOP);\n  text('behavior_1 · 가장자리의 번짐',25,24);\n  fill(244,193,118);\n  text('민트: 폭 한계와 비교 경로   ·   금색 점선: 번짐 시험   ·   금색 실선: 작업 중인 번짐',25,47);\n  pop();\n}\n\n// [light_grain] 빛알\nclass LightGrain {\n  constructor(i) {\n    this.x = random(upstream, downstream);\n    this.speed = random(9, 27);\n    this.noiseKey = i * 3.71;\n    this.driftRate = random(0.09, 0.23);\n    this.lane = (random() - random()) * 0.73;\n    this.bright = random() < 0.045;\n    this.size = this.bright ? random(2.0, 3.7) : random(0.65, 1.75);\n    this.alpha = this.bright ? random(145, 235) : random(24, 102);\n  }\n\n  render() {\n    if (this.bright) {\n      fill(118, 244, 209, this.alpha * 0.10);\n      circle(this.px, this.py, this.size * 2.8);\n    }\n    fill(179, 255, 226, this.alpha);\n    circle(this.px, this.py, this.size);\n  }\n}\n\n// [river_body] 물줄기 — 중심선과 폭은 점의 배치에만 쓰고 직접 그리지 않는다.\nfunction riverBody(dt) {\n  for (const grain of grains) {\n    grain.lensX = grain.x;\n    flowGrain(grain, dt);\n    grain.render();\n  }\n}\n\n// [behavior_1] 서로 다른 속도로 전진하고, 각자의 노이즈로 법선 방향을 떠돈다.\nfunction flowGrain(grain, dt) {\n  const p = lensPosition(grain, grain.x, flowTime, lensStrokes, lensDraft);\n  grain.px = p.x;\n  grain.py = p.y;\n  grain.x += grain.speed * dt;\n  if (grain.x >= downstream) grain.x -= downstream - upstream;\n}\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 1900; i++) grains.push(new LightGrain(i));\n  lensSetup(canvas.elt);\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.05);\n  flowTime += dt;\n  background(5, 12, 29);\n  riverBody(dt);\n  if (window.dorinLens?.overlay) lensOverlay();\n}",
+                "state": "{\"combs\":[{\"x\":362,\"side\":-1,\"reach\":180,\"run\":345},{\"x\":374,\"side\":-1,\"reach\":180,\"run\":345},{\"x\":402,\"side\":-1,\"reach\":153.813,\"run\":307.266},{\"x\":526,\"side\":-1,\"reach\":135.735,\"run\":284.669},{\"x\":390,\"side\":-1,\"reach\":88.24,\"run\":225.3},{\"x\":474,\"side\":-1,\"reach\":120.583,\"run\":265.728},{\"x\":602,\"side\":-1,\"reach\":110.209,\"run\":252.761},{\"x\":730,\"side\":-1,\"reach\":100.318,\"run\":240.397},{\"x\":818,\"side\":-1,\"reach\":100.6,\"run\":240.75},{\"x\":662,\"side\":-1,\"reach\":100.47,\"run\":240.588},{\"x\":318,\"side\":-1,\"reach\":83.557,\"run\":219.447},{\"x\":266,\"side\":-1,\"reach\":66.054,\"run\":197.567},{\"x\":246,\"side\":-1,\"reach\":65.953,\"run\":197.442},{\"x\":422,\"side\":1,\"reach\":147.296,\"run\":299.12},{\"x\":346,\"side\":1,\"reach\":107.806,\"run\":249.757},{\"x\":42,\"side\":1,\"reach\":103.069,\"run\":243.836},{\"x\":-14,\"side\":1,\"reach\":106.799,\"run\":248.498}]}"
+              },
+              "built": {
+                "1": {
+                  "explanation": "가장자리를 짚으면 같은 빛알의 잘리기 전 위치와 기존 빗질 규칙이 놓는 위치를 선으로 이어 볼 수 있어요. 원래 경계 바깥에 새 끝선을 그리면 그 구간에서만 빗질을 대신해, 바깥으로 향하는 빛알의 움직임을 부드럽게 받아주는 규칙을 실제 물길에서 시험해요. 금색은 시험 규칙이 놓는 위치이고, 기존 빗질은 지우지 않아요.",
+                  "edits": [
+                    {
+                      "target": "lensStrokes",
+                      "code": "let lensStrokes = [{x:362,side:-1,reach:180,run:345},{x:374,side:-1,reach:180,run:345},{x:402,side:-1,reach:153.813,run:307.266},{x:526,side:-1,reach:135.735,run:284.669},{x:390,side:-1,reach:88.24,run:225.3},{x:474,side:-1,reach:120.583,run:265.728},{x:602,side:-1,reach:110.209,run:252.761},{x:730,side:-1,reach:100.318,run:240.397},{x:818,side:-1,reach:100.6,run:240.75},{x:662,side:-1,reach:100.47,run:240.588},{x:318,side:-1,reach:83.557,run:219.447},{x:266,side:-1,reach:66.054,run:197.567},{x:246,side:-1,reach:65.953,run:197.442},{x:422,side:1,reach:147.296,run:299.12},{x:346,side:1,reach:107.806,run:249.757},{x:42,side:1,reach:103.069,run:243.836},{x:-14,side:1,reach:106.799,run:248.498}], lensDraft = null, lensDrag = null, lensHover = null;"
+                    },
+                    {
+                      "target": "flowGrain",
+                      "code": "function flowGrain(grain, dt) {\n  const p = lensPosition(grain, grain.x, flowTime, lensStrokes, null);\n  const f = lensSection(grain.x);\n  const raw = f.w*(grain.lane+0.53*(2*noise(grain.noiseKey,flowTime*grain.driftRate)-1));\n  const side = raw < 0 ? -1 : 1;\n  const width = softWidth(grain.x,side);\n  const mix = softEase(lensClip(width/14,0,1));\n  const knee = f.w*0.94;\n  const room = f.w+width-knee;\n  const a = Math.abs(raw);\n  const accepted = side*(a<=knee?a:knee+room*Math.tanh((a-knee)/room));\n  const q = softPoint(grain.x,f,accepted);\n  grain.softRaw = raw;\n  grain.softBase = p;\n  grain.softMix = mix;\n  grain.px = p.x+(q.x-p.x)*mix;\n  grain.py = p.y+(q.y-p.y)*mix;\n  grain.x += grain.speed * dt;\n  if (grain.x >= downstream) grain.x -= downstream - upstream;\n}"
+                    },
+                    {
+                      "target": "lensSetup",
+                      "code": "function lensSetup(el) {\n  const app=window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'경계 안팎의 빛알',hint:'가장자리를 짚어 같은 빛알의 잘리기 전 위치와 규칙이 놓는 위치를 비교해요.',node_ids:['behavior_1']},\n    {id:'soft_edge',name:'풀리는 가장자리 그리기',hint:'원래 경계 바깥에서 시작해 경계를 따라 새 끝선을 그려요.',node_ids:['behavior_1']}\n  ]);\n  if(app){\n    app.capture=()=>({combs:lensStrokes.map(m=>({...m})),softEdges:softBands.map(b=>b.slice())});\n    app.restore=s=>{\n      if(Array.isArray(s?.combs)) lensStrokes=s.combs.map(m=>({...m}));\n      if(Array.isArray(s?.softEdges)) softBands=[0,1].map(j=>Array.from({length:softCount},(_,i)=>lensRound(lensClip(Number(s.softEdges[j]?.[i])||0,0,180))));\n      clear();\n    };\n  }\n  function clear(){ softDrag=null; lensHover=null; window.dorinLens?.focus([]); }\n  const visible=()=>window.dorinLens?.overlay;\n  const editing=()=>visible()&&window.dorinLens?.tool==='soft_edge';\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.style.touchAction='none';\n  el.addEventListener('pointerdown',e=>{\n    if(!editing()||softDrag||e.button!==0)return;\n    const p=point(e),h=softProject(p);\n    if(!h||h.w<0||h.d>185)return;\n    softDrag={id:e.pointerId,side:h.side,last:null};\n    softDrawTo(h); lensHover=h;\n    el.setPointerCapture(e.pointerId);\n    window.dorinLens?.focus(['behavior_1']); e.preventDefault();\n  });\n  function move(e){\n    if(!visible()||(softDrag&&softDrag.id!==e.pointerId))return;\n    const p=point(e);\n    lensHover=editing()?softProject(p,softDrag?.side):lensNearest(p);\n    if(softDrag&&lensHover)softDrawTo(lensHover);\n    window.dorinLens?.focus(editing()&&(softDrag||(lensHover?.w>=0&&lensHover.d<=185))?['behavior_1']:[]);\n  }\n  el.addEventListener('pointermove',move);\n  el.addEventListener('pointerup',e=>{if(softDrag?.id===e.pointerId){move(e);softDrag=null;}});\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',()=>{softDrag=null;window.dorinLens?.focus([]);});\n  el.addEventListener('pointerleave',()=>{if(!softDrag)clear();});\n}"
+                    },
+                    {
+                      "target": "lensOverlay",
+                      "code": "function lensOverlay() {\n  const edit=window.dorinLens?.tool==='soft_edge';\n  const h=lensHover&&(edit?lensHover.d<=185:lensHover.d<=55)?lensHover:{x:402,side:-1};\n  push();\n  for(const side of [-1,1]){\n    const band=softBands[side===1?1:0];\n    for(let i=0;i<softCount-1;i++){\n      if(!(band[i]||band[i+1]))continue;\n      const a=upstream+i*softStep,b=a+softStep;\n      const p=lensEdge(a,side),q=lensEdge(b,side),r=softOuter(b,side),s=softOuter(a,side);\n      noStroke();fill(140,234,211,edit?39:20);quad(p.x,p.y,q.x,q.y,r.x,r.y,s.x,s.y);\n      if(edit){stroke(244,193,118,200);strokeWeight(1);drawingContext.setLineDash([3,4]);line(s.x,s.y,r.x,r.y);drawingContext.setLineDash([]);}\n    }\n    noFill();stroke(145,225,211,115);strokeWeight(1);beginShape();\n    for(let x=upstream;x<=downstream;x+=4){const p=lensEdge(x,side);vertex(p.x,p.y);}endShape();\n  }\n  const f=lensSection(h.x),p=softPoint(h.x,f,-h.side*f.w),q=softOuter(h.x,h.side);\n  stroke(145,225,211,155);line(p.x,p.y,q.x,q.y);\n  if(edit&&lensHover&&lensHover.d<=185){\n    const v=softPoint(h.x,f,h.side*(f.w+Math.max(0,lensHover.w||0)));\n    noFill();stroke(244,193,118);circle(v.x,v.y,10);\n  }\n  const sample=grains.filter(g=>Math.abs(g.lensX-h.x)<13 && g.softRaw*h.side>0)\n    .sort((a,b)=>Math.abs(b.softRaw)-Math.abs(a.softRaw)).slice(0,7);\n  for(const g of sample){\n    const x=g.lensX,r=softPoint(x,lensSection(x),g.softRaw),b=g.softBase;\n    stroke(186,237,224,140);line(r.x,r.y,b.x,b.y);noFill();circle(r.x,r.y,8);\n    noStroke();fill(186,237,224);circle(b.x,b.y,4);\n    if(g.softMix>0){stroke(244,193,118,175);line(b.x,b.y,g.px,g.py);noFill();circle(g.px,g.py,6);}\n  }\n  noStroke();fill(5,12,29,235);rect(14,14,520,59,5);textSize(13);textAlign(LEFT,TOP);\n  fill(186,237,224);text('behavior_1 · '+(edit?'풀리는 가장자리 그리기':'경계 안팎의 빛알'),25,24);\n  text('빈 원: 잘리기 전   ·   민트 점: 기존 규칙',25,47);\n  fill(244,193,118);text('금색 원: 새 경계가 허용한 자리',275,47);\n  pop();\n}"
+                    }
+                  ],
+                  "added_code": "// [behavior_1] 원래 경계에 붙여 그린 끝선: 양쪽 둑마다 법선 방향 폭을 저장한다.\nconst softStep=5,softCount=1+Math.ceil((downstream-upstream)/softStep);\nlet softBands=[Array(softCount).fill(0),Array(softCount).fill(0)],softDrag=null;\nfunction softEase(u){return u*u*(3-2*u);}\nfunction softWidth(x,side){\n  const b=softBands[side===1?1:0],u=lensClip((x-upstream)/softStep,0,softCount-1),i=Math.min(softCount-2,Math.floor(u));\n  return b[i]+(b[i+1]-b[i])*softEase(u-i);\n}\nfunction softPoint(x,f,d){return {x:x+d*f.nx,y:f.y+d*f.ny};}\nfunction softOuter(x,side){const f=lensSection(x);return softPoint(x,f,side*(f.w+softWidth(x,side)));}\nfunction softProject(p,locked){\n  let best=null;\n  for(const side of locked?[locked]:[-1,1]) for(let x=upstream;x<=downstream;x+=2){\n    const f=lensSection(x),a=(p.x-x)*f.nx+(p.y-f.y)*f.ny,w=side*a-f.w;\n    const q=softPoint(x,f,a),d=Math.hypot(p.x-q.x,p.y-q.y,Math.min(0,w)*2),edge=Math.abs(w);\n    const score=d+edge*0.13;\n    if(!best||score<best.score)best={x,side,w,d:Math.hypot(edge,d),score};\n  }\n  return best;\n}\nfunction softDrawTo(h){\n  const b=softBands[h.side===1?1:0],i=Math.round((h.x-upstream)/softStep),w=lensRound(lensClip(h.w,0,180));\n  const a=softDrag.last;\n  if(a&&a.i!==i){\n    const lo=Math.min(a.i,i),hi=Math.max(a.i,i);\n    for(let j=lo;j<=hi;j++)b[j]=lensRound(a.w+(w-a.w)*(j-a.i)/(i-a.i));\n  }else b[i]=w;\n  softDrag.last={i,w};\n}",
+                  "code": "const grains = [];\nconst upstream = -150;\nconst downstream = 950;\nlet flowTime = 0;\n\nlet lensStrokes = [{x:362,side:-1,reach:180,run:345},{x:374,side:-1,reach:180,run:345},{x:402,side:-1,reach:153.813,run:307.266},{x:526,side:-1,reach:135.735,run:284.669},{x:390,side:-1,reach:88.24,run:225.3},{x:474,side:-1,reach:120.583,run:265.728},{x:602,side:-1,reach:110.209,run:252.761},{x:730,side:-1,reach:100.318,run:240.397},{x:818,side:-1,reach:100.6,run:240.75},{x:662,side:-1,reach:100.47,run:240.588},{x:318,side:-1,reach:83.557,run:219.447},{x:266,side:-1,reach:66.054,run:197.567},{x:246,side:-1,reach:65.953,run:197.442},{x:422,side:1,reach:147.296,run:299.12},{x:346,side:1,reach:107.806,run:249.757},{x:42,side:1,reach:103.069,run:243.836},{x:-14,side:1,reach:106.799,run:248.498}], lensDraft = null, lensDrag = null, lensHover = null;\nconst lensClip = (x,a,b) => Math.max(a,Math.min(b,x));\nconst lensRound = x => Math.round(x*1000)/1000;\n// [behavior_1] 원래 경계에 붙여 그린 끝선: 양쪽 둑마다 법선 방향 폭을 저장한다.\nconst softStep=5,softCount=1+Math.ceil((downstream-upstream)/softStep);\nlet softBands=[Array(softCount).fill(0),Array(softCount).fill(0)],softDrag=null;\nfunction softEase(u){return u*u*(3-2*u);}\nfunction softWidth(x,side){\n  const b=softBands[side===1?1:0],u=lensClip((x-upstream)/softStep,0,softCount-1),i=Math.min(softCount-2,Math.floor(u));\n  return b[i]+(b[i+1]-b[i])*softEase(u-i);\n}\nfunction softPoint(x,f,d){return {x:x+d*f.nx,y:f.y+d*f.ny};}\nfunction softOuter(x,side){const f=lensSection(x);return softPoint(x,f,side*(f.w+softWidth(x,side)));}\nfunction softProject(p,locked){\n  let best=null;\n  for(const side of locked?[locked]:[-1,1]) for(let x=upstream;x<=downstream;x+=2){\n    const f=lensSection(x),a=(p.x-x)*f.nx+(p.y-f.y)*f.ny,w=side*a-f.w;\n    const q=softPoint(x,f,a),d=Math.hypot(p.x-q.x,p.y-q.y,Math.min(0,w)*2),edge=Math.abs(w);\n    const score=d+edge*0.13;\n    if(!best||score<best.score)best={x,side,w,d:Math.hypot(edge,d),score};\n  }\n  return best;\n}\nfunction softDrawTo(h){\n  const b=softBands[h.side===1?1:0],i=Math.round((h.x-upstream)/softStep),w=lensRound(lensClip(h.w,0,180));\n  const a=softDrag.last;\n  if(a&&a.i!==i){\n    const lo=Math.min(a.i,i),hi=Math.max(a.i,i);\n    for(let j=lo;j<=hi;j++)b[j]=lensRound(a.w+(w-a.w)*(j-a.i)/(i-a.i));\n  }else b[i]=w;\n  softDrag.last={i,w};\n}\n\nfunction lensSection(x) {\n  const k = TWO_PI/1060, phase = (x-400)*k;\n  const slope = 164*k*cos(phase), n = Math.hypot(1,slope);\n  return { y:400+164*sin(phase), w:101+27*cos(phase+0.4), nx:-slope/n, ny:1/n };\n}\nfunction lensEdge(x,s) {\n  const f=lensSection(x);\n  return {x:x+s*f.w*f.nx,y:f.y+s*f.w*f.ny};\n}\nfunction lensPosition(g,x,t,strokes,draft) {\n  const f=lensSection(x), wander=2*noise(g.noiseKey,t*g.driftRate)-1;\n  const lane=lensClip(g.lane+0.53*wander,-1,1);\n  let extra=0;\n  function spread(mark) {\n    const d=x-mark.x;\n    if(d<=0 || d>=mark.run || g.lane*mark.side<0.23 || (Math.floor(g.noiseKey/3.71+0.5)%5)>2) return;\n    const u=d/mark.run;\n    const bell=Math.pow(Math.sin(Math.PI*Math.pow(u,0.62)),2);\n    const edgePull=mark.reach+(1-mark.side*lane)*f.w;\n    const amount=bell*edgePull;\n    if(amount>Math.abs(extra)) extra=mark.side*amount;\n  }\n  for(const mark of strokes) spread(mark);\n  if(draft) spread(draft);\n  const offset=f.w*lane+extra;\n  return {x:x+offset*f.nx,y:f.y+offset*f.ny};\n}\nfunction lensNearest(p) {\n  let best=null;\n  for(const side of [-1,1]) for(let x=upstream;x<=downstream;x+=4) {\n    const e=lensEdge(x,side), d=Math.hypot(e.x-p.x,e.y-p.y);\n    if(!best || d<best.d) best={x,side,d};\n  }\n  return best;\n}\nfunction lensSetup(el) {\n  const app=window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'경계 안팎의 빛알',hint:'가장자리를 짚어 같은 빛알의 잘리기 전 위치와 규칙이 놓는 위치를 비교해요.',node_ids:['behavior_1']},\n    {id:'soft_edge',name:'풀리는 가장자리 그리기',hint:'원래 경계 바깥에서 시작해 경계를 따라 새 끝선을 그려요.',node_ids:['behavior_1']}\n  ]);\n  if(app){\n    app.capture=()=>({combs:lensStrokes.map(m=>({...m})),softEdges:softBands.map(b=>b.slice())});\n    app.restore=s=>{\n      if(Array.isArray(s?.combs)) lensStrokes=s.combs.map(m=>({...m}));\n      if(Array.isArray(s?.softEdges)) softBands=[0,1].map(j=>Array.from({length:softCount},(_,i)=>lensRound(lensClip(Number(s.softEdges[j]?.[i])||0,0,180))));\n      clear();\n    };\n  }\n  function clear(){ softDrag=null; lensHover=null; window.dorinLens?.focus([]); }\n  const visible=()=>window.dorinLens?.overlay;\n  const editing=()=>visible()&&window.dorinLens?.tool==='soft_edge';\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.style.touchAction='none';\n  el.addEventListener('pointerdown',e=>{\n    if(!editing()||softDrag||e.button!==0)return;\n    const p=point(e),h=softProject(p);\n    if(!h||h.w<0||h.d>185)return;\n    softDrag={id:e.pointerId,side:h.side,last:null};\n    softDrawTo(h); lensHover=h;\n    el.setPointerCapture(e.pointerId);\n    window.dorinLens?.focus(['behavior_1']); e.preventDefault();\n  });\n  function move(e){\n    if(!visible()||(softDrag&&softDrag.id!==e.pointerId))return;\n    const p=point(e);\n    lensHover=editing()?softProject(p,softDrag?.side):lensNearest(p);\n    if(softDrag&&lensHover)softDrawTo(lensHover);\n    window.dorinLens?.focus(editing()&&(softDrag||(lensHover?.w>=0&&lensHover.d<=185))?['behavior_1']:[]);\n  }\n  el.addEventListener('pointermove',move);\n  el.addEventListener('pointerup',e=>{if(softDrag?.id===e.pointerId){move(e);softDrag=null;}});\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',()=>{softDrag=null;window.dorinLens?.focus([]);});\n  el.addEventListener('pointerleave',()=>{if(!softDrag)clear();});\n}\nfunction lensTrace(mark,trial) {\n  let g=null, best=Infinity;\n  for(const q of grains) {\n    const d=mark.x-q.lensX;\n    if(d<0 || q.lane*mark.side<0.23 || Math.round(q.noiseKey/3.71)%5>2) continue;\n    if(d<best){best=d;g=q;}\n  }\n  if(!g) return;\n  noStroke(); fill(236,195,129); circle(g.px,g.py,6);\n  for(let pass=0;pass<2;pass++) {\n    noFill(); strokeWeight(pass?1.8:1);\n    stroke(pass?color(244,193,118,220):color(185,235,230,130));\n    drawingContext.setLineDash(pass&&trial?[5,5]:[]);\n    beginShape();\n    const end=Math.min(mark.x+mark.run,downstream-0.01);\n    for(let i=0;i<=48;i++) {\n      const x=g.lensX+(end-g.lensX)*i/48;\n      const p=lensPosition(g,x,flowTime+(x-g.lensX)/g.speed,lensStrokes,pass&&trial?mark:null);\n      vertex(p.x,p.y);\n    }\n    endShape();\n  }\n  drawingContext.setLineDash([]);\n}\nfunction lensOverlay() {\n  const edit=window.dorinLens?.tool==='soft_edge';\n  const h=lensHover&&(edit?lensHover.d<=185:lensHover.d<=55)?lensHover:{x:402,side:-1};\n  push();\n  for(const side of [-1,1]){\n    const band=softBands[side===1?1:0];\n    for(let i=0;i<softCount-1;i++){\n      if(!(band[i]||band[i+1]))continue;\n      const a=upstream+i*softStep,b=a+softStep;\n      const p=lensEdge(a,side),q=lensEdge(b,side),r=softOuter(b,side),s=softOuter(a,side);\n      noStroke();fill(140,234,211,edit?39:20);quad(p.x,p.y,q.x,q.y,r.x,r.y,s.x,s.y);\n      if(edit){stroke(244,193,118,200);strokeWeight(1);drawingContext.setLineDash([3,4]);line(s.x,s.y,r.x,r.y);drawingContext.setLineDash([]);}\n    }\n    noFill();stroke(145,225,211,115);strokeWeight(1);beginShape();\n    for(let x=upstream;x<=downstream;x+=4){const p=lensEdge(x,side);vertex(p.x,p.y);}endShape();\n  }\n  const f=lensSection(h.x),p=softPoint(h.x,f,-h.side*f.w),q=softOuter(h.x,h.side);\n  stroke(145,225,211,155);line(p.x,p.y,q.x,q.y);\n  if(edit&&lensHover&&lensHover.d<=185){\n    const v=softPoint(h.x,f,h.side*(f.w+Math.max(0,lensHover.w||0)));\n    noFill();stroke(244,193,118);circle(v.x,v.y,10);\n  }\n  const sample=grains.filter(g=>Math.abs(g.lensX-h.x)<13 && g.softRaw*h.side>0)\n    .sort((a,b)=>Math.abs(b.softRaw)-Math.abs(a.softRaw)).slice(0,7);\n  for(const g of sample){\n    const x=g.lensX,r=softPoint(x,lensSection(x),g.softRaw),b=g.softBase;\n    stroke(186,237,224,140);line(r.x,r.y,b.x,b.y);noFill();circle(r.x,r.y,8);\n    noStroke();fill(186,237,224);circle(b.x,b.y,4);\n    if(g.softMix>0){stroke(244,193,118,175);line(b.x,b.y,g.px,g.py);noFill();circle(g.px,g.py,6);}\n  }\n  noStroke();fill(5,12,29,235);rect(14,14,520,59,5);textSize(13);textAlign(LEFT,TOP);\n  fill(186,237,224);text('behavior_1 · '+(edit?'풀리는 가장자리 그리기':'경계 안팎의 빛알'),25,24);\n  text('빈 원: 잘리기 전   ·   민트 점: 기존 규칙',25,47);\n  fill(244,193,118);text('금색 원: 새 경계가 허용한 자리',275,47);\n  pop();\n}\n\n// [light_grain] 빛알\nclass LightGrain {\n  constructor(i) {\n    this.x = random(upstream, downstream);\n    this.speed = random(9, 27);\n    this.noiseKey = i * 3.71;\n    this.driftRate = random(0.09, 0.23);\n    this.lane = (random() - random()) * 0.73;\n    this.bright = random() < 0.045;\n    this.size = this.bright ? random(2.0, 3.7) : random(0.65, 1.75);\n    this.alpha = this.bright ? random(145, 235) : random(24, 102);\n  }\n\n  render() {\n    if (this.bright) {\n      fill(118, 244, 209, this.alpha * 0.10);\n      circle(this.px, this.py, this.size * 2.8);\n    }\n    fill(179, 255, 226, this.alpha);\n    circle(this.px, this.py, this.size);\n  }\n}\n\n// [river_body] 물줄기 — 중심선과 폭은 점의 배치에만 쓰고 직접 그리지 않는다.\nfunction riverBody(dt) {\n  for (const grain of grains) {\n    grain.lensX = grain.x;\n    flowGrain(grain, dt);\n    grain.render();\n  }\n}\n\n// [behavior_1] 서로 다른 속도로 전진하고, 각자의 노이즈로 법선 방향을 떠돈다.\nfunction flowGrain(grain, dt) {\n  const p = lensPosition(grain, grain.x, flowTime, lensStrokes, null);\n  const f = lensSection(grain.x);\n  const raw = f.w*(grain.lane+0.53*(2*noise(grain.noiseKey,flowTime*grain.driftRate)-1));\n  const side = raw < 0 ? -1 : 1;\n  const width = softWidth(grain.x,side);\n  const mix = softEase(lensClip(width/14,0,1));\n  const knee = f.w*0.94;\n  const room = f.w+width-knee;\n  const a = Math.abs(raw);\n  const accepted = side*(a<=knee?a:knee+room*Math.tanh((a-knee)/room));\n  const q = softPoint(grain.x,f,accepted);\n  grain.softRaw = raw;\n  grain.softBase = p;\n  grain.softMix = mix;\n  grain.px = p.x+(q.x-p.x)*mix;\n  grain.py = p.y+(q.y-p.y)*mix;\n  grain.x += grain.speed * dt;\n  if (grain.x >= downstream) grain.x -= downstream - upstream;\n}\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 1900; i++) grains.push(new LightGrain(i));\n  lensSetup(canvas.elt);\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.05);\n  flowTime += dt;\n  background(5, 12, 29);\n  riverBody(dt);\n  if (window.dorinLens?.overlay) lensOverlay();\n}",
+                  "startState": "{\"combs\":[{\"x\":362,\"side\":-1,\"reach\":180,\"run\":345},{\"x\":374,\"side\":-1,\"reach\":180,\"run\":345},{\"x\":402,\"side\":-1,\"reach\":153.813,\"run\":307.266},{\"x\":526,\"side\":-1,\"reach\":135.735,\"run\":284.669},{\"x\":390,\"side\":-1,\"reach\":88.24,\"run\":225.3},{\"x\":474,\"side\":-1,\"reach\":120.583,\"run\":265.728},{\"x\":602,\"side\":-1,\"reach\":110.209,\"run\":252.761},{\"x\":730,\"side\":-1,\"reach\":100.318,\"run\":240.397},{\"x\":818,\"side\":-1,\"reach\":100.6,\"run\":240.75},{\"x\":662,\"side\":-1,\"reach\":100.47,\"run\":240.588},{\"x\":318,\"side\":-1,\"reach\":83.557,\"run\":219.447},{\"x\":266,\"side\":-1,\"reach\":66.054,\"run\":197.567},{\"x\":246,\"side\":-1,\"reach\":65.953,\"run\":197.442},{\"x\":422,\"side\":1,\"reach\":147.296,\"run\":299.12},{\"x\":346,\"side\":1,\"reach\":107.806,\"run\":249.757},{\"x\":42,\"side\":1,\"reach\":103.069,\"run\":243.836},{\"x\":-14,\"side\":1,\"reach\":106.799,\"run\":248.498}]}"
+                }
+              }
+            }
+          ],
+          "editOptions": {
+            "id": "qintxoxvg4r",
+            "vars": {
+              "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+              "structure": {
+                "title": "물길이 생기는 동안",
+                "concept": "한 방향으로 흘러가는 빛알을 따라가다 보면 물줄기 전체의 느린 움직임이 보인다. 입자마다 속도가 다르지만 같은 굽이를 지나므로, 흩어진 점들이 하나의 흐름으로 읽힌다.",
+                "entities": [
+                  {
+                    "id": "light_grain",
+                    "name": "빛알",
+                    "kind": "primitive",
+                    "description": "물 자체를 그리지 않고도 물살을 볼 수 있게 하는 작은 부유 입자.",
+                    "appearance": "짙은 남색 바탕 위에 옅은 민트색 점들이 떠 있다. 대다수는 작고 희미하며, 드문드문 한층 크고 밝은 점이 섞인다.",
+                    "members": []
+                  },
+                  {
+                    "id": "river_body",
+                    "name": "물줄기",
+                    "kind": "collection",
+                    "description": "빛알들이 같은 굽이를 통과할 때 나타나는 미세한 하나의 연속된 물길.",
+                    "appearance": "민트색 점무리가 화면을 가로지르는 넓은 S자 띠를 이룬다. 띠의 가장자리는 점이 드문드문 흩어지며 풀린다.",
+                    "members": [
+                      "light_grain"
+                    ]
+                  }
+                ],
+                "behaviors": [
+                  {
+                    "id": "behavior_1",
+                    "name": "무질서하게 흩어지면서 흐르는 ",
+                    "description": "빛알은 저마다 다른 속도로 같은 굽이를 지나면서 물길 양옆으로 불규칙하게 흩어진다. 가까이 보면 제각각 떠도는 점들이지만, 전체로 보면 아주 미세하게 한 방향으로 흐르는 물살이 드러난다.",
+                    "tags": [
+                      "temporal",
+                      "spatial"
+                    ],
+                    "mechanism": "모든 빛알은 화면을 가로지르는 하나의 굽은 중심선을 따라 저마다 다른 속도로 느리게 전진한다. 빛알마다 서로 다른 노이즈를 써서 중심선에 수직인 방향으로 밀려나는 거리와 방향을 부드럽게 바꾸되, 물길의 폭은 벗어나지 않게 한다. 하류 쪽 화면 밖으로 나간 빛알은 상류 쪽 화면 밖에서 다시 흘러든다.",
+                    "targets": [
+                      "river_body"
+                    ]
+                  }
+                ]
+              },
+              "concern": "좀 더 퍼지면서 흘렀으면 좋겠어",
+              "card": {
+                "title": "물길 밖으로 번지는 빛",
+                "summary": "가장자리를 빗어 빛알 일부가 물길 밖으로 흘러나오게 해요.",
+                "node_ids": [
+                  "behavior_1"
+                ],
+                "new_nodes": [],
+                "new_links": [],
+                "target": {
+                  "name": "가장자리의 번짐",
+                  "shows": "현재 폭의 한계와, 같은 빛알이 그 밖으로 번졌다 돌아오는 시험 궤적"
+                },
+                "tools": [
+                  {
+                    "name": "가장자리 빗기",
+                    "interaction": "sketch",
+                    "gesture": "물길 어느 쪽이든 가장자리에서 바깥으로 짧게 빗질해요.",
+                    "effect": "빗은 구간에선 가장자리 빛알 일부가 폭에 막히지 않고 바깥으로 번졌다가 하류에서 서서히 합류해요.",
+                    "node_ids": [
+                      "behavior_1"
+                    ]
+                  }
+                ]
+              },
+              "code": "const grains = [];\nconst upstream = -150;\nconst downstream = 950;\nlet flowTime = 0;\n\nlet lensStrokes = [], lensDraft = null, lensDrag = null, lensHover = null;\nconst lensClip = (x,a,b) => Math.max(a,Math.min(b,x));\nconst lensRound = x => Math.round(x*1000)/1000;\nfunction lensSection(x) {\n  const k = TWO_PI/1060, phase = (x-400)*k;\n  const slope = 164*k*cos(phase), n = Math.hypot(1,slope);\n  return { y:400+164*sin(phase), w:101+27*cos(phase+0.4), nx:-slope/n, ny:1/n };\n}\nfunction lensEdge(x,s) {\n  const f=lensSection(x);\n  return {x:x+s*f.w*f.nx,y:f.y+s*f.w*f.ny};\n}\nfunction lensPosition(g,x,t,strokes,draft) {\n  const f=lensSection(x), wander=2*noise(g.noiseKey,t*g.driftRate)-1;\n  const lane=lensClip(g.lane+0.53*wander,-1,1);\n  let extra=0;\n  function spread(mark) {\n    const d=x-mark.x;\n    if(d<=0 || d>=mark.run || g.lane*mark.side<0.23 || (Math.floor(g.noiseKey/3.71+0.5)%5)>2) return;\n    const u=d/mark.run;\n    const bell=Math.pow(Math.sin(Math.PI*Math.pow(u,0.62)),2);\n    const edgePull=mark.reach+(1-mark.side*lane)*f.w;\n    const amount=bell*edgePull;\n    if(amount>Math.abs(extra)) extra=mark.side*amount;\n  }\n  for(const mark of strokes) spread(mark);\n  if(draft) spread(draft);\n  const offset=f.w*lane+extra;\n  return {x:x+offset*f.nx,y:f.y+offset*f.ny};\n}\nfunction lensNearest(p) {\n  let best=null;\n  for(const side of [-1,1]) for(let x=upstream;x<=downstream;x+=4) {\n    const e=lensEdge(x,side), d=Math.hypot(e.x-p.x,e.y-p.y);\n    if(!best || d<best.d) best={x,side,d};\n  }\n  return best;\n}\nfunction lensSetup(el) {\n  const app=window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'가장자리의 번짐',hint:'실선은 원래 폭이고 점선은 같은 빛알의 번짐 시험이에요.',node_ids:['behavior_1']},\n    {id:'comb',name:'가장자리 빗기',hint:'실선 가까이에서 시작해 물길 바깥으로 쓸어 보세요.',node_ids:['behavior_1']}\n  ]);\n  if(app) {\n    app.capture=()=>({combs:lensStrokes.map(m=>({...m}))});\n    app.restore=s=>{lensStrokes=(s.combs||[]).map(m=>({...m}));lensDraft=null;lensDrag=null;};\n  }\n  const active=()=>window.dorinLens?.overlay && window.dorinLens?.tool==='comb';\n  const point=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear=()=>{lensDraft=null;lensDrag=null;lensHover=null;window.dorinLens?.focus([]);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.style.touchAction='none';\n  el.addEventListener('pointerdown',e=>{\n    if(!active() || lensDrag || e.button!==0) return;\n    const start=point(e), edge=lensNearest(start);\n    if(edge.d>40) return;\n    lensDrag={id:e.pointerId,start,edge};\n    el.setPointerCapture(e.pointerId);\n    window.dorinLens?.focus(['behavior_1']);\n    e.preventDefault();\n  });\n  function move(e) {\n    if(!active()) return;\n    const p=point(e);\n    if(lensDrag && lensDrag.id===e.pointerId) {\n      const {start,edge}=lensDrag, f=lensSection(edge.x);\n      const reach=edge.side*((p.x-start.x)*f.nx+(p.y-start.y)*f.ny);\n      lensDraft=reach>5?{x:edge.x,side:edge.side,reach:lensRound(Math.min(reach,180)),run:lensRound(lensClip(115+reach*1.25,115,345))}:null;\n    } else if(!lensDrag) {\n      lensHover=lensNearest(p);\n      window.dorinLens?.focus(lensHover.d<=40?['behavior_1']:[]);\n    }\n  }\n  el.addEventListener('pointermove',move);\n  el.addEventListener('pointerup',e=>{\n    if(lensDrag?.id!==e.pointerId) return;\n    move(e);\n    if(lensDraft) lensStrokes=[...lensStrokes.slice(-199),lensDraft];\n    clear();\n  });\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',()=>{if(lensDrag) clear();});\n  el.addEventListener('pointerleave',()=>{if(!lensDrag) clear();});\n}\nfunction lensTrace(mark,trial) {\n  let g=null, best=Infinity;\n  for(const q of grains) {\n    const d=mark.x-q.lensX;\n    if(d<0 || q.lane*mark.side<0.23 || Math.round(q.noiseKey/3.71)%5>2) continue;\n    if(d<best){best=d;g=q;}\n  }\n  if(!g) return;\n  noStroke(); fill(236,195,129); circle(g.px,g.py,6);\n  for(let pass=0;pass<2;pass++) {\n    noFill(); strokeWeight(pass?1.8:1);\n    stroke(pass?color(244,193,118,220):color(185,235,230,130));\n    drawingContext.setLineDash(pass&&trial?[5,5]:[]);\n    beginShape();\n    const end=Math.min(mark.x+mark.run,downstream-0.01);\n    for(let i=0;i<=48;i++) {\n      const x=g.lensX+(end-g.lensX)*i/48;\n      const p=lensPosition(g,x,flowTime+(x-g.lensX)/g.speed,lensStrokes,pass&&trial?mark:null);\n      vertex(p.x,p.y);\n    }\n    endShape();\n  }\n  drawingContext.setLineDash([]);\n}\nfunction lensOverlay() {\n  const comb=window.dorinLens?.tool==='comb';\n  push(); noFill(); stroke(145,225,211,110); strokeWeight(1);\n  for(const side of [-1,1]) {\n    beginShape();\n    for(let x=upstream;x<=downstream;x+=4){const p=lensEdge(x,side);vertex(p.x,p.y);}\n    endShape();\n  }\n  for(const m of lensStrokes) {\n    const p=lensEdge(m.x,m.side), f=lensSection(m.x);\n    stroke(244,193,118,150);\n    line(p.x,p.y,p.x+f.nx*m.side*m.reach,p.y+f.ny*m.side*m.reach);\n  }\n  const h=lensDrag?.edge || (lensHover?.d<=40?lensHover:null);\n  const sample=h?{x:h.x,side:h.side,reach:55,run:210}:{x:365,side:-1,reach:55,run:210};\n  const saved=lensStrokes[lensStrokes.length-1];\n  if(saved && !lensDraft) lensTrace(saved,false);\n  lensTrace(lensDraft||sample,true);\n  if(comb) {\n    const m=lensDraft||sample,p=lensEdge(m.x,m.side),f=lensSection(m.x);\n    const x=p.x+f.nx*m.side*m.reach,y=p.y+f.ny*m.side*m.reach;\n    stroke(244,193,118,220); noFill(); circle(p.x,p.y,10);\n    drawingContext.setLineDash([3,4]); line(p.x,p.y,x,y); drawingContext.setLineDash([]);\n    circle(x,y,8);\n  }\n  noStroke(); fill(5,12,29,225); rect(14,14,460,60,5);\n  fill(186,237,224); textSize(13); textAlign(LEFT,TOP);\n  text('behavior_1 · 가장자리의 번짐',25,24);\n  fill(244,193,118);\n  text('민트: 폭 한계와 비교 경로   ·   금색 점선: 번짐 시험   ·   금색 실선: 작업 중인 번짐',25,47);\n  pop();\n}\n\n// [light_grain] 빛알\nclass LightGrain {\n  constructor(i) {\n    this.x = random(upstream, downstream);\n    this.speed = random(9, 27);\n    this.noiseKey = i * 3.71;\n    this.driftRate = random(0.09, 0.23);\n    this.lane = (random() - random()) * 0.73;\n    this.bright = random() < 0.045;\n    this.size = this.bright ? random(2.0, 3.7) : random(0.65, 1.75);\n    this.alpha = this.bright ? random(145, 235) : random(24, 102);\n  }\n\n  render() {\n    if (this.bright) {\n      fill(118, 244, 209, this.alpha * 0.10);\n      circle(this.px, this.py, this.size * 2.8);\n    }\n    fill(179, 255, 226, this.alpha);\n    circle(this.px, this.py, this.size);\n  }\n}\n\n// [river_body] 물줄기 — 중심선과 폭은 점의 배치에만 쓰고 직접 그리지 않는다.\nfunction riverBody(dt) {\n  for (const grain of grains) {\n    grain.lensX = grain.x;\n    flowGrain(grain, dt);\n    grain.render();\n  }\n}\n\n// [behavior_1] 서로 다른 속도로 전진하고, 각자의 노이즈로 법선 방향을 떠돈다.\nfunction flowGrain(grain, dt) {\n  const p = lensPosition(grain, grain.x, flowTime, lensStrokes, lensDraft);\n  grain.px = p.x;\n  grain.py = p.y;\n  grain.x += grain.speed * dt;\n  if (grain.x >= downstream) grain.x -= downstream - upstream;\n}\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 1900; i++) grains.push(new LightGrain(i));\n  lensSetup(canvas.elt);\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.05);\n  flowTime += dt;\n  background(5, 12, 29);\n  riverBody(dt);\n  if (window.dorinLens?.overlay) lensOverlay();\n}",
+              "tools": [
+                {
+                  "id": "inspect",
+                  "name": "가장자리의 번짐",
+                  "hint": "실선은 원래 폭이고 점선은 같은 빛알의 번짐 시험이에요."
+                },
+                {
+                  "id": "comb",
+                  "name": "가장자리 빗기",
+                  "hint": "실선 가까이에서 시작해 물길 바깥으로 쓸어 보세요."
+                }
+              ],
+              "selected_tool": "가장자리 빗기 (id: comb)",
+              "state": "{\"combs\":[{\"x\":362,\"side\":-1,\"reach\":180,\"run\":345},{\"x\":374,\"side\":-1,\"reach\":180,\"run\":345},{\"x\":402,\"side\":-1,\"reach\":153.813,\"run\":307.266},{\"x\":526,\"side\":-1,\"reach\":135.735,\"run\":284.669},{\"x\":390,\"side\":-1,\"reach\":88.24,\"run\":225.3},{\"x\":474,\"side\":-1,\"reach\":120.583,\"run\":265.728},{\"x\":602,\"side\":-1,\"reach\":110.209,\"run\":252.761},{\"x\":730,\"side\":-1,\"reach\":100.318,\"run\":240.397},{\"x\":818,\"side\":-1,\"reach\":100.6,\"run\":240.75},{\"x\":662,\"side\":-1,\"reach\":100.47,\"run\":240.588},{\"x\":318,\"side\":-1,\"reach\":83.557,\"run\":219.447},{\"x\":266,\"side\":-1,\"reach\":66.054,\"run\":197.567},{\"x\":246,\"side\":-1,\"reach\":65.953,\"run\":197.442},{\"x\":422,\"side\":1,\"reach\":147.296,\"run\":299.12},{\"x\":346,\"side\":1,\"reach\":107.806,\"run\":249.757},{\"x\":42,\"side\":1,\"reach\":103.069,\"run\":243.836},{\"x\":-14,\"side\":1,\"reach\":106.799,\"run\":248.498}]}",
+              "request": "이거 빗은거 지우는 툴도 만들어줘"
+            },
+            "options": [
+              {
+                "name": "빗자국 지우개",
+                "summary": "금빛 빗자국을 문질러 지워요.",
+                "change": "기존 도구를 유지하고 behavior_1에 ‘빗자국 지우개’를 추가해, 지우개가 닿은 금색 표시의 빗질 기록을 통째로 제거할 대상으로 표시한다. 문지르는 동안 해당 기록을 뺀 실제 흐름을 미리 보여 주고, 손을 떼면 작업본에 반영하되 Apply 전에는 확정하지 않는다.",
+                "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050c1d\"/><path d=\"M-8 68Q32 31 77 55T168 35M-8 84Q32 47 77 71T168 51\" fill=\"none\" stroke=\"#91e1d3\" opacity=\".55\"/><path d=\"M35 48L30 27M111 62L116 40\" stroke=\"#f4c176\" stroke-width=\"2\"/><path d=\"M61 51L65 29M81 56L87 34\" stroke=\"#f4c176\" opacity=\".45\" stroke-dasharray=\"3 3\"/><path d=\"M48 34Q67 18 84 39\" fill=\"none\" stroke=\"#b9ebde\" opacity=\".45\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"84\" cy=\"39\" r=\"11\" fill=\"none\" stroke=\"#b9ebde\"/></svg>"
+              },
+              {
+                "name": "빗자국 하나씩 떼기",
+                "summary": "겹친 빗자국도 골라서 하나씩 지워요.",
+                "change": "기존 도구를 유지하고 behavior_1에 ‘빗자국 떼기’를 추가해, 시작점이 겹친 빗질 기록은 가는 연결선이 달린 개별 손잡이로 펼쳐 보여 준다. 손잡이에 마우스를 올리거나 터치로 선택하면 그 기록만 뺀 실제 흐름을 미리 보여 주고, 선택한 손잡이를 바깥으로 끌어 떼면 작업본에서 제거한다(Apply로 확정).",
+                "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050c1d\"/><path d=\"M-8 68Q32 31 77 55T168 35M-8 84Q32 47 77 71T168 51\" fill=\"none\" stroke=\"#91e1d3\" opacity=\".55\"/><path d=\"M65 53L42 34M70 54L65 28M74 55L88 31\" stroke=\"#f4c176\" opacity=\".6\"/><g fill=\"#050c1d\" stroke=\"#f4c176\"><circle cx=\"42\" cy=\"34\" r=\"5\"/><circle cx=\"65\" cy=\"28\" r=\"5\"/><circle cx=\"88\" cy=\"31\" r=\"5\" stroke-dasharray=\"2 2\"/></g><path d=\"M94 28L113 16M105 16L113 16L110 24\" fill=\"none\" stroke=\"#b9ebde\"/><circle cx=\"121\" cy=\"12\" r=\"6\" fill=\"#f4c176\"/></svg>"
+              }
+            ],
+            "suggested": 0,
+            "picked": null
+          }
+        }
+      },
+      "active": 2
+    }
+  }
+}

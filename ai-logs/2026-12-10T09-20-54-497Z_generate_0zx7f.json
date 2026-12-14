@@ -1,0 +1,453 @@
+{
+  "task": "generate",
+  "timestamp": "2026-12-10T09:20:19.944Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "물결과 숨결",
+      "concept": "잔잔한 물이 한 방향으로 흐르면서도 같은 모양을 되풀이하지 않는 장면이다. 네 갈래의 물길은 조금씩 다른 때에 휘어지고, 알갱이 뒤의 짧은 잔상이 눈에 보이지 않는 물살을 그려 낸다.",
+      "entities": [
+        {
+          "id": "grain",
+          "name": "물빛 알갱이",
+          "kind": "primitive",
+          "description": "흐름에 실려 움직이는 작은 빛이다. 알갱이 하나만으로는 전체 흐름의 모양을 알 수 없다.",
+          "appearance": "짙은 남색 바탕 위에 크기가 조금씩 다른 작은 청록색 점이 떠 있다. 가장 작은 점은 바늘 끝처럼 가늘다.",
+          "members": []
+        },
+        {
+          "id": "braid",
+          "name": "겹물길",
+          "kind": "collection",
+          "description": "흐르는 방향은 같지만 간격과 휘어짐이 조금씩 다른 입자 띠의 묶음이다. 물길 자체에는 윤곽선이 없다.",
+          "appearance": "청록색 점들이 화면을 가로지르는 서너 줄의 느슨한 띠를 이룬다. 띠는 나란히 휘면서 서로 가까워졌다 멀어진다.",
+          "members": [
+            "grain"
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "bank_bend",
+          "name": "함께 휘는 물살",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "물길이 한 방향으로 계속 흐르는 동안 띠 전체가 느리게 몸을 틀듯 휘어진다.",
+          "mechanism": "입자마다 띠 번호와 작은 높이 편차를 고정하고, 가로 위치는 각기 조금 다른 일정한 속도로 오른쪽으로 전진시킨다. 띠의 높이는 가로 위치와 시간에 따른 사인 곡선으로 정하고, 이웃한 띠에는 작은 위상차를 둔다. 화면 오른쪽 바깥으로 나간 입자는 왼쪽 바깥에서 같은 띠로 돌아온다.",
+          "targets": [
+            "braid"
+          ]
+        },
+        {
+          "id": "water_memory",
+          "name": "물의 잔상",
+          "tags": [
+            "temporal",
+            "stylistic"
+          ],
+          "description": "알갱이가 지나간 방향을 짧은 붓 자국처럼 남긴다. 가장 오래된 자국부터 사라져 화면이 선으로 굳지 않는다.",
+          "mechanism": "각 입자의 최근 0.5초 위치를 가는 청록 선으로 잇고, 현재 위치에서 멀어질수록 선을 투명하게 한다. 입자가 화면 반대편으로 돌아올 때는 그 입자의 위치 기록을 비운다.",
+          "targets": [
+            "grain"
+          ]
+        }
+      ]
+    },
+    "width": "800",
+    "height": "800"
+  },
+  "system": "You write procedural artworks in p5.js 1.11 from an approved semantic structure.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## How to write the sketch\n\n- The structure is the specification, and the user has reviewed and possibly edited it. Every entity must exist in the artwork as described in its `appearance`. Every behavior must be implemented as described in its `mechanism`, acting on exactly its `targets`. Do not replace a described behavior with a simpler or more generic one.\n- A node may carry `artist_data`: JSON text with values the artist set by hand (painted regions, drawn curves, demonstrated paths, chosen values; coordinates normalized 0–1 to the canvas). Embed it as data in that node's code and use it as its `appearance` or `mechanism` says, exactly, not an approximation of it.\n- Where the structure is silent, make the choices that best serve the artwork's `concept`. You decide everything at the code level: data structures, algorithms, rendering, composition, timing. Use whatever p5.js offers that the piece needs.\n- Make the code mirror the structure so a person can trace each node into the sketch: give each entity and each behavior its own clearly separated code (a class, a function, or a block) and mark it with a comment that starts with its id in square brackets, e.g. `// [entity_id] Name`.\n- Write global-mode p5.js: define `setup()` and `draw()` (and input handlers such as `mousePressed()` when a behavior needs them). Call `createCanvas(800, 800)` in `setup()`.\n- The sketch must be self-contained: no external assets, no `loadX` calls, no libraries other than p5, no DOM elements outside the canvas.\n- It must run without errors and stay responsive: keep per-frame work bounded.\n- Return code only in `code`, as a string: no Markdown fences, no `<script>` tags. Put anything the user should know (how to interact, choices you made where the structure was silent) in `notes`.\n",
+  "user": "Artwork prompt:\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n\nApproved structure:\n{\n  \"title\": \"물결과 숨결\",\n  \"concept\": \"잔잔한 물이 한 방향으로 흐르면서도 같은 모양을 되풀이하지 않는 장면이다. 네 갈래의 물길은 조금씩 다른 때에 휘어지고, 알갱이 뒤의 짧은 잔상이 눈에 보이지 않는 물살을 그려 낸다.\",\n  \"entities\": [\n    {\n      \"id\": \"grain\",\n      \"name\": \"물빛 알갱이\",\n      \"kind\": \"primitive\",\n      \"description\": \"흐름에 실려 움직이는 작은 빛이다. 알갱이 하나만으로는 전체 흐름의 모양을 알 수 없다.\",\n      \"appearance\": \"짙은 남색 바탕 위에 크기가 조금씩 다른 작은 청록색 점이 떠 있다. 가장 작은 점은 바늘 끝처럼 가늘다.\",\n      \"members\": []\n    },\n    {\n      \"id\": \"braid\",\n      \"name\": \"겹물길\",\n      \"kind\": \"collection\",\n      \"description\": \"흐르는 방향은 같지만 간격과 휘어짐이 조금씩 다른 입자 띠의 묶음이다. 물길 자체에는 윤곽선이 없다.\",\n      \"appearance\": \"청록색 점들이 화면을 가로지르는 서너 줄의 느슨한 띠를 이룬다. 띠는 나란히 휘면서 서로 가까워졌다 멀어진다.\",\n      \"members\": [\n        \"grain\"\n      ]\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"bank_bend\",\n      \"name\": \"함께 휘는 물살\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"물길이 한 방향으로 계속 흐르는 동안 띠 전체가 느리게 몸을 틀듯 휘어진다.\",\n      \"mechanism\": \"입자마다 띠 번호와 작은 높이 편차를 고정하고, 가로 위치는 각기 조금 다른 일정한 속도로 오른쪽으로 전진시킨다. 띠의 높이는 가로 위치와 시간에 따른 사인 곡선으로 정하고, 이웃한 띠에는 작은 위상차를 둔다. 화면 오른쪽 바깥으로 나간 입자는 왼쪽 바깥에서 같은 띠로 돌아온다.\",\n      \"targets\": [\n        \"braid\"\n      ]\n    },\n    {\n      \"id\": \"water_memory\",\n      \"name\": \"물의 잔상\",\n      \"tags\": [\n        \"temporal\",\n        \"stylistic\"\n      ],\n      \"description\": \"알갱이가 지나간 방향을 짧은 붓 자국처럼 남긴다. 가장 오래된 자국부터 사라져 화면이 선으로 굳지 않는다.\",\n      \"mechanism\": \"각 입자의 최근 0.5초 위치를 가는 청록 선으로 잇고, 현재 위치에서 멀어질수록 선을 투명하게 한다. 입자가 화면 반대편으로 돌아올 때는 그 입자의 위치 기록을 비운다.\",\n      \"targets\": [\n        \"grain\"\n      ]\n    }\n  ]\n}\n\nCanvas size: 800 x 800\n\nWrite the complete p5.js sketch.\n",
+  "duration_ms": 34553,
+  "usage": {
+    "input_tokens": 1500,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1497,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 1497,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 2422,
+    "output_tokens_details": {
+      "reasoning_tokens": 348
+    },
+    "total_tokens": 3922
+  },
+  "response_id": "resp_0eb9ad862036095d006b1a6ed5412c87d088bdf7147dad3e88",
+  "output": {
+    "code": "// 물결과 숨결 — p5.js 1.11, global mode\nlet braid;\nlet navy;\nlet lastTime;\n\nfunction setup() {\n  pixelDensity(1);\n  createCanvas(800, 800);\n  frameRate(60);\n  navy = makeNavy();\n  braid = new Braid();\n  lastTime = millis() * 0.001;\n}\n\nfunction draw() {\n  const now = millis() * 0.001;\n  const dt = now - lastTime;\n  lastTime = now;\n  image(navy, 0, 0);\n  bankBend(braid, dt, now);\n  waterMemory(braid.grains, now);\n  for (const grain of braid.grains) grain.paint(drawingContext);\n}\n\nfunction makeNavy() {\n  const ground = createGraphics(width, height);\n  ground.pixelDensity(1);\n  ground.loadPixels();\n  for (let y = 0; y < height; y++) {\n    for (let x = 0; x < width; x++) {\n      const dx = (x - 390) / 480;\n      const dy = (y - 400) / 345;\n      const light = Math.exp(-1.65 * (dx * dx + dy * dy));\n      const dither = ((((x * 73856093) ^ (y * 19349663)) >>> 8) & 255) / 255 - 0.5;\n      const i = 4 * (y * width + x);\n      ground.pixels[i] = 5 + 3 * light + dither;\n      ground.pixels[i + 1] = 10 + 11 * light + dither;\n      ground.pixels[i + 2] = 24 + 14 * light + dither;\n      ground.pixels[i + 3] = 255;\n    }\n  }\n  ground.updatePixels();\n  return ground;\n}\n\n// [water_memory] 물의 잔상 — fixed-size, timestamped position history\nconst MEMORY_SECONDS = 0.5;\nconst MEMORY_SLOTS = 96;\nconst OPACITY_STEPS = 16;\n\nfunction newMemory() {\n  return { x: new Float32Array(MEMORY_SLOTS),\n           y: new Float32Array(MEMORY_SLOTS),\n           time: new Float64Array(MEMORY_SLOTS), head: 0, count: 0 };\n}\n\nfunction waterMemory(grains, now) {\n  const paths = Array.from({ length: OPACITY_STEPS }, () => new Path2D());\n  const cutoff = now - MEMORY_SECONDS;\n\n  for (const g of grains) {\n    const h = g.memory;\n    if (g.wrapped) h.count = 0;\n    const newest = (h.head + MEMORY_SLOTS - 1) % MEMORY_SLOTS;\n\n    // Keep a sample just before the cutoff so a stroke can end at exactly 0.5 s.\n    while (h.count > 1) {\n      const secondOldest = (h.head - h.count + 1 + MEMORY_SLOTS) % MEMORY_SLOTS;\n      if (h.time[secondOldest] > cutoff) break;\n      h.count--;\n    }\n\n    let x = g.x, y = g.y, t = now;\n    for (let j = 0; j < h.count; j++) {\n      const i = (newest - j + MEMORY_SLOTS) % MEMORY_SLOTS;\n      const oldTime = h.time[i];\n      if (oldTime >= t) continue;\n      let endTime = oldTime;\n      let endX = h.x[i], endY = h.y[i];\n      if (oldTime < cutoff) {\n        const f = (t - cutoff) / (t - oldTime);\n        endX = x + (endX - x) * f;\n        endY = y + (endY - y) * f;\n        endTime = cutoff;\n      }\n      const age = (now - (t + endTime) * 0.5) / MEMORY_SECONDS;\n      const bin = Math.min(OPACITY_STEPS - 1, Math.max(0, Math.floor(age * OPACITY_STEPS)));\n      paths[bin].moveTo(x, y);\n      paths[bin].lineTo(endX, endY);\n      if (oldTime <= cutoff) break;\n      x = endX;\n      y = endY;\n      t = oldTime;\n    }\n\n    // A sampling ceiling keeps the ring sufficient even on high-refresh displays.\n    if (!h.count || now - h.time[newest] >= 1 / 120) {\n      h.x[h.head] = g.x;\n      h.y[h.head] = g.y;\n      h.time[h.head] = now;\n      h.head = (h.head + 1) % MEMORY_SLOTS;\n      h.count = Math.min(MEMORY_SLOTS, h.count + 1);\n    }\n  }\n\n  const ctx = drawingContext;\n  ctx.save();\n  ctx.lineWidth = 0.72;\n  ctx.lineCap = 'round';\n  ctx.strokeStyle = '#62dfd6';\n  for (let i = OPACITY_STEPS - 1; i >= 0; i--) {\n    ctx.globalAlpha = 0.29 * Math.pow(1 - (i + 0.5) / OPACITY_STEPS, 1.8);\n    ctx.stroke(paths[i]);\n  }\n  ctx.restore();\n}\n\n// [grain] 물빛 알갱이\nclass Grain {\n  constructor(lane, x) {\n    this.lane = lane;\n    this.x = x;\n    this.y = 0;\n    this.offset = constrain(randomGaussian(0, 9.5), -24, 24);\n    this.speed = random(27, 70);\n    const size = pow(random(), 2.5);\n    this.radius = 0.29 + 0.91 * size;\n    this.ink = `rgba(${round(81 + 84 * size)},${round(184 + 65 * size)},${round(182 + 52 * size)},${(random(0.38, 0.67) + 0.23 * size).toFixed(3)})`;\n    this.wrapped = false;\n    this.memory = newMemory();\n  }\n\n  paint(ctx) {\n    if (this.x < -2 || this.x > width + 2) return;\n    ctx.fillStyle = this.ink;\n    ctx.beginPath();\n    ctx.arc(this.x, this.y, this.radius, 0, TWO_PI);\n    ctx.fill();\n  }\n}\n\n// [braid] 겹물길 — four loose, unoutlined ribbons of grains\nclass Braid {\n  constructor() {\n    this.margin = 48;\n    this.centers = [311, 368, 429, 486];\n    this.grains = [];\n    const perLane = 112;\n    const span = width + 2 * this.margin;\n    for (let lane = 0; lane < this.centers.length; lane++) {\n      for (let i = 0; i < perLane; i++) {\n        const x = -this.margin + span * (i + random()) / perLane;\n        this.grains.push(new Grain(lane, x));\n      }\n    }\n  }\n}\n\n// [bank_bend] 함께 휘는 물살\nfunction bankBend(ribbons, dt, t) {\n  const right = width + ribbons.margin;\n  const span = width + 2 * ribbons.margin;\n  for (const g of ribbons.grains) {\n    g.x += g.speed * dt;\n    g.wrapped = g.x >= right;\n    if (g.wrapped) g.x = -ribbons.margin + (g.x - right) % span;\n\n    const u = g.x / width;\n    const phase = (g.lane - 1.5) * 0.23;\n    const swell = 72 * sin(5.7 * u - 0.21 * t + phase);\n    const fold = 24 * sin(9.1 * u + 0.21 * sqrt(2) * t - 0.8 * phase + 1.1);\n    const drift = 18 * sin(2.5 * u - 0.083 * t + 0.5 * phase - 1.2);\n    g.y = ribbons.centers[g.lane] + g.offset + swell + fold + drift;\n  }\n}",
+    "notes": "네 갈래 물길이 서로 조금 다른 박자로 휘어집니다. 입자는 늘 오른쪽으로 흐르고, 지나온 0.5초의 자취는 꼬리 끝으로 갈수록 옅어집니다. 별도 조작 없이 감상하는 작품입니다."
+  },
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0eb9ad862036095d006b1a6ed5412c87d088bdf7147dad3e88",
+    "object": "response",
+    "created_at": 1796894421,
+    "completed_at": 1796894453,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_0eb9ad862036095d006b1a6ed646c887d0b7f1717981fc5c0c",
+        "summary": [],
+        "content": [],
+        "encrypted_content": "gAAAAABrGm7e4OKIxFIbQ5QA4pRZWb-jAZ12Cla33Nx1LQJ3puOb-iMD2iWyHFHt1N_0S3mDVN-M8dTWEN2VRsk3yiaDO6THM-cJpOEY_lT8jPamKwjf_2YokohlWRWztlGxErWJWuj-GzzAz3Qg1cdzt20MyH7LRZWZ0bQyL0oiHn-bXdo1HgTvcNJjr1WxGVkhg-Vpnj0WllpwwXe53xDyH_Ac5l_dJR4QdP4n1St9dlkiBUyrTZ9rKp9_Mc_hVK8e6meZpT-tStcysLdHuIl73mYLjAYvvdHWV3VtsSJl1MOz8sjF-6F0d1SxwR12GbxWKvbjrQQy9LGepqx8Y1bssJMrZT-0UlhXXQV8rO8iduxuV-8m4uOTp35YTRoaYVHR6CIF7w32lmtlSi3420X7C6AcsDcjWZPXTkUCLvg0MVLSFY1t1MDnj_PXGCHVFy5r2n858p5z6eTyqqJMNx7ApF7daLBoRz5pLEynToHyfXdYODImuW-wI5GtkVt905SdiujxCvQitmCReo0n2S3eFJaI-ZYFitSj9ar4FU0smWwJtlExmONSHPFU1fMy8BJn5jCNlOxw41YbeeB8ZT5XMIwPGmrScsAkbcpnj1sa69c9WIR_XCqEn2jRDwKzM_G8_MTFsgufIIXxy1985iY7milyi6NYaNQPzc5T-dGeaH1jpr6vx_rq6zMPGQ9_VYSnIRfyzzCu4GJ3OqXDAW9FoEikCW5tJ1ALdvEzQm8yGJVkn84XdyT4fJ1LElDf0xCqQWQ565dydz7-8w_hw8OJw75nUxwxSbLPHaxX3IGQiwVlFPm9k4LcuckKz4qBPEyhwCnuiH8694uuqtaPuYo4Ok6n_cgyIu8ZZrdMz02F4QcwNjgH9NggWx3ea_pRMxD2YTgo6fUtD6x8YLL-nohUnDCUvp6dHMHIoKjM5H22seFNl-92uNPT-jcT95erOVMHBtAutekwm787Vl0uXBddstSK_IQbXaRZN-8mqllbmtmC-GxCjqPEEH5RYmih80pLMZx_90iAGnSDDIVlxkbLQbleVx9ZZRZrrwmfK8s6Pq3WYxpFLCsan7fi4jTQ1ocAXnTeP5-UBWrijfG1leCOxCxEGldkkisffx26LV4VTDMcq65vaTFh2SUEUfQ67fNY-6oL6SvJBI13DKTYV9YpoRjreLpkYBFV-GDNfybGL0Q4F0fDA8EvJUZWuU2ZIFFxoqptmpDhrU5puzuUwXPCo8UtrC3cL3vynrgblcaa2L69z9JDPQOjehfIVrkos3KZ7sg1C02gnMxOyrGaXf_MuEOVK2MRiKyw5ZfOnLBZbBIDTitlvA0_aHKjlCIssMsEMueysLtngMRXnUjmPOu4dFno35aeLEkQYa4uflPeCpnb8P-Kbjwao8PsVzYwLQuDwoQliJsryb6kQqA61GF_OlW9rDt_MRjzBBEln-s8DFNEbRBS2ki19Yf7-SEIpNZbRpUnqzl1jT8xTqxgfuLgsUiqr00yCAZ0B_eQHX0LwVegyO6R79p9dCXu4NbHN3xaP7NGFMiv6TU-1El3M0OFdyHPoYT08dQCCDEhLzVpbqFbuzZuGc-7RQzUvJG7mjGT3pSuoO_g03p1fFF_BWCTARKSTYx-CYKBLML4EsONVknY-_fC3J9dMmTmJKmqe-AXPO4qszPbiVL555p2NsNKo_Dkb9jTgGtS5lyghU2jObOr_Qroii7uZD4YuAX_M-wWx0BL2Q7NK0MznOfFcdzxBCo6W326m5pCOqh4Zhb8K0kGqPAy2-5prC2Fdq0xH2NXIXAirBpn3cwjycDJW6fG_TTrjemWdP4tjIW2nPQ7f0GsfBDdAhejRct9SjWAekwzr9MjLYrAn-r-GBx7OGtQWjwXMKoG2EPJTHihBK-iiUEfEzclmLLNdU9FyNy3zXdziI9_Z6_PzOeIIXQ-LDVoIJV0TJww6NTz-cOWqDhGwpNPoBVogIliwEaCnM_5QPdN8RD6LOLjgBkxeLz0CEWG_rce-i7KAYyybVbnpGIoY_QhA9YODS4UOPr6Rx7AeZMTNYLgXxQOOVVscL8rJWkiJTV_rc4RTAyoi0lrfBflIH2sNmWml3QgUTv65XmhFexSI6e3AFRAe6Rtj3_VqSINKbhByBTCw2iQj3teGeHOvD6nxio8bRB9clr3S4D4rtC9lyrsWHCVvExR5Yg72IEDPJuFZsgQ1CnbrLjXVz3LURc-fdagoTIXNgM1pP2Oql-j68nrkeXjLIbFvaXK5V2yQZc5Ab9681KUuBV24NErW9ebum-UJwtdnaIgxdPedXCpYph7JMhBbbkzaw8ORP2SfnzXoV_Zzc_N6fEsjaWquEZUrvU9BaK5joJ5F3Okuwrdw6st8zQX5v4RWxinGpy3O6zci7V9NQLelFfP8L5glbhhqipRBom31vzBkDoMHsYumi5lH1P1X0wmHEsyA3M5ge9UWE-bxGyxWOinbJG_ye76SgSVfuQG1jh7DsxR74-Km8oGa2nMgxi_uVLUplsk4c4MOPjX2dbffuWvPREvf3db1mtbBd3FMz3UXcznuoCw2k_9RxvNbIYAwyuqaWQFs0752r18hdhtIWtUj1Y34eyUp9XHhQ-e6m8YuKtNVCNoIP79l8ykyhhVsSBw4-OA6D1JHkRqC13mC1W1zdUb9EtuQQRkJluEs3k8SCZUaYAuFQDRAS8W2ru_KaYJqStTwOVmqErQpAt7f6EuYxY5ipFwM7oYG6ILOKqDjW_2bkWm8Y5OKwVHwP_olQddsG4Bh2h1bopPQT8hXRIAyYn6En82kfuTpxgTyGYtzmpEmX6deACnxmOczd7Tg_srSJWa6lcC6fYlf-LjjjesVqBgB2PwRIOj_gXXNcK6o7sgZM3d5Gekl1wO_Rb8UosyioYP_9ZZTJOCJepiiH3StuWnZJ7oW6K4Gh1QdXU9OqB65seNt9yAAe1Dr4McQ1cPFXuec9cyeOuB6wzhdNPDGfC96f95BxAYbavjKuvv50sZ_ra4GbN77awF474JJA5d_W8PYL4DC8Q2tIrtysCODUO73cdkwhk5VzJzFX5ZGOJyVgOAoKK7WAmR3OBzSrJe2QfLp1MDbLA3XY5oyVG2UXD19XpmMQSuIO1BShCXndeEmT4km_j9TuIQftqppiXIcxnEKrw_OJJvlYHKi7n7ZTBW2RVEMkZUkOSheRZO3mI38oXQkLa86J0Ne8-3x_E3S8Pty9uHlPBOLrg0SwePaGDgdEpqTPGqXjMDvzApZgzTgpnsplgDVoDjeSYjr27Jh2b8ulfhWgHtqPXJcnH8lSJrYha_kMiI3jda_kSa3vWs7eqzdFnCjThcdkEpf8jxLMaN8dNy8sJ_spOeV9kjKQ2fzXCJacjKi04XZ208TVmWr3uWmMWsGy1uCJzLcpjwfedMmt4S8h9AfMyr8e_tUdZUDBTH5tvn2ytCXSAuUKwpyeYn3mCKRE5gMfS_XWzxMrEmB05bPeP1J9YJreuNRYiNAEly0_S73Id5xqfcE5OIZAvD_SC6y4Kbg1mcWwAYHJLvWewU7Ek0A_hQTwDSnVKyPj_SLT4Z86BHYWurm7MlpI8Sd9PxpwHqqGP8zbW4Bi5QNrMWLdgsrxTIltpZOu0N3B7dwA3sujU3_q7uxz0Opj-tf8xCeaJ0Np6tdn3e8u_OJkDo0GtJgXkBgZEI-vy9gCFrgJLIbe9h1BeXpmPRXvbrf2YvX7-LX9NXZdZeZHSWVAsX7X-Z9hDaVTUknunykxyBdmT1VB8YT3z-uS8amX8DrUjWb1Dc3mn1gSbsQ1wJ7TbKtPJfMquVobjFcrt273yWYoPxxi12RjsF0Jh7gn5VgzihavQeUXapjLE58TQKx6YN-758hyXy9EJz3n5BjuUCzYtVcVNhKu3yxZjKFewzC9rBYLgIUsqu1BfOfYxBoncfoQaPcwt3Ui21kyQWq2yrZx5EZ3rpXUBDsqTHsti9-6n9LE26avvpsgi0xQBXTynfPsdwtv8q4hFLb_gfCyNszFsLhyYdKsAr7U5Fe8C3Zf-HwgdugV7DO3SMDKuVwTXv3XOYRsL6AQPrlr5oX1QQr0IeXhhDy5id2leCCalyupe4-sNINmJMzhfSwxucLiknf4f7-W9T_Vx_TC4GtMHXYHFJ4gs6qTsXykQPGfQcdeiwHP-1P-8-exQChyWoyNlVCjzxJqWybcwzrU7SageN4wXFRou4fxzksbW0ptOGqb9tFR50HBSTxKMReHb1kUHpiImZInpsTJrBq4RuD7eYq9xGq-0buj3FulmXg5cwf60U4JsVFPjZ44uzTgv7WQBMkrVF7j0LI1vYQ6m7uYdEcDMRFZ6pi-Qhcu1oco4vYLHbXsuYCu6GhhX0xpeGccTtk81bF-0KLHIzj4u0mPv8uQilA16fpN8BFXMexJAeU1nfk2ckFOk1k4WrSN3OdQtqXjHigZcHuFYTHHAEoi8K3M08pcA6h4PhZPi9XeHDLI4BJS-Yv-KAVfOWbvA4tbgRoPiIiVPtdf0h0_m82IBMF8TlaR3W7VbdBQlbnt2SaI5PTXN9NS7rHf_HVdUIvxZO4hnPra0nzeQftrn4E4dF8lPfAGYRr7KTse8r7dKRJC4P_D2iqzhuofZPZHqpGuuW02Mls6Kac0r9PVpdReJnBPi_O0FTBhD9tS38ZcyU_JyvUZ52bbJ-x9_tR8L80s0X-YWeXv9pC25OXiKyjuRD7ZWXa7mStbNZZqkAy9PiUSG_AxGGyuF7C7p_NBkHYWYfdQjsMTmVAod06S8CLVe8cYD1v9Y_sy1rmLy34vZQclm-tHNcQC0CF2MU5Jw3gekiFkgmlAZYwxFCKbzdAk-SfW7SoVbPFjFCS50SwIuSQat84Mm0L8HTa42Lcrb501ciuBJUJGZS2WiprT-HLo_AEgFf2VN4rfOk_F46lx5V9CV4u_Nv-U9f3FguMtyeWfgqk8zJz2pXbI8u_uL1eUPEdJXj_jPAzkjhUtjvDwFpLoZ_FxJl9jLjQs0jh1Zq64q0cIFciPiz6J7DuKthnWzcy42WdkGyX6JdO_lNHUZlrTS_tXlOedswkAHnXqdeQlEw_43a67t3MwiAJdR76lE175TJLd_cQjtBJbVWtz_OcGD0oY6ZSFLaqNmdQFQaSEKkr7JUWx9xENHvCqql1OEKEPZu1DNAwxc3bdA5Aqvm6U41NFgC69AwL8ICC8Fka6kbUkAX0IZ8yxAg2i12f-y3RVOv6Jvn7LvqtPQzE2Gp9gM6vQ2rjjwfqc-Bwli6hE0sYZsbIaKdUOYSMxVp6b7hGBYVnctMUiilmMZp1jJmr0RHSlcj6adl9bMScTYQl0euSSBgfklFwmyMcdEZepDBJ5XJJiX6zU3IcRaABP3Kb6LxqfltadHrYFrcYH3_epP245XF4Y95FWBJRSRIQtxaTTH7I3l-Ss0Yzx51UAPN-ZvdXsk469P-ddzyFPoQy8zGUbll6WvQxbPFOQ5oL1bifS9joq19qL9OZ5JXRyyUD4YaxjfoTKuCXgtYtQi422vzqgoEQVBrckKMXWZ9V6573LeQ_pq7D9S2T06O1qFkULPWT9CeKk-Gl9VbpleVwNJMcnbRejp0rjJX_TAUPE_YempSq2WScg-zYHRr9Nrq4NBVYSYevZAPB3XtsVyMjBI0fOZCIJz9iX08sN8J_wmmUlCFeGYVFJHzALdzpwqAcrDWYcmdk12O9gvs48C78pE9KrWFL6qAJ8LggvqtwqWxLxLo0dzKqaenEIBqsbL8uyFv1fxe-qTY84HRisQzgGAA7Txat_TpS-gMtaccC40Tx6TvL-IRJYuR_NBXEJeqpUrMAnSUpX02m1n2uHJIclqU-vEVX_t4blPHzuOebOoTepjqnAPJUhSyp2fVcGJjlfFS78o1un2VbIC5BGjEcTQbKkFXFryPpBnLDyckOhZb28afYQL-bxqVaHiObu3dkXe0GhkDfs429chQ8RbIzA7l_IT-l2xAF4svabhsSRV81TiLIh8kfzqICmSStzUEFj9oIpoHAKwgKGFxgQTG5stPXvEYEkUkr8QjEiQq32-mwzU-rg5zHEiJeyU9I5VIMevNvEfDaamcveWdGDJUrBfIdwuGYfowNATiFrOuO_3m6o-3IriCVlOtR2WJ6M8kztyLeBBXOVRK8gqhneRKGn8WL8HYm-rMcXXJufTL_IZ5YJGXFhgD-JVnvZYnZu7K7A915RZ64WYVYMsSkNck3kx5my1NNS_o2k2Q_9GtUW0Ayc6nHYx3bDn1bUGxB0VbLrYFbdgVdiFI0MH5AB7YNievmo00ZcOyyvlhpsqUFw9muugBDTsJZHqneBfcb2_x91UyX8-kq7FTwrDKE0g5kvKcO4zq2QrpqrGIX_MkF-xrd3-UVBzGW_zdawGb40zI0VzTzjs7OdDJsl-1d0eXDbt0ztXEnaf5N2N42cuEPi4d1DOcseEhgQuE-NQFB9z5u2tfnXcdeYhtJLrkiKLBulzYIigMaim9uC6iEfhakB9xbUxF1HG8_YTB5RkY0MbIu7S9PuJdRARnjC6W461gpFLdSwr-EsIyopx2w0VzeYqz89rv3jp6cZZ3UHrQtQ0EDMsuYDY-xbJ-nDp_RwUOk5HXZTxB7ch3r_dqo7aZtyK_0MMctHbflLCOw1-Gv6OdP_cYa5qxHcMJUCzUiCB7vSTrXIr9qPxoMtGQGzSaH6UGZWCDTABh2r6hRkZ99sNhsSlmaetMyZuG6t9qkmQfz0lBJfsSJHBeixn_gjb9t2wcWNYlDm4UCM3IFppfhj6vbA5bzzABSRLuzP_Rb7glp6f8pChfUXpSMq8kvGqKPIY92mkcHIIRwvtfzQcjjYYNlYRFwr8h5I1CNk36JlMH4lcly1r5Va0qIGflqSqzkDi7NuVrP8trUpAipAA7rzS95lQq4itk-Xn0g9bUurzINEnS1QkLO_E3QOgTEGzNptgUGIH7L6A="
+      },
+      {
+        "type": "message",
+        "id": "msg_0eb9ad862036095d006b1a6ede4b2c87d080c97e584bc0dfd1",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"code\": \"// 물결과 숨결 — p5.js 1.11, global mode\\nlet braid;\\nlet navy;\\nlet lastTime;\\n\\nfunction setup() {\\n  pixelDensity(1);\\n  createCanvas(800, 800);\\n  frameRate(60);\\n  navy = makeNavy();\\n  braid = new Braid();\\n  lastTime = millis() * 0.001;\\n}\\n\\nfunction draw() {\\n  const now = millis() * 0.001;\\n  const dt = now - lastTime;\\n  lastTime = now;\\n  image(navy, 0, 0);\\n  bankBend(braid, dt, now);\\n  waterMemory(braid.grains, now);\\n  for (const grain of braid.grains) grain.paint(drawingContext);\\n}\\n\\nfunction makeNavy() {\\n  const ground = createGraphics(width, height);\\n  ground.pixelDensity(1);\\n  ground.loadPixels();\\n  for (let y = 0; y < height; y++) {\\n    for (let x = 0; x < width; x++) {\\n      const dx = (x - 390) / 480;\\n      const dy = (y - 400) / 345;\\n      const light = Math.exp(-1.65 * (dx * dx + dy * dy));\\n      const dither = ((((x * 73856093) ^ (y * 19349663)) >>> 8) & 255) / 255 - 0.5;\\n      const i = 4 * (y * width + x);\\n      ground.pixels[i] = 5 + 3 * light + dither;\\n      ground.pixels[i + 1] = 10 + 11 * light + dither;\\n      ground.pixels[i + 2] = 24 + 14 * light + dither;\\n      ground.pixels[i + 3] = 255;\\n    }\\n  }\\n  ground.updatePixels();\\n  return ground;\\n}\\n\\n// [water_memory] 물의 잔상 — fixed-size, timestamped position history\\nconst MEMORY_SECONDS = 0.5;\\nconst MEMORY_SLOTS = 96;\\nconst OPACITY_STEPS = 16;\\n\\nfunction newMemory() {\\n  return { x: new Float32Array(MEMORY_SLOTS),\\n           y: new Float32Array(MEMORY_SLOTS),\\n           time: new Float64Array(MEMORY_SLOTS), head: 0, count: 0 };\\n}\\n\\nfunction waterMemory(grains, now) {\\n  const paths = Array.from({ length: OPACITY_STEPS }, () => new Path2D());\\n  const cutoff = now - MEMORY_SECONDS;\\n\\n  for (const g of grains) {\\n    const h = g.memory;\\n    if (g.wrapped) h.count = 0;\\n    const newest = (h.head + MEMORY_SLOTS - 1) % MEMORY_SLOTS;\\n\\n    // Keep a sample just before the cutoff so a stroke can end at exactly 0.5 s.\\n    while (h.count > 1) {\\n      const secondOldest = (h.head - h.count + 1 + MEMORY_SLOTS) % MEMORY_SLOTS;\\n      if (h.time[secondOldest] > cutoff) break;\\n      h.count--;\\n    }\\n\\n    let x = g.x, y = g.y, t = now;\\n    for (let j = 0; j < h.count; j++) {\\n      const i = (newest - j + MEMORY_SLOTS) % MEMORY_SLOTS;\\n      const oldTime = h.time[i];\\n      if (oldTime >= t) continue;\\n      let endTime = oldTime;\\n      let endX = h.x[i], endY = h.y[i];\\n      if (oldTime < cutoff) {\\n        const f = (t - cutoff) / (t - oldTime);\\n        endX = x + (endX - x) * f;\\n        endY = y + (endY - y) * f;\\n        endTime = cutoff;\\n      }\\n      const age = (now - (t + endTime) * 0.5) / MEMORY_SECONDS;\\n      const bin = Math.min(OPACITY_STEPS - 1, Math.max(0, Math.floor(age * OPACITY_STEPS)));\\n      paths[bin].moveTo(x, y);\\n      paths[bin].lineTo(endX, endY);\\n      if (oldTime <= cutoff) break;\\n      x = endX;\\n      y = endY;\\n      t = oldTime;\\n    }\\n\\n    // A sampling ceiling keeps the ring sufficient even on high-refresh displays.\\n    if (!h.count || now - h.time[newest] >= 1 / 120) {\\n      h.x[h.head] = g.x;\\n      h.y[h.head] = g.y;\\n      h.time[h.head] = now;\\n      h.head = (h.head + 1) % MEMORY_SLOTS;\\n      h.count = Math.min(MEMORY_SLOTS, h.count + 1);\\n    }\\n  }\\n\\n  const ctx = drawingContext;\\n  ctx.save();\\n  ctx.lineWidth = 0.72;\\n  ctx.lineCap = 'round';\\n  ctx.strokeStyle = '#62dfd6';\\n  for (let i = OPACITY_STEPS - 1; i >= 0; i--) {\\n    ctx.globalAlpha = 0.29 * Math.pow(1 - (i + 0.5) / OPACITY_STEPS, 1.8);\\n    ctx.stroke(paths[i]);\\n  }\\n  ctx.restore();\\n}\\n\\n// [grain] 물빛 알갱이\\nclass Grain {\\n  constructor(lane, x) {\\n    this.lane = lane;\\n    this.x = x;\\n    this.y = 0;\\n    this.offset = constrain(randomGaussian(0, 9.5), -24, 24);\\n    this.speed = random(27, 70);\\n    const size = pow(random(), 2.5);\\n    this.radius = 0.29 + 0.91 * size;\\n    this.ink = `rgba(${round(81 + 84 * size)},${round(184 + 65 * size)},${round(182 + 52 * size)},${(random(0.38, 0.67) + 0.23 * size).toFixed(3)})`;\\n    this.wrapped = false;\\n    this.memory = newMemory();\\n  }\\n\\n  paint(ctx) {\\n    if (this.x < -2 || this.x > width + 2) return;\\n    ctx.fillStyle = this.ink;\\n    ctx.beginPath();\\n    ctx.arc(this.x, this.y, this.radius, 0, TWO_PI);\\n    ctx.fill();\\n  }\\n}\\n\\n// [braid] 겹물길 — four loose, unoutlined ribbons of grains\\nclass Braid {\\n  constructor() {\\n    this.margin = 48;\\n    this.centers = [311, 368, 429, 486];\\n    this.grains = [];\\n    const perLane = 112;\\n    const span = width + 2 * this.margin;\\n    for (let lane = 0; lane < this.centers.length; lane++) {\\n      for (let i = 0; i < perLane; i++) {\\n        const x = -this.margin + span * (i + random()) / perLane;\\n        this.grains.push(new Grain(lane, x));\\n      }\\n    }\\n  }\\n}\\n\\n// [bank_bend] 함께 휘는 물살\\nfunction bankBend(ribbons, dt, t) {\\n  const right = width + ribbons.margin;\\n  const span = width + 2 * ribbons.margin;\\n  for (const g of ribbons.grains) {\\n    g.x += g.speed * dt;\\n    g.wrapped = g.x >= right;\\n    if (g.wrapped) g.x = -ribbons.margin + (g.x - right) % span;\\n\\n    const u = g.x / width;\\n    const phase = (g.lane - 1.5) * 0.23;\\n    const swell = 72 * sin(5.7 * u - 0.21 * t + phase);\\n    const fold = 24 * sin(9.1 * u + 0.21 * sqrt(2) * t - 0.8 * phase + 1.1);\\n    const drift = 18 * sin(2.5 * u - 0.083 * t + 0.5 * phase - 1.2);\\n    g.y = ribbons.centers[g.lane] + g.offset + swell + fold + drift;\\n  }\\n}\",\n  \"notes\": \"네 갈래 물길이 서로 조금 다른 박자로 휘어집니다. 입자는 늘 오른쪽으로 흐르고, 지나온 0.5초의 자취는 꼬리 끝으로 갈수록 옅어집니다. 별도 조작 없이 감상하는 작품입니다.\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "generate",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "notes"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "medium",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 1500,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 1497,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 1497,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 2422,
+      "output_tokens_details": {
+        "reasoning_tokens": 348
+      },
+      "total_tokens": 3922
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "app_meta": {
+    "label": "Generate: 흐르는 물길",
+    "presetId": "flowing_channels"
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "물결과 숨결",
+      "concept": "파티클 하나의 움직임보다, 작은 움직임들이 모여 살아 있는 흐름처럼 보이는 순간에 초점을 둔다. 한 장면에서는 입자가 지나간 자리가 물길을 드러내고, 다른 장면에서는 입자가 잠시 모이는 자리가 무리의 맥박을 드러낸다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "grain",
+            "name": "물빛 알갱이",
+            "kind": "primitive",
+            "description": "흐름에 실려 움직이는 작은 빛이다. 알갱이 하나만으로는 전체 흐름의 모양을 알 수 없다.",
+            "appearance": "짙은 남색 바탕 위에 크기가 조금씩 다른 작은 청록색 점이 떠 있다. 가장 작은 점은 바늘 끝처럼 가늘다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1524');\n  noStroke();\n  let grains = [[52, 72, 3], [66, 86, 2], [80, 77, 5],\n                [94, 90, 3], [108, 73, 2]];\n  for (let [x, y, d] of grains) {\n    fill('#78d6c2');\n    circle(x, y, d);\n  }\n}"
+          },
+          {
+            "id": "braid",
+            "name": "겹물길",
+            "kind": "collection",
+            "description": "흐르는 방향은 같지만 간격과 휘어짐이 조금씩 다른 입자 띠의 묶음이다. 물길 자체에는 윤곽선이 없다.",
+            "appearance": "청록색 점들이 화면을 가로지르는 서너 줄의 느슨한 띠를 이룬다. 띠는 나란히 휘면서 서로 가까워졌다 멀어진다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1524');\n  randomSeed(9);\n  noStroke();\n  for (let j = 0; j < 4; j++) {\n    for (let i = 0; i < 35; i++) {\n      let x = random(8, 152);\n      let y = 61 + j * 12 + 14 * sin(x * .037 + j * .3);\n      fill('#78d6c2');\n      circle(x, y + random(-3, 3), random(1, 3));\n    }\n  }\n}"
+          },
+          {
+            "id": "shoal",
+            "name": "부유 무리",
+            "kind": "collection",
+            "description": "입자들이 단단한 몸체 없이 잠시 같은 덩어리로 읽히는 군집이다. 무리 사이의 빈 공간도 입자만큼 중요하다.",
+            "appearance": "청록색 점들이 크기가 다른 세 덩어리로 모여 있다. 가장자리로 갈수록 점이 드물어지고, 덩어리 사이에는 짙은 남색 여백이 남는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1524');\n  randomSeed(12);\n  noStroke();\n  for (let [cx, cy, r] of [[49, 55, 32], [106, 79, 26], [74, 115, 19]]) {\n    for (let i = 0; i < r * 3; i++) {\n      let a = random(TWO_PI), d = r * pow(random(), 1.3);\n      fill(120, 214, 194, 220 - 130 * d / r);\n      circle(cx + cos(a) * d, cy + sin(a) * d * .72, random(1, 3));\n    }\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "bank_bend",
+            "name": "함께 휘는 물살",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "물길이 한 방향으로 계속 흐르는 동안 띠 전체가 느리게 몸을 틀듯 휘어진다.",
+            "mechanism": "입자마다 띠 번호와 작은 높이 편차를 고정하고, 가로 위치는 각기 조금 다른 일정한 속도로 오른쪽으로 전진시킨다. 띠의 높이는 가로 위치와 시간에 따른 사인 곡선으로 정하고, 이웃한 띠에는 작은 위상차를 둔다. 화면 오른쪽 바깥으로 나간 입자는 왼쪽 바깥에서 같은 띠로 돌아온다.",
+            "thumbnail_code": "let seeds = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(4);\n  noStroke();\n  for (let i = 0; i < 112; i++) {\n    seeds.push([random(180), i % 4, random(-2, 2), random(.6, 1.2)]);\n  }\n}\nfunction draw() {\n  background('#0b1524');\n  fill('#78d6c2');\n  for (let [x0, j, dy, v] of seeds) {\n    let x = (x0 + frameCount * v) % 180 - 10;\n    let y = 58 + j * 14 + 15 * sin(x * .04 - frameCount * .016 + j * .32);\n    circle(x, y + dy, 2.4);\n  }\n}"
+          },
+          {
+            "id": "water_memory",
+            "name": "물의 잔상",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "알갱이가 지나간 방향을 짧은 붓 자국처럼 남긴다. 가장 오래된 자국부터 사라져 화면이 선으로 굳지 않는다.",
+            "mechanism": "각 입자의 최근 0.5초 위치를 가는 청록 선으로 잇고, 현재 위치에서 멀어질수록 선을 투명하게 한다. 입자가 화면 반대편으로 돌아올 때는 그 입자의 위치 기록을 비운다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#0b1524');\n  let t = millis() * .001;\n  for (let j = 0; j < 8; j++) {\n    let x = (j * 31 + t * 62) % 220 - 28;\n    let y = dx => 58 + (j % 3) * 17 + 15 * sin((x + dx) * .04 - t);\n    strokeWeight(1.3);\n    for (let k = 0; k < 12; k++) {\n      stroke(120, 214, 194, 160 * (1 - k / 12));\n      line(x - k * 2.5, y(-k * 2.5), x - (k + 1) * 2.5, y(-(k + 1) * 2.5));\n    }\n    noStroke();\n    fill('#78d6c2');\n    circle(x, y(0), 3);\n  }\n}"
+          },
+          {
+            "id": "shoal_breath",
+            "name": "세 무리의 호흡",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "무리마다 다른 때에 오므라들고 풀어진다. 입자는 한곳에 박혀 있지 않지만 자기 무리를 떠나지도 않는다.",
+            "mechanism": "세 무리의 중심을 화면 안쪽에 삼각형으로 놓고, 각 중심을 작은 타원 위에서 서로 다른 속도로 움직인다. 입자는 소속 중심을 각자 정해진 기본 반경과 각속도로 돌며, 기본 반경은 작은 값이 더 자주 나오게 분포시킨다. 같은 무리의 반경에는 공통 배율을 적용해 서서히 늘이고 줄이되, 무리마다 그 주기의 시작점을 어긋나게 한다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(5);\n  noStroke();\n  for (let j = 0; j < 3; j++) {\n    for (let i = 0; i < 66 - j * 12; i++) {\n      grains.push([j, random(TWO_PI), (30 - j * 4) * pow(random(), 1.25), random(.25, .8)]);\n    }\n  }\n}\nfunction draw() {\n  background('#0b1524');\n  fill(120, 214, 194, 165);\n  let t = millis() * .001;\n  let centers = [[46, 53], [110, 76], [71, 114]];\n  for (let [j, a, r, v] of grains) {\n    let p = t * (.46 + j * .14) + j * 2.1;\n    let d = r * (1 + .32 * sin(t * .95 + j * 2.1));\n    let [x, y] = centers[j];\n    circle(x + 8 * cos(p) + d * cos(a + t * v), y + 5 * sin(p) + d * sin(a + t * v), 2.2);\n  }\n}"
+          },
+          {
+            "id": "crowd_glow",
+            "name": "모일 때 나는 빛",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "점들이 가까워지는 순간에만 무리 속에서 따뜻한 빛이 올라온다. 빛의 위치는 중심점이 아니라 실제로 입자가 몰린 자리에서 결정된다.",
+            "mechanism": "각 입자에서 화면 짧은 변의 약 4% 안에 있는 다른 입자의 수를 센다. 이웃이 늘수록 색을 옅은 청록에서 밝은 살구색으로 바꾸고, 이웃 수를 짧게 평균 내어 색이 깜빡이지 않게 한다.",
+            "thumbnail_code": "let seeds = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(11);\n  noStroke();\n  for (let i = 0; i < 58; i++) seeds.push([random(TWO_PI), random(5, 32)]);\n}\nfunction draw() {\n  background('#0b1524');\n  let t = millis() * .001;\n  let pts = seeds.map(([a, r], i) => {\n    let d = r * (1 + .56 * sin(t * 1.6 + (i % 2) * .6));\n    return [80 + d * cos(a + t * .3), 80 + d * sin(a + t * .3)];\n  });\n  for (let [x, y] of pts) {\n    let n = pts.filter(([u, v]) => sq(u - x) + sq(v - y) < 42).length - 1;\n    fill(lerpColor(color(120, 214, 194, 135), color('#ffc498'), constrain(n / 9, 0, 1)));\n    circle(x, y, 2.8);\n  }\n}"
+          },
+          {
+            "id": "upstream_shine",
+            "name": "거슬러 오는 빛",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "입자는 계속 오른쪽으로 흐르지만 표면을 스치는 빛은 왼쪽으로 간다. 지나온 자리를 보여주는 대신 한 물길에서 두 방향을 느끼게 한다.",
+            "mechanism": "오른쪽에서 왼쪽으로 천천히 이동하는 넓은 밝기 띠 하나를 겹물길 전체에 적용한다. 띠의 중심에 가까운 입자일수록 옅은 민트색으로 밝히고, 띠가 화면을 벗어나면 오른쪽 바깥에서 다시 시작한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#0b1524');\n  let t = millis() * .001;\n  let light = 185 - (t * 42) % 210;\n  for (let i = 0; i < 80; i++) {\n    let x = (i * 27 + t * 42) % 176 - 8;\n    let y = 61 + (i % 4) * 12 + 11 * sin(x * .04 - t);\n    let w = exp(-sq((x - light) / 22));\n    fill(lerpColor(color(78, 164, 156, 125), color('#d3ffe3'), w));\n    circle(x, y, 2.6);\n  }\n}"
+          },
+          {
+            "id": "fleeting_ties",
+            "name": "스치는 인연",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "무리 전체가 달아오르는 대신, 서로 스치는 두 입자 사이에만 가는 실이 잠깐 생긴다.",
+            "mechanism": "같은 무리 안에서 서로가 가장 가까운 이웃인 두 입자만 잇는다. 거리가 화면 짧은 변의 약 6% 이내일 때 가는 청록 선을 그리며, 그 한계에 가까울수록 선을 투명하게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#0b1524');\n  let t = millis() * .001;\n  for (let i = 0; i < 6; i++) {\n    let x = 40 + (i % 3) * 40, y = 58 + floor(i / 3) * 42;\n    let a = t * .55 + i, d = 3.5 + 3 * sin(t * 2 + i);\n    let dx = d * cos(a), dy = d * sin(a);\n    stroke(120, 214, 194, 210 * constrain(1 - 2 * d / 10, 0, 1));\n    line(x - dx, y - dy, x + dx, y + dy);\n    noStroke();\n    fill('#78d6c2');\n    circle(x - dx, y - dy, 2.5);\n    circle(x + dx, y + dy, 2.5);\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "reverse_light",
+            "description": "잔상을 걷어내고 물살을 거슬러 가는 빛을 얹는다. 입자의 궤적보다 물살과 빛이 엇갈리는 방향이 두드러진다.",
+            "replaces": [
+              "water_memory"
+            ],
+            "with": [
+              "upstream_shine"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "upstream_shine",
+                "to": "braid"
+              }
+            ]
+          },
+          {
+            "id": "brief_encounters",
+            "description": "밀집한 곳이 살구색으로 빛나는 대신, 가까워진 두 입자 사이에만 가는 실이 나타난다. 무리의 맥박보다 만남과 헤어짐에 시선이 간다.",
+            "replaces": [
+              "crowd_glow"
+            ],
+            "with": [
+              "fleeting_ties"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "flowing_channels",
+          "name": "흐르는 물길",
+          "concept": "잔잔한 물이 한 방향으로 흐르면서도 같은 모양을 되풀이하지 않는 장면이다. 네 갈래의 물길은 조금씩 다른 때에 휘어지고, 알갱이 뒤의 짧은 잔상이 눈에 보이지 않는 물살을 그려 낸다.",
+          "entities": [
+            {
+              "id": "grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "braid",
+              "members": [
+                "grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "bank_bend",
+              "targets": [
+                "braid"
+              ],
+              "override": {}
+            },
+            {
+              "id": "water_memory",
+              "targets": [
+                "grain"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "breathing_shoals",
+          "name": "숨 쉬는 무리",
+          "concept": "한쪽으로 흘러가는 대신, 세 무리가 조금씩 떠돌며 제각기 다른 박자로 오므라들고 풀어진다. 잔상이 없는 어두운 여백 사이로 입자가 모일 때만 살구빛이 올라와, 시선이 한 무리에서 다음 무리로 옮겨 간다.",
+          "entities": [
+            {
+              "id": "grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "shoal",
+              "members": [
+                "grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "shoal_breath",
+              "targets": [
+                "shoal"
+              ],
+              "override": {}
+            },
+            {
+              "id": "crowd_glow",
+              "targets": [
+                "shoal"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "flowing_channels",
+    "outputs": {},
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "flowing_channels": {
+        "bank_bend": {
+          "x": 0,
+          "y": 0
+        },
+        "water_memory": {
+          "x": -16.920444824636448,
+          "y": 311.79640718562877
+        },
+        "grain": {
+          "x": 330,
+          "y": 125
+        },
+        "braid": {
+          "x": 664.4140290846877,
+          "y": -67.74593669803251
+        }
+      }
+    },
+    "lens": null
+  }
+}

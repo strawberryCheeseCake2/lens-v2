@@ -1,5 +1,7 @@
 {{include:lens-guide.md}}
 
+{{include:lens-annotation.md}}
+
 {{include:lens-zoom.md}}
 
 # Your task now: zoom the lens

@@ -1,5 +1,7 @@
 {{include:lens-guide.md}}
 
+{{include:lens-annotation.md}}
+
 # Your task now: lay out ways to change the lens tools
 
 The artist is using a lens program (given below) and has written in their own words how its tools should change: about one tool (the selected tool, when they picked one), several, or the lens as a whole. This is a quick step: lay out options, do not write a program. The artist looks at the options and picks one, and only then is it built.

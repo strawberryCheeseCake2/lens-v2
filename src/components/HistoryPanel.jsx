@@ -49,7 +49,7 @@ export default function HistoryPanel({ onRestore, onClose }) {
     setError(null);
     try {
       const entry = await readLog(s.file);
-      const result = await stateFromLog(entry, list, readLog);
+      const result = await stateFromLog(entry);
       onRestore(result, s.file);
     } catch (e) {
       setError(`${s.file}: ${e.message}`);
@@ -91,11 +91,7 @@ export default function HistoryPanel({ onRestore, onClose }) {
                     <span className="muted">{when(s.timestamp)}</span>
                     {s.duration_ms != null && <span className="muted">{formatSeconds(s.duration_ms)}</span>}
                     {!s.ok && <span className="history-status">{s.cancelled ? 'cancelled' : 'failed'}</span>}
-                    {!s.has_state && restorable && (
-                      <span className="muted" title="Older log without a state snapshot: rebuilt from the design log before it, or from the structure the call was sent">
-                        no snapshot
-                      </span>
-                    )}
+                    {!restorable && <span className="muted" title="From an older version of the app: it cannot be restored">older version</span>}
                   </div>
                   <div className="history-text">
                     {s.task === 'plan' ? (
@@ -111,7 +107,7 @@ export default function HistoryPanel({ onRestore, onClose }) {
                 <button
                   onClick={() => restore(s)}
                   disabled={!restorable || !!busy}
-                  title={restorable ? 'Load this state (the current one can be brought back)' : 'No design log before this one to rebuild from'}
+                  title={restorable ? 'Load this state (the current one can be brought back)' : 'From an older version of the app: it cannot be restored'}
                 >
                   {busy === s.file ? 'Restoring…' : 'Restore'}
                 </button>

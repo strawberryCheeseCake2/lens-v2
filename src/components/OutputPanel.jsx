@@ -53,7 +53,7 @@ export default function OutputPanel({ presetName, output, size, onSize, canGener
         {output && <button onClick={download}>Download .js</button>}
       </div>
 
-      {!output && <p className="muted">Review this preset's structure, then press Generate. Each preset keeps its own output.</p>}
+      {!output && <p className="muted">Review the canvas, then press Generate.</p>}
 
       {output && (
         <>

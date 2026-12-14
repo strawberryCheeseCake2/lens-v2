@@ -207,8 +207,7 @@
               "additionalProperties": false,
               "required": [
                 "id",
-                "members",
-                "override"
+                "members"
               ],
               "properties": {
                 "id": {
@@ -221,55 +220,6 @@
                     "type": "string"
                   },
                   "description": "Entity ids in this preset; empty unless a collection."
-                },
-                "override": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "name",
-                    "kind",
-                    "description",
-                    "appearance",
-                    "thumbnail_code"
-                  ],
-                  "description": "Fields that differ from the palette default in this preset; null keeps the default.",
-                  "properties": {
-                    "name": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "kind": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "enum": [
-                        "primitive",
-                        "collection",
-                        null
-                      ]
-                    },
-                    "description": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "appearance": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "thumbnail_code": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  }
                 }
               }
             }
@@ -281,8 +231,7 @@
               "additionalProperties": false,
               "required": [
                 "id",
-                "targets",
-                "override"
+                "targets"
               ],
               "properties": {
                 "id": {
@@ -295,59 +244,6 @@
                     "type": "string"
                   },
                   "description": "Entity ids in this preset."
-                },
-                "override": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "name",
-                    "tags",
-                    "description",
-                    "mechanism",
-                    "thumbnail_code"
-                  ],
-                  "description": "Fields that differ from the palette default in this preset; null keeps the default.",
-                  "properties": {
-                    "name": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "tags": {
-                      "type": [
-                        "array",
-                        "null"
-                      ],
-                      "items": {
-                        "type": "string",
-                        "enum": [
-                          "temporal",
-                          "spatial",
-                          "stylistic",
-                          "user-interaction"
-                        ]
-                      }
-                    },
-                    "description": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "mechanism": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "thumbnail_code": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  }
                 }
               }
             }

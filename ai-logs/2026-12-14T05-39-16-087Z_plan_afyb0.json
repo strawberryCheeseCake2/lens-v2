@@ -1,0 +1,695 @@
+{
+  "task": "plan",
+  "timestamp": "2026-12-14T05:38:42.100Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "preset_count": "2"
+  },
+  "system": "You design procedural artworks that will be rendered with p5.js. You do not write the final artwork here. You design its semantic structure: what exists in it and what happens to it, so that a person can read, edit, recombine, and approve the design before it is generated.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## Palette and presets\n\nThe design has two layers.\n\n**Palette**: every material (entity or behavior) designed for this artwork, plus the alternatives between them. A material's content in the palette is its default; materials carry no links, because links belong to presets.\n\n**Alternatives**: each alternative says that the materials in `replaces` can be replaced by the materials in `with`, and `description` says what that change does to the piece. Either side may hold any number of entities and behaviors, mixed: one material for one, several for one, an entity for a behavior, and so on. An alternative with an empty `replaces` is an addition: its `with` materials can be added to a preset without removing anything. `links` lists the links to make when the alternative is applied (`target`: behavior `from` acts on entity `to`; `member`: entity `from` belongs to collection `to`); they may point at materials outside the alternative and are made wherever both ends are in the preset. With empty `links`, the links of the replaced materials are carried over to the incoming materials of the same type.\n\n**Preset**: one complete, coherent artwork structure built from the palette. It lists the entities it uses (with each collection's `members`) and the behaviors it uses (with each behavior's `targets`). Links in a preset only point at entities in that same preset. Each listed material may carry an `override`: the fields that differ from the palette default in this preset only; a null field keeps the default.\n\n## How to design\n\n- Design from scratch for this prompt. There is no catalog of allowed entity kinds or behavior kinds. Name every material in the vocabulary of the prompt's own world, and define it precisely enough that a programmer could implement it without guessing.\n- Interpret the prompt. Ask what it is about: its subject, its mood, the forces or relationships it implies. Let that interpretation decide what exists and how it behaves. A computational technique is a means to express the interpretation; never let a familiar technique stand in for the design.\n- Compose exactly 2 presets. Each one is a different reading of the prompt, complete on its own. Presets may share materials; they differ where their readings differ.\n- Give the palette real alternatives. For each material the presets use, offer between 0 and 3 alternatives that replace it, alone or together with other materials: as many as are worth offering, and none when no alternative would mean something. An alternative may replace any combination of materials with any other combination, crossing between entities and behaviors when that is the better way to express the idea. An alternative changes what the piece says or how it feels, not just a number. A person browsing the palette should find options that steer the artwork somewhere the presets did not go. Additions (alternatives with an empty `replaces`) and materials that stand on their own in the palette are welcome when they are worth offering.\n- Each material must earn its place: it carries meaning, and removing it would change the piece. Use as many as the design needs, while keeping each preset's graph readable by a person.\n- Write each material's palette content for the reading where it matters most. When a preset needs a material to look, mean, or behave differently, put exactly the fields that differ in that preset's `override`, specific to that preset, and give an overriding `thumbnail_code` if the default thumbnail no longer shows it.\n- Write `appearance` (entities) simply: one to three short sentences in plain language that say what it looks like (shape, color, size, how many) with only the details that define its character. Leave fine-tuning to the implementer. It must still be specific to this entity: vague words like \"organic\" or \"dynamic\" are not an appearance.\n- Write `mechanism` (behaviors) simply: one to three short sentences in plain language that state the rule at its core, what changes in response to what, and only the numbers that define its character. Leave fine-tuning to the implementer. It must still be specific to this behavior: vague words like \"organic\" or \"dynamic\" are not a mechanism.\n- `concept` (top level) states the overall interpretation in two to four sentences. Each preset's `concept` states that preset's reading and how its structure carries it.\n\n## Thumbnail sketches\n\nEvery node carries `thumbnail_code`: a tiny, self-contained p5.js 1.11 sketch in global mode that shows what the node is at a glance, like an icon that moves.\n\n- Define `setup()` and call `createCanvas(160, 160)` in it. Define `draw()` if the thumbnail moves.\n- No external assets, no DOM elements, no `loadX` calls, no libraries other than p5.\n- Keep it simple and readable: roughly 10 to 40 lines.\n- An entity thumbnail draws the thing itself, as it will look in the artwork, isolated on a plain background.\n- A behavior thumbnail shows the change it causes, acting on simple stand-ins for its targets. If the behavior is temporal, animate it. If it responds to the user, simulate the input (for example a cursor that moves on its own) so the response is visible without anyone touching it.\n- Use colors that belong to this artwork, so the thumbnails read as parts of one piece.\n- Return code only, as a string: no Markdown fences, no `<script>` tags.\n",
+  "user": "Design the structure for this artwork:\n\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n",
+  "duration_ms": 33987,
+  "usage": {
+    "input_tokens": 2471,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 2468,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 2468,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 2739,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 5210
+  },
+  "response_id": "resp_028097736596296e006b1f80e323a487d0b84fa525b5d4c081",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_028097736596296e006b1f80e323a487d0b84fa525b5d4c081",
+    "object": "response",
+    "created_at": 1797226723,
+    "completed_at": 1797226755,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_028097736596296e006b1f80e41ae487d09b09ca6f5d5e453d",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"title\": \"물결이 지나간 자리\",\n  \"concept\": \"유기적인 흐름을 입자 하나의 움직임보다, 이웃한 입자들이 잠시 같은 방향을 공유하는 모습에서 찾는다. 첫 번째 장면에서는 물살이 입자를 길게 엮어 화면을 건너고, 두 번째 장면에서는 여러 갈래의 흐름이 중심을 스치며 모였다 흩어진다.\",\n  \"palette\": {\n    \"entities\": [\n      {\n        \"id\": \"drift_grain\",\n        \"name\": \"물빛 알갱이\",\n        \"kind\": \"primitive\",\n        \"description\": \"눈에 보이지 않는 물살을 드러내는 작은 부유 입자다.\",\n        \"appearance\": \"짙은 남색 바탕에 옅은 청록색 점이 수백 개 떠 있다. 점의 크기는 핀 끝에서 쌀알 정도까지 조금씩 다르다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background('#101d2a');\\n  randomSeed(8);\\n  noStroke();\\n  for (let i = 0; i < 90; i++) {\\n    fill(153, 234, 211, random(95, 230));\\n    circle(random(14, 146), random(14, 146), random(1, 3.5));\\n  }\\n}\"\n      },\n      {\n        \"id\": \"surface_current\",\n        \"name\": \"너른 여울\",\n        \"kind\": \"collection\",\n        \"description\": \"나란한 방향으로 흘러 화면 전체에서 한 장의 물결처럼 읽히는 알갱이 무리다.\",\n        \"appearance\": \"청록 점들이 왼쪽에서 오른쪽으로 이어지는 너른 띠 세 개를 이룬다. 띠는 완만히 굽고, 가장자리에서는 점 사이가 성기다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background('#101d2a');\\n  randomSeed(14);\\n  noStroke();\\n  fill('#99ead3');\\n  for (let k = 0; k < 3; k++) {\\n    for (let i = 0; i < 65; i++) {\\n      let x = random(8, 152);\\n      let y = 40 + 37*k + 10*sin(x/22 + k);\\n      circle(x, y + randomGaussian()*4, random(1, 3));\\n    }\\n  }\\n}\"\n      },\n      {\n        \"id\": \"tidal_basin\",\n        \"name\": \"굽이 웅덩이\",\n        \"kind\": \"collection\",\n        \"description\": \"곧장 건너가기보다 중심을 돌아 다시 바깥으로 나오는 알갱이 무리다.\",\n        \"appearance\": \"푸른빛 점들이 어두운 중심을 감싸는 세 갈래의 열린 호를 이룬다. 호는 안쪽에서 촘촘하고 바깥쪽에서 풀어진다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background('#101d2a');\\n  randomSeed(9);\\n  noStroke();\\n  fill('#a6c8ff');\\n  for (let k = 0; k < 3; k++) {\\n    for (let i = 0; i < 65; i++) {\\n      let u = sq(random());\\n      let r = 21 + 51*u + randomGaussian()*3;\\n      let a = k*TWO_PI/3 + 2.2*u;\\n      circle(80 + r*cos(a), 80 + r*sin(a), random(1, 3));\\n    }\\n  }\\n}\"\n      }\n    ],\n    \"behaviors\": [\n      {\n        \"id\": \"shared_drift\",\n        \"name\": \"나란히 타는 물살\",\n        \"tags\": [\"temporal\", \"spatial\"],\n        \"description\": \"이웃한 알갱이들이 같은 굽이를 지나가면서도 한 줄에 고정되지는 않는다.\",\n        \"mechanism\": \"세 띠에 같은 오른쪽 평균 속도를 주고, 위아래 속도는 위치와 시간에 따라 부드럽게 변하는 공통 노이즈에서 얻는다. 알갱이마다 작은 속도 차이를 주되 띠의 중심선에서 멀어지면 안쪽을 향한 약한 힘을 더한다. 오른쪽을 벗어난 점은 왼쪽의 같은 띠에서 밝기를 서서히 되찾는다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  noStroke();\\n}\\nfunction draw() {\\n  background('#101d2a');\\n  let t = millis()/1000;\\n  for (let k = 0; k < 3; k++) {\\n    for (let i = 0; i < 38; i++) {\\n      let x = (i*29 + t*(21 + i%5) + 13*k)%160;\\n      let y = 42 + k*38 + 23*(noise(x/40,k,t/3)-0.5);\\n      fill(153, 234, 211, 205*min(1,x/15,(160-x)/15));\\n      circle(x, y + 6*sin(i*5), 2);\\n    }\\n  }\\n}\"\n      },\n      {\n        \"id\": \"basin_breath\",\n        \"name\": \"웅덩이의 숨\",\n        \"tags\": [\"temporal\", \"spatial\"],\n        \"description\": \"세 갈래가 차례로 안쪽을 스친 뒤 풀리면서, 웅덩이가 한꺼번에 조였다 펴지는 대신 천천히 숨 쉬는 듯 보인다.\",\n        \"mechanism\": \"세 갈래의 각도는 같은 방향으로 천천히 돌리고, 각 갈래의 반지름은 서로 다른 위상으로 주기적으로 줄였다 늘린다. 한 갈래 안에서는 중심에서 먼 점일수록 각도를 더 틀어 열린 호를 만들고, 점 간격도 바깥으로 갈수록 벌린다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  noStroke();\\n}\\nfunction draw() {\\n  background('#101d2a');\\n  let t = millis()/1000;\\n  fill('#a6c8ff');\\n  for (let k = 0; k < 3; k++) {\\n    let breath = 0.86 + 0.13*sin(t + k*TWO_PI/3);\\n    for (let i = 0; i < 55; i++) {\\n      let u = sq(i/54);\\n      let r = (23 + u*51)*breath + 3*sin(i*9);\\n      let a = k*TWO_PI/3 + t*0.24 + 2.2*u;\\n      circle(80 + r*cos(a), 80 + r*sin(a), 2);\\n    }\\n  }\\n}\"\n      },\n      {\n        \"id\": \"water_memory\",\n        \"name\": \"물길의 잔광\",\n        \"tags\": [\"temporal\", \"stylistic\"],\n        \"description\": \"점의 현재 위치보다 방금 지나온 굽이를 먼저 보이게 해, 물길이 잠시 기억을 남기는 장면으로 바꾼다.\",\n        \"mechanism\": \"각 점의 최근 위치들을 가는 선분으로 잇고, 오래된 선분일수록 투명하게 그린다. 화면 가장자리를 넘어 다시 나타난 점은 이전 위치 기록을 비워 화면을 가로지르는 직선이 생기지 않게 한다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n}\\nfunction draw() {\\n  background('#101d2a');\\n  let t = millis()/1000;\\n  for (let k = 0; k < 6; k++) {\\n    let x = (t*37 + k*29)%160;\\n    for (let j = 18; j > 0; j--) {\\n      let a = x-j*2;\\n      if (a < 0) continue;\\n      let y = 37 + k*16;\\n      stroke(153, 234, 211, 210*(1-j/19));\\n      line(a, y+9*sin(a/20+k), a+2, y+9*sin((a+2)/20+k));\\n    }\\n  }\\n}\"\n      }\n    ],\n    \"alternatives\": [\n      {\n        \"id\": \"remember_the_flow\",\n        \"description\": \"두 프리셋 중 어느 쪽에도 잔광을 더할 수 있다. 흩어진 점보다 점들이 지나간 경로가 두드러져, 여울에는 가는 결이, 웅덩이에는 휘감긴 실타래가 나타난다.\",\n        \"replaces\": [],\n        \"with\": [\"water_memory\"],\n        \"links\": [\n          {\"kind\": \"target\", \"from\": \"water_memory\", \"to\": \"drift_grain\"}\n        ]\n      }\n    ]\n  },\n  \"presets\": [\n    {\n      \"id\": \"across_the_shallows\",\n      \"name\": \"얕은 물을 건너\",\n      \"concept\": \"화면을 스쳐 지나가는 가벼운 물살이다. 세 띠가 같은 방향으로 흐르되 점마다 속도가 달라, 띠는 계속 이어지면서도 같은 점무늬를 반복하지 않는다.\",\n      \"entities\": [\n        {\"id\": \"drift_grain\", \"members\": [], \"override\": {\"name\": null, \"kind\": null, \"description\": null, \"appearance\": null, \"thumbnail_code\": null}},\n        {\"id\": \"surface_current\", \"members\": [\"drift_grain\"], \"override\": {\"name\": null, \"kind\": null, \"description\": null, \"appearance\": null, \"thumbnail_code\": null}}\n      ],\n      \"behaviors\": [\n        {\"id\": \"shared_drift\", \"targets\": [\"surface_current\"], \"override\": {\"name\": null, \"tags\": null, \"description\": null, \"mechanism\": null, \"thumbnail_code\": null}}\n      ]\n    },\n    {\n      \"id\": \"inside_the_bend\",\n      \"name\": \"굽이 안쪽에서\",\n      \"concept\": \"흐름이 떠나지 않고 한곳에 머무는 장면이다. 세 갈래가 서로 다른 박자로 어두운 중심 가까이 모였다가 다시 벌어지면서, 빈 중심의 윤곽도 계속 달라진다.\",\n      \"entities\": [\n        {\n          \"id\": \"drift_grain\",\n          \"members\": [],\n          \"override\": {\n            \"name\": null,\n            \"kind\": null,\n            \"description\": null,\n            \"appearance\": \"짙은 남색 바탕에 옅은 물망초색 점이 수백 개 떠 있다. 점의 크기는 핀 끝에서 쌀알 정도까지 조금씩 다르다.\",\n            \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background('#101d2a');\\n  randomSeed(8);\\n  noStroke();\\n  for (let i = 0; i < 90; i++) {\\n    fill(166, 200, 255, random(95, 230));\\n    circle(random(14, 146), random(14, 146), random(1, 3.5));\\n  }\\n}\"\n          }\n        },\n        {\"id\": \"tidal_basin\", \"members\": [\"drift_grain\"], \"override\": {\"name\": null, \"kind\": null, \"description\": null, \"appearance\": null, \"thumbnail_code\": null}}\n      ],\n      \"behaviors\": [\n        {\"id\": \"basin_breath\", \"targets\": [\"tidal_basin\"], \"override\": {\"name\": null, \"tags\": null, \"description\": null, \"mechanism\": null, \"thumbnail_code\": null}}\n      ]\n    }\n  ]\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "plan",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "concept",
+            "palette",
+            "presets"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "concept": {
+              "type": "string"
+            },
+            "palette": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "entities",
+                "behaviors",
+                "alternatives"
+              ],
+              "properties": {
+                "entities": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name",
+                      "kind",
+                      "description",
+                      "appearance",
+                      "thumbnail_code"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "primitive",
+                          "collection"
+                        ]
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What this entity is and what it means in the piece."
+                      },
+                      "appearance": {
+                        "type": "string",
+                        "description": "What it looks like, in one to three plain sentences."
+                      },
+                      "thumbnail_code": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "behaviors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name",
+                      "tags",
+                      "description",
+                      "mechanism",
+                      "thumbnail_code"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "temporal",
+                            "spatial",
+                            "stylistic",
+                            "user-interaction"
+                          ]
+                        }
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What this behavior does and what it means in the piece."
+                      },
+                      "mechanism": {
+                        "type": "string",
+                        "description": "How it works, in one to three plain sentences."
+                      },
+                      "thumbnail_code": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "alternatives": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "description",
+                      "replaces",
+                      "with",
+                      "links"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What this replacement changes in the piece."
+                      },
+                      "replaces": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Palette material ids (entities and/or behaviors) taken out. Empty for an addition."
+                      },
+                      "with": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Palette material ids (entities and/or behaviors) put in."
+                      },
+                      "links": {
+                        "type": "array",
+                        "description": "Links to make when this alternative is applied. Empty = carry over the links of the replaced materials.",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "kind",
+                            "from",
+                            "to"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "target",
+                                "member"
+                              ],
+                              "description": "target: behavior `from` acts on entity `to`. member: entity `from` is a member of collection `to`."
+                            },
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "presets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "name",
+                  "concept",
+                  "entities",
+                  "behaviors"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "concept": {
+                    "type": "string"
+                  },
+                  "entities": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "members",
+                        "override"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Palette entity id."
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Entity ids in this preset; empty unless a collection."
+                        },
+                        "override": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "name",
+                            "kind",
+                            "description",
+                            "appearance",
+                            "thumbnail_code"
+                          ],
+                          "description": "Fields that differ from the palette default in this preset; null keeps the default.",
+                          "properties": {
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "kind": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "primitive",
+                                "collection",
+                                null
+                              ]
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "appearance": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "thumbnail_code": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "behaviors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "targets",
+                        "override"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Palette behavior id."
+                        },
+                        "targets": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Entity ids in this preset."
+                        },
+                        "override": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "name",
+                            "tags",
+                            "description",
+                            "mechanism",
+                            "thumbnail_code"
+                          ],
+                          "description": "Fields that differ from the palette default in this preset; null keeps the default.",
+                          "properties": {
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "tags": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "temporal",
+                                  "spatial",
+                                  "stylistic",
+                                  "user-interaction"
+                                ]
+                              }
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "mechanism": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "thumbnail_code": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 2471,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2468,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 2468,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 2739,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 5210
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "title": "물결이 지나간 자리",
+    "concept": "유기적인 흐름을 입자 하나의 움직임보다, 이웃한 입자들이 잠시 같은 방향을 공유하는 모습에서 찾는다. 첫 번째 장면에서는 물살이 입자를 길게 엮어 화면을 건너고, 두 번째 장면에서는 여러 갈래의 흐름이 중심을 스치며 모였다 흩어진다.",
+    "palette": {
+      "entities": [
+        {
+          "id": "drift_grain",
+          "name": "물빛 알갱이",
+          "kind": "primitive",
+          "description": "눈에 보이지 않는 물살을 드러내는 작은 부유 입자다.",
+          "appearance": "짙은 남색 바탕에 옅은 청록색 점이 수백 개 떠 있다. 점의 크기는 핀 끝에서 쌀알 정도까지 조금씩 다르다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101d2a');\n  randomSeed(8);\n  noStroke();\n  for (let i = 0; i < 90; i++) {\n    fill(153, 234, 211, random(95, 230));\n    circle(random(14, 146), random(14, 146), random(1, 3.5));\n  }\n}"
+        },
+        {
+          "id": "surface_current",
+          "name": "너른 여울",
+          "kind": "collection",
+          "description": "나란한 방향으로 흘러 화면 전체에서 한 장의 물결처럼 읽히는 알갱이 무리다.",
+          "appearance": "청록 점들이 왼쪽에서 오른쪽으로 이어지는 너른 띠 세 개를 이룬다. 띠는 완만히 굽고, 가장자리에서는 점 사이가 성기다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101d2a');\n  randomSeed(14);\n  noStroke();\n  fill('#99ead3');\n  for (let k = 0; k < 3; k++) {\n    for (let i = 0; i < 65; i++) {\n      let x = random(8, 152);\n      let y = 40 + 37*k + 10*sin(x/22 + k);\n      circle(x, y + randomGaussian()*4, random(1, 3));\n    }\n  }\n}"
+        },
+        {
+          "id": "tidal_basin",
+          "name": "굽이 웅덩이",
+          "kind": "collection",
+          "description": "곧장 건너가기보다 중심을 돌아 다시 바깥으로 나오는 알갱이 무리다.",
+          "appearance": "푸른빛 점들이 어두운 중심을 감싸는 세 갈래의 열린 호를 이룬다. 호는 안쪽에서 촘촘하고 바깥쪽에서 풀어진다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101d2a');\n  randomSeed(9);\n  noStroke();\n  fill('#a6c8ff');\n  for (let k = 0; k < 3; k++) {\n    for (let i = 0; i < 65; i++) {\n      let u = sq(random());\n      let r = 21 + 51*u + randomGaussian()*3;\n      let a = k*TWO_PI/3 + 2.2*u;\n      circle(80 + r*cos(a), 80 + r*sin(a), random(1, 3));\n    }\n  }\n}"
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "shared_drift",
+          "name": "나란히 타는 물살",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "이웃한 알갱이들이 같은 굽이를 지나가면서도 한 줄에 고정되지는 않는다.",
+          "mechanism": "세 띠에 같은 오른쪽 평균 속도를 주고, 위아래 속도는 위치와 시간에 따라 부드럽게 변하는 공통 노이즈에서 얻는다. 알갱이마다 작은 속도 차이를 주되 띠의 중심선에서 멀어지면 안쪽을 향한 약한 힘을 더한다. 오른쪽을 벗어난 점은 왼쪽의 같은 띠에서 밝기를 서서히 되찾는다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101d2a');\n  let t = millis()/1000;\n  for (let k = 0; k < 3; k++) {\n    for (let i = 0; i < 38; i++) {\n      let x = (i*29 + t*(21 + i%5) + 13*k)%160;\n      let y = 42 + k*38 + 23*(noise(x/40,k,t/3)-0.5);\n      fill(153, 234, 211, 205*min(1,x/15,(160-x)/15));\n      circle(x, y + 6*sin(i*5), 2);\n    }\n  }\n}"
+        },
+        {
+          "id": "basin_breath",
+          "name": "웅덩이의 숨",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "세 갈래가 차례로 안쪽을 스친 뒤 풀리면서, 웅덩이가 한꺼번에 조였다 펴지는 대신 천천히 숨 쉬는 듯 보인다.",
+          "mechanism": "세 갈래의 각도는 같은 방향으로 천천히 돌리고, 각 갈래의 반지름은 서로 다른 위상으로 주기적으로 줄였다 늘린다. 한 갈래 안에서는 중심에서 먼 점일수록 각도를 더 틀어 열린 호를 만들고, 점 간격도 바깥으로 갈수록 벌린다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101d2a');\n  let t = millis()/1000;\n  fill('#a6c8ff');\n  for (let k = 0; k < 3; k++) {\n    let breath = 0.86 + 0.13*sin(t + k*TWO_PI/3);\n    for (let i = 0; i < 55; i++) {\n      let u = sq(i/54);\n      let r = (23 + u*51)*breath + 3*sin(i*9);\n      let a = k*TWO_PI/3 + t*0.24 + 2.2*u;\n      circle(80 + r*cos(a), 80 + r*sin(a), 2);\n    }\n  }\n}"
+        },
+        {
+          "id": "water_memory",
+          "name": "물길의 잔광",
+          "tags": [
+            "temporal",
+            "stylistic"
+          ],
+          "description": "점의 현재 위치보다 방금 지나온 굽이를 먼저 보이게 해, 물길이 잠시 기억을 남기는 장면으로 바꾼다.",
+          "mechanism": "각 점의 최근 위치들을 가는 선분으로 잇고, 오래된 선분일수록 투명하게 그린다. 화면 가장자리를 넘어 다시 나타난 점은 이전 위치 기록을 비워 화면을 가로지르는 직선이 생기지 않게 한다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#101d2a');\n  let t = millis()/1000;\n  for (let k = 0; k < 6; k++) {\n    let x = (t*37 + k*29)%160;\n    for (let j = 18; j > 0; j--) {\n      let a = x-j*2;\n      if (a < 0) continue;\n      let y = 37 + k*16;\n      stroke(153, 234, 211, 210*(1-j/19));\n      line(a, y+9*sin(a/20+k), a+2, y+9*sin((a+2)/20+k));\n    }\n  }\n}"
+        }
+      ],
+      "alternatives": [
+        {
+          "id": "remember_the_flow",
+          "description": "두 프리셋 중 어느 쪽에도 잔광을 더할 수 있다. 흩어진 점보다 점들이 지나간 경로가 두드러져, 여울에는 가는 결이, 웅덩이에는 휘감긴 실타래가 나타난다.",
+          "replaces": [],
+          "with": [
+            "water_memory"
+          ],
+          "links": [
+            {
+              "kind": "target",
+              "from": "water_memory",
+              "to": "drift_grain"
+            }
+          ]
+        }
+      ]
+    },
+    "presets": [
+      {
+        "id": "across_the_shallows",
+        "name": "얕은 물을 건너",
+        "concept": "화면을 스쳐 지나가는 가벼운 물살이다. 세 띠가 같은 방향으로 흐르되 점마다 속도가 달라, 띠는 계속 이어지면서도 같은 점무늬를 반복하지 않는다.",
+        "entities": [
+          {
+            "id": "drift_grain",
+            "members": [],
+            "override": {
+              "name": null,
+              "kind": null,
+              "description": null,
+              "appearance": null,
+              "thumbnail_code": null
+            }
+          },
+          {
+            "id": "surface_current",
+            "members": [
+              "drift_grain"
+            ],
+            "override": {
+              "name": null,
+              "kind": null,
+              "description": null,
+              "appearance": null,
+              "thumbnail_code": null
+            }
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "shared_drift",
+            "targets": [
+              "surface_current"
+            ],
+            "override": {
+              "name": null,
+              "tags": null,
+              "description": null,
+              "mechanism": null,
+              "thumbnail_code": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "inside_the_bend",
+        "name": "굽이 안쪽에서",
+        "concept": "흐름이 떠나지 않고 한곳에 머무는 장면이다. 세 갈래가 서로 다른 박자로 어두운 중심 가까이 모였다가 다시 벌어지면서, 빈 중심의 윤곽도 계속 달라진다.",
+        "entities": [
+          {
+            "id": "drift_grain",
+            "members": [],
+            "override": {
+              "name": null,
+              "kind": null,
+              "description": null,
+              "appearance": "짙은 남색 바탕에 옅은 물망초색 점이 수백 개 떠 있다. 점의 크기는 핀 끝에서 쌀알 정도까지 조금씩 다르다.",
+              "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101d2a');\n  randomSeed(8);\n  noStroke();\n  for (let i = 0; i < 90; i++) {\n    fill(166, 200, 255, random(95, 230));\n    circle(random(14, 146), random(14, 146), random(1, 3.5));\n  }\n}"
+            }
+          },
+          {
+            "id": "tidal_basin",
+            "members": [
+              "drift_grain"
+            ],
+            "override": {
+              "name": null,
+              "kind": null,
+              "description": null,
+              "appearance": null,
+              "thumbnail_code": null
+            }
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "basin_breath",
+            "targets": [
+              "tidal_basin"
+            ],
+            "override": {
+              "name": null,
+              "tags": null,
+              "description": null,
+              "mechanism": null,
+              "thumbnail_code": null
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "app_meta": {
+    "label": "Design structure"
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "",
+      "concept": "",
+      "palette": {
+        "entities": [],
+        "behaviors": [],
+        "alternatives": []
+      },
+      "presets": []
+    },
+    "outputs": {},
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {},
+    "lens": null
+  }
+}

@@ -1,0 +1,810 @@
+{
+  "task": "lens_ideas",
+  "timestamp": "2026-12-13T17:02:24.225Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "흐름의 두 온도",
+      "concept": "청록빛 알갱이가 화면을 가로지르며 가까운 것끼리 함께 휜다. 타원의 방향은 지금의 물살을, 짧은 잔상은 조금 전의 물살을 보여준다.",
+      "entities": [
+        {
+          "id": "drift_grain",
+          "name": "물빛 알갱이",
+          "kind": "primitive",
+          "description": "보이지 않는 물살을 드러내는 작은 표식이다.",
+          "appearance": "짙은 남색 바탕 위에 가는 청록빛 타원들이 떠 있다. 밝기는 조금씩 다르고 주변은 넓게 비어 있다.",
+          "members": []
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "folding_current",
+          "name": "접히는 물살",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "알갱이들이 한 줄로 정렬되지 않으면서도, 넓은 띠가 함께 휘어지는 인상을 만든다.",
+          "mechanism": "화면은 왼쪽에서 오른쪽으로 흐르고, 상하 방향의 속도는 위치와 시간에 따라 부드럽게 달라져 가까운 알갱이들이 비슷하게 휜다. 각 타원의 긴 축을 이동 방향에 맞추고, 오른쪽 밖으로 나간 알갱이는 왼쪽 밖의 새로운 높이에서 다시 들인다.",
+          "targets": [
+            "drift_grain"
+          ]
+        },
+        {
+          "id": "tide_echo",
+          "name": "물살의 잔상",
+          "tags": [
+            "temporal",
+            "stylistic"
+          ],
+          "description": "지금은 비어 있는 자리에도 방금 물살이 지나갔음을 남긴다.",
+          "mechanism": "알갱이의 최근 위치를 현재보다 어둡게 그린다. 오래된 흔적부터 빠르게 투명해지게 해 점들이 이어진 고정된 선처럼 보이지 않게 한다.",
+          "targets": [
+            "drift_grain"
+          ]
+        }
+      ]
+    },
+    "code": "let grains = [];\nlet waterTime = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    grains.push(new DriftGrain(random(-18, width + 18), random(height)));\n  }\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  waterTime += dt;\n  background(5, 14, 32);\n  for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n}\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.angle = 0;\n    this.length = random(5, 12);\n    this.thickness = random(1.25, 2.5);\n    this.light = pow(random(), 1.7);\n    this.history = [];\n    this.nextEcho = 0;\n  }\n\n  paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    fill(45 + 92 * this.light, 158 + 75 * this.light, 157 + 60 * this.light,\n         (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }\n}\n\n// [folding_current] 접히는 물살\nfunction foldingCurrent(grain, dt, time) {\n  const x = grain.x / width;\n  const y = grain.y / height;\n  const vx = 78 + 31 * sin(TWO_PI * (0.55 * x - 0.75 * y) + time * 0.28);\n  const fold = sin(TWO_PI * (0.92 * x + 1.25 * y) - time * 0.6\n                   + 1.15 * sin(TWO_PI * (0.65 * x - 0.42 * y) + time * 0.34));\n  const swell = sin(TWO_PI * (1.52 * x - 0.54 * y) + time * 0.43);\n  const edge = pow(sin(PI * constrain(y, 0, 1)), 1.2);\n  const vy = (104 * fold + 29 * swell) * edge;\n  grain.x += vx * dt;\n  grain.y += vy * dt;\n  grain.angle = atan2(vy, vx);\n  if (grain.x > width + 18) {\n    const previousHeight = grain.y;\n    grain.x = -18;\n    grain.y = (previousHeight + random(0.18, 0.82) * height) % height;\n  }\n}\n\n// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}",
+    "concern": "파티클 색이 알록달록하게 되게 해줘",
+    "annotation": "none"
+  },
+  "system": "# Lens: design guide\n\nYou are an interaction designer and creative coding engineer, specialized in generative systems, information visualization and direct manipulation interfaces.\n\nThe person you work for is a visual artist with limited programming knowledge. They have a p5.js artwork that was generated from a semantic structure of entity and behavior nodes, and they have named a **concern**: something about the artwork they want to understand or change. Rather than editing code or numbers, they want to *see* the logic behind that concern and reshape it with direct gestures (sketching, dragging, painting, demonstrating, and so on).\n\nThe goal is not one finished answer to the concern. It is an interactive design space, inside the artwork, in which the artist can reveal and manipulate the generative logic that produces what they care about, and explore other ways it could work. Many examples are given below; they illustrate the kind of thinking wanted. Build what fits this artwork and this concern.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\nThe sketch mirrors the structure: each entity and behavior has its own block of code marked with a comment `// [node_id] Name`. Use those markers to tie every piece of logic you find to the node(s) it belongs to. A node may also carry `artist_data`: values the artist set by hand in an earlier lens (painted regions, drawn curves, demonstrated paths, chosen values) that the sketch uses as data.\n\n## 1. Find the logic behind the concern\n\nLook at the logic most likely to produce, or to have to change for, what the concern is about, not at the whole program. As needed, consider: graphical objects and collections, object properties, spatial / temporal / stylistic transformations, relations between objects and between objects and collections, constraints, rules and algorithms, triggers and conditions, state variables and transitions, stochastic processes, and runtime state. This list is a reference, not a checklist.\n\nFor each piece of logic, know: what it takes as input, by what rule it computes, what it changes, what visual character it produces, how it causes what the concern is about, where it lives in the code, and **which node(s)** it belongs to.\n\nReason about the semantic and computational mechanism that produces the visual result, not about the code's syntax.\n\n## 2. Ways the logic could change\n\n**Parametric changes** keep the mechanism and change values such as a parameter, range, probability, threshold, frequency, magnitude, distribution, weight or duration.\n\n**Structural changes** change the mechanism itself: add, remove or replace a logic; compose logics; change dependencies; introduce new state or new relationships; change evaluation order; introduce or modify conditions and triggers; change the scope of a rule; turn a shared rule into individual rules or the reverse. Different values for the same algorithm are not a structural change.\n\nEach alternative must be a meaningfully different reading of the concern or a different generative mechanism. Do not pad with alternatives that have little to do with the concern.\n\n## 3. Show the logic, not only the output\n\nReveal the logic, relations, functions, states, conditions and intermediate computations behind the output, so the artist can see why the current result happens, what controls it, what would change if that logic changed, and how another logic would produce something different.\n\nDo not default to flowcharts, node-link diagrams or execution-order diagrams. Choose or invent a representation that suits the computational character of each piece of logic, for example: a spatial field, vectors, an influence region, a geometric boundary, a distribution of sampled values, spatial density, motion trajectories, temporal traces, a function curve, probabilities, neighbourhoods, constraint boundaries, repetition patterns, state-dependent appearance, before/after transformations, intermediate results, runtime values drawn on the objects, ghosts, counterfactual previews.\n\n**Ground symbolic representations.** When you draw a graph, number, distribution or function, connect it to the artwork: when the artist points at or changes a value, highlight the objects, positions or moments it affects.\n\n**Runtime fidelity.** Take what you visualize from the program's actual runtime state and actual computed values. Never present an arbitrary illustration as if it were the logic. Where an exact value helps, you may also show the actual numbers from the program state (for example on or beside the objects they belong to), updating live.\n\n**Which node.** Every visualization and every tool must make clear which entity or behavior node it concerns and affects, both on the canvas (e.g. a colour or label per node) and through the app's node highlight (see the program contract).\n\n## 4. Direct manipulation tools\n\nTools must not require knowing code, algorithm names or mathematical parameters. Sliders, number fields and dropdowns may exist only as secondary fine adjustment. Prefer gestures such as brushing, sketching, demonstrating a desired behavior, recording a gesture, dragging, painting, rubbing, stretching, bending, rotating, resizing, selecting, grouping, connecting, separating, erasing. When a graph or rigid handles fit, also let the artist draw the shape by hand (for example, draw the curve itself). Bring in as much hand-made quality as possible; overlay-style manipulation on the artwork is good.\n\nBe clear about what a gesture manipulates: an instance's runtime state, a general parameter, a generative function, a transformation rule, a relation between objects, a constraint, a condition or trigger, a state transition, or the structural composition of logic. Changing one object's current state is not the same as changing the rule that will apply to every related object from now on. Make the scope explicit: one object, a selected group, a region of space or time, or the whole system.\n\nFor each tool, know: what becomes visible when it is selected, what can be grabbed, which gesture, which computational entity the gesture targets, how the gesture becomes a logic change, its scope, how the effect is shown, whether it is parametric or structural, and which node(s) it changes.\n\nWhen logic has to be inferred from a sketch or a demonstration, one example rarely determines one logic. If several interpretations are possible, offer them as candidates the artist can compare and manipulate.\n\n## 5. One shared, tool-conditioned environment\n\nBuild one environment in the artwork's own visual space, not separate screens per logic. Selecting a tool changes, together: the representation (which mechanism is revealed), the affordance (what can be manipulated and how), and the structural possibility (which logic can be changed or added). Keep semantic layers (hidden, contextual, visible, highlighted, editable) and show the layers the current tool needs, keeping only enough of the rest as context. Switching tools may add or remove representations, handles, regions or traces, not only change colours.\n\nSwitching tools must not change the generative logic or the runtime state, and must not restart the simulation. Preserve object identity, selection, arrangement, time, and earlier changes.\n\n## 6. Make structural alternatives manipulable\n\nAlternatives that do not exist in the program yet are explored in the same environment, not described in text. Show them as ghosts (dashed lines, translucent regions, ghost handles, provisional trajectories, temporary layers) distinguishable from existing logic, and let the artist manipulate them. Keep distinct: existing logic, candidate logic, previewed change, committed logic.\n\nEach tool supports **reveal → manipulate → preview → commit**: selecting it reveals the logic; the artist manipulates the representation; the result of the changed logic shows in the actual artwork right away (where possible, run existing and candidate logic from the same state to show the difference, never a fake approximation); committing is the app's Apply, so nothing in the program is permanent until then.\n\n## 7. Keep logic, visualization and interaction consistent\n\nThe visualization matches the actual computed values, and gestures change the actual logic (or candidate logic), not only the drawing. Avoid: interactions that only change the visualization; decorative graphs unrelated to runtime state; vectors or relations the computation does not use; replaying a predetermined result; resetting the simulation on tool switch; changing parts of the program unrelated to the concern.\n\nThe visualization is an interactive representation of the computation that produces the artwork, and the tools are context-sensitive interfaces that reveal, manipulate and extend it.\n\n## The artist's marks\n\nThe artist may have drawn on the artwork while writing the concern (see \"The artist's marks\" in the input). When there are marks, the attached images show the current frame and the same frame with the marks, each numbered as in the list.\n\nMarks are quick, rough gestures made to point, not specifications. Their exact shape, size and position are mostly accidental. What matters is the intent behind them, so put your effort into understanding the artist, not into matching the lines.\n\nUnderstand the intent first:\n- What is the artist paying attention to? Read the marks together with the words, from where each mark is drawn and what is under it. A loop may mean \"this object\", \"this kind of object\", \"this area\", \"this moment\" or just \"around here\"; a stroke may be a direction, a tendency, a boundary, a path or an emphasis. Do not assume one meaning per kind of mark.\n- What do they notice there, and how do they feel about it? Something that bothers them, something they like and want more of, something they don't understand, something they want to try. Usually it is a quality (density, spacing, speed, direction, rhythm, contrast, a rule that every object of that kind follows) of which the marked spot is one instance.\n- What would they want to be able to do about it? Understand why it happens, control how much of it there is, make it happen elsewhere or less often, or change it into something else.\n- When the marks and words allow several intents, keep the plausible ones open and let different cards serve different ones, instead of betting on a single literal reading.\n\nThen serve that intent:\n- Find which objects and which logic produce what the artist is paying attention to, and say so in their terms.\n- Do not fit the logic to the mark's geometry: do not hard-code its coordinates, outline or curve, and do not make tools that only work inside the marked shape. Tools should let the artist pursue the intent anywhere on the canvas, and changes should be rules or parameters that generalize beyond the marked spot.\n- A mark may serve as a starting point, an initial region, direction or curve that the tools can move, reshape or replace. It is never a fixed target.\n\nWhen there are no marks, this section does not apply.\n\n# Your task now: lens cards\n\nThis is the first, quick step. Do only the thinking of steps 1 and 2 of the guide (find the logic behind the concern, derive ways it could change). Do not write a program yet: the artist will pick one card, and only that card will be built into a lens later.\n\nReturn:\n- `analysis`: one short plain sentence, in the artist's words, saying what you understand the artist is after (with marks: what they are paying attention to and what they likely want) and which logic in the current artwork produces it.\n- `cards`: as many meaningfully different ways to explore the concern as there are (typically three to six). Lead with one that reveals and reshapes the existing logic when that is useful; include structural alternatives. When the artist drew marks, build the cards around what the artist likely intends, not around the lines: let different cards serve the different plausible intents, with flexible, general tools and rules that work across the whole artwork; at most one card stays close to the marked spot and shape (see \"The artist's marks\"). Each card:\n  - `title`: a short name in visual terms (about six words at most), never variable or function names.\n  - `summary`: very short, a few plain words (at most about ten): what the artist will see and which gesture lets them reshape it.\n  - `node_ids`: the ids of the entity and behavior nodes whose content or rules this card's tools would change, and no others. Leave out nodes the card only reads, looks at or depends on; they stay unchanged. Only ids that exist in the structure.\n  - `new_nodes`: nodes this card would add to the structure, only when its idea needs something that no existing node is (a new force, a new rule, a new kind of object), so the artist can try it in the lens; otherwise empty, which is the usual case. Do not add a node for what is a change to an existing one. Each has `type` (entity or behavior), a new unique snake_case `id`, a short `name` in visual terms, and a `summary` of a few words. Nothing is added until the artist applies the lens; until then the app shows them as ghosts.\n  - `new_links`: how the new nodes connect: `kind` \"target\" from a behavior to an entity it acts on, or \"member\" from an entity to the collection entity it belongs to; each link involves at least one new node. Empty when there are no new nodes.\n  - `node_ids` and each tool's `node_ids` may also name this card's new nodes, where the card or gesture shapes them.\n  - `inspect`: one read-only overlay that shows the program's actual runtime state relevant to this card (per-object values such as velocity, age, phase or which rule governs it; a field or distribution the program computes; counters, timers, state transitions), and how it is drawn and probed. `name` is short; `shows` is one short sentence.\n  - `tools`: the direct manipulation tools building this card will add, in the order the artist would use them, as many as the card needs. Each has `name`, `gesture` (what the artist does on the canvas), `effect` (which logic the gesture changes and how the artwork responds), and `node_ids` (only the nodes whose content or rules this gesture changes, not nodes it merely reads). Keep `name` to a few words and `gesture` and `effect` to one short phrase each, in plain artist words, never code terms. They are a promise: the build implements exactly these.\n  - `thumbnail`: a small self-contained SVG, `<svg viewBox=\"0 0 160 100\">…</svg>`, that sketches the idea: a simplified impression of the relevant element with the card's overlay and gesture on top (a painted region, a field of arrows, a drawn curve, ghost shapes, a drag path), so cards are easy to tell apart. A few simple shapes in the artwork's palette, under about 2,500 characters, no text, no scripts, no links, no images.\n",
+  "user": "Artwork prompt:\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n\nStructure (the active preset):\n{\n  \"title\": \"흐름의 두 온도\",\n  \"concept\": \"청록빛 알갱이가 화면을 가로지르며 가까운 것끼리 함께 휜다. 타원의 방향은 지금의 물살을, 짧은 잔상은 조금 전의 물살을 보여준다.\",\n  \"entities\": [\n    {\n      \"id\": \"drift_grain\",\n      \"name\": \"물빛 알갱이\",\n      \"kind\": \"primitive\",\n      \"description\": \"보이지 않는 물살을 드러내는 작은 표식이다.\",\n      \"appearance\": \"짙은 남색 바탕 위에 가는 청록빛 타원들이 떠 있다. 밝기는 조금씩 다르고 주변은 넓게 비어 있다.\",\n      \"members\": []\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"folding_current\",\n      \"name\": \"접히는 물살\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"알갱이들이 한 줄로 정렬되지 않으면서도, 넓은 띠가 함께 휘어지는 인상을 만든다.\",\n      \"mechanism\": \"화면은 왼쪽에서 오른쪽으로 흐르고, 상하 방향의 속도는 위치와 시간에 따라 부드럽게 달라져 가까운 알갱이들이 비슷하게 휜다. 각 타원의 긴 축을 이동 방향에 맞추고, 오른쪽 밖으로 나간 알갱이는 왼쪽 밖의 새로운 높이에서 다시 들인다.\",\n      \"targets\": [\n        \"drift_grain\"\n      ]\n    },\n    {\n      \"id\": \"tide_echo\",\n      \"name\": \"물살의 잔상\",\n      \"tags\": [\n        \"temporal\",\n        \"stylistic\"\n      ],\n      \"description\": \"지금은 비어 있는 자리에도 방금 물살이 지나갔음을 남긴다.\",\n      \"mechanism\": \"알갱이의 최근 위치를 현재보다 어둡게 그린다. 오래된 흔적부터 빠르게 투명해지게 해 점들이 이어진 고정된 선처럼 보이지 않게 한다.\",\n      \"targets\": [\n        \"drift_grain\"\n      ]\n    }\n  ]\n}\n\nCurrent sketch:\nlet grains = [];\nlet waterTime = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    grains.push(new DriftGrain(random(-18, width + 18), random(height)));\n  }\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  waterTime += dt;\n  background(5, 14, 32);\n  for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n}\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.angle = 0;\n    this.length = random(5, 12);\n    this.thickness = random(1.25, 2.5);\n    this.light = pow(random(), 1.7);\n    this.history = [];\n    this.nextEcho = 0;\n  }\n\n  paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    fill(45 + 92 * this.light, 158 + 75 * this.light, 157 + 60 * this.light,\n         (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }\n}\n\n// [folding_current] 접히는 물살\nfunction foldingCurrent(grain, dt, time) {\n  const x = grain.x / width;\n  const y = grain.y / height;\n  const vx = 78 + 31 * sin(TWO_PI * (0.55 * x - 0.75 * y) + time * 0.28);\n  const fold = sin(TWO_PI * (0.92 * x + 1.25 * y) - time * 0.6\n                   + 1.15 * sin(TWO_PI * (0.65 * x - 0.42 * y) + time * 0.34));\n  const swell = sin(TWO_PI * (1.52 * x - 0.54 * y) + time * 0.43);\n  const edge = pow(sin(PI * constrain(y, 0, 1)), 1.2);\n  const vy = (104 * fold + 29 * swell) * edge;\n  grain.x += vx * dt;\n  grain.y += vy * dt;\n  grain.angle = atan2(vy, vx);\n  if (grain.x > width + 18) {\n    const previousHeight = grain.y;\n    grain.x = -18;\n    grain.y = (previousHeight + random(0.18, 0.82) * height) % height;\n  }\n}\n\n// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}\n\nThe artist's concern:\n파티클 색이 알록달록하게 되게 해줘\n\nThe artist's marks on the canvas:\nnone\n",
+  "duration_ms": 25032,
+  "usage": {
+    "input_tokens": 5165,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 5162,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 5162,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 2118,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 7283
+  },
+  "response_id": "resp_0a6567ff113ea3d2006b1ecfa0c42087d0a812e1d153de0b04",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0a6567ff113ea3d2006b1ecfa0c42087d0a812e1d153de0b04",
+    "object": "response",
+    "created_at": 1797181344,
+    "completed_at": 1797181368,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_0a6567ff113ea3d2006b1ecfa1a51087d0b316f2d3e8bdbbe6",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"analysis\": \"지금은 모든 알갱이가 같은 청록 계열에서 밝기만 달라지는데, 물살은 그대로 두고 색을 알록달록하게 만들고 싶어요.\",\n  \"cards\": [\n    {\n      \"title\": \"알갱이마다 다른 물감\",\n      \"summary\": \"밝기 띠에 물감을 칠해 여러 색을 섞어요.\",\n      \"node_ids\": [\"drift_grain\"],\n      \"new_nodes\": [],\n      \"new_links\": [],\n      \"inspect\": {\n        \"name\": \"밝기 견본 띠\",\n        \"shows\": \"알갱이의 실제 밝기 값을 점으로 늘어놓고, 점을 짚으면 화면 속 알갱이와 현재 색을 함께 강조해요.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"띠에 물감 칠하기\",\n          \"gesture\": \"견본 물감을 집어 밝기 띠의 원하는 구간에 문질러요.\",\n          \"effect\": \"그 밝기의 모든 알갱이와 잔상이 새 색을 입되 기존 투명도는 유지해요.\",\n          \"node_ids\": [\"drift_grain\"]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#050e20\\\"/><g stroke-width=\\\"3\\\" stroke-linecap=\\\"round\\\"><path d=\\\"M20 29l9 -3m58 23l9 -3\\\" stroke=\\\"#55dcc6\\\"/><path d=\\\"M55 43l9 1m62 -20l9 -3\\\" stroke=\\\"#f48abd\\\"/><path d=\\\"M42 20l8 -3m64 34l9 2\\\" stroke=\\\"#f4ca73\\\"/></g><path d=\\\"M18 77h43\\\" stroke=\\\"#55dcc6\\\" stroke-width=\\\"8\\\"/><path d=\\\"M61 77h38\\\" stroke=\\\"#f48abd\\\" stroke-width=\\\"8\\\"/><path d=\\\"M99 77h43\\\" stroke=\\\"#f4ca73\\\" stroke-width=\\\"8\\\"/><path d=\\\"M65 92q-11 -7 8 -16t13 -9\\\" fill=\\\"none\\\" stroke=\\\"#fff\\\" stroke-width=\\\"2\\\"/></svg>\"\n    },\n    {\n      \"title\": \"물살에 칠한 색 구름\",\n      \"summary\": \"화면에 물감을 칠해 지나가는 알갱이를 물들여요.\",\n      \"node_ids\": [\"current_color_wash\"],\n      \"new_nodes\": [\n        {\n          \"type\": \"behavior\",\n          \"id\": \"current_color_wash\",\n          \"name\": \"색 구름\",\n          \"summary\": \"지나는 자리에 따라 입히는 색\"\n        }\n      ],\n      \"new_links\": [{\"kind\": \"target\", \"from\": \"current_color_wash\", \"to\": \"drift_grain\"}],\n      \"inspect\": {\n        \"name\": \"물감 지도\",\n        \"shows\": \"칠한 뒤에는 지도에 실제 물감 분포를 겹쳐 그리고, 알갱이나 잔상을 짚으면 그 위치에서 가져온 색을 보여줘요.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"색 구름 그리기\",\n          \"gesture\": \"견본 물감을 집어 화면 어디든 부드럽게 문질러요.\",\n          \"effect\": \"알갱이와 잔상이 각자 그려지는 자리의 색을 입고, 칠하지 않은 곳은 청록으로 남아요.\",\n          \"node_ids\": [\"current_color_wash\"]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#050e20\\\"/><ellipse cx=\\\"58\\\" cy=\\\"40\\\" rx=\\\"38\\\" ry=\\\"25\\\" fill=\\\"#ec79b9\\\" opacity=\\\".23\\\"/><ellipse cx=\\\"105\\\" cy=\\\"62\\\" rx=\\\"35\\\" ry=\\\"22\\\" fill=\\\"#f9bd67\\\" opacity=\\\".25\\\"/><path d=\\\"M25 45q28 -29 57 -12\\\" fill=\\\"none\\\" stroke=\\\"#ec79b9\\\" stroke-width=\\\"5\\\" stroke-linecap=\\\"round\\\" stroke-dasharray=\\\"3 5\\\"/><g stroke-width=\\\"3\\\" stroke-linecap=\\\"round\\\"><path d=\\\"M47 48l8 -3m10 -16l8 1\\\" stroke=\\\"#ec79b9\\\"/><path d=\\\"M87 61l8 3m20 -8l8 -2\\\" stroke=\\\"#f9bd67\\\"/><path d=\\\"M11 65l8 -2m119 -24l8 -4\\\" stroke=\\\"#55dcc6\\\"/></g></svg>\"\n    },\n    {\n      \"title\": \"굽이마다 바뀌는 색\",\n      \"summary\": \"방향 부채에 색을 놓아 물살의 굽이를 드러내요.\",\n      \"node_ids\": [\"grain_direction_color\"],\n      \"new_nodes\": [\n        {\n          \"type\": \"behavior\",\n          \"id\": \"grain_direction_color\",\n          \"name\": \"굽이의 색\",\n          \"summary\": \"흐르는 방향에 따라 입히는 색\"\n        }\n      ],\n      \"new_links\": [{\"kind\": \"target\", \"from\": \"grain_direction_color\", \"to\": \"drift_grain\"}],\n      \"inspect\": {\n        \"name\": \"방향 부채\",\n        \"shows\": \"실제로 그려진 알갱이와 잔상의 기울기를 부채 위에 표시하고, 한 구간을 짚으면 그 방향의 타원들을 강조해요.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"부채에 색 놓기\",\n          \"gesture\": \"색 견본을 부채 위에 놓고 원하는 기울기까지 끌어요.\",\n          \"effect\": \"모든 알갱이가 방향을 틀 때 색도 바뀌고 잔상에는 그때의 방향색이 남아요.\",\n          \"node_ids\": [\"grain_direction_color\"]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#050e20\\\"/><path d=\\\"M26 50l35 -29m-35 29h46m-46 0l35 29\\\" fill=\\\"none\\\" stroke=\\\"#37506a\\\"/><path d=\\\"M61 21q11 12 11 29t-11 29\\\" fill=\\\"none\\\" stroke=\\\"#6f8294\\\" stroke-dasharray=\\\"2 3\\\"/><circle cx=\\\"61\\\" cy=\\\"21\\\" r=\\\"5\\\" fill=\\\"#f48abd\\\"/><circle cx=\\\"72\\\" cy=\\\"50\\\" r=\\\"5\\\" fill=\\\"#55dcc6\\\"/><circle cx=\\\"61\\\" cy=\\\"79\\\" r=\\\"5\\\" fill=\\\"#f4ca73\\\"/><g stroke-width=\\\"3\\\" stroke-linecap=\\\"round\\\"><path d=\\\"M97 36l8 -7m18 2l9 -7\\\" stroke=\\\"#f48abd\\\"/><path d=\\\"M96 49h10m24 2h10\\\" stroke=\\\"#55dcc6\\\"/><path d=\\\"M96 66l9 6m20 -4l9 7\\\" stroke=\\\"#f4ca73\\\"/></g></svg>\"\n    },\n    {\n      \"title\": \"시간이 물들이는 잔상\",\n      \"summary\": \"잔상 띠에 색을 칠해 짧은 무지개 꼬리를 만들어요.\",\n      \"node_ids\": [\"tide_echo\"],\n      \"new_nodes\": [],\n      \"new_links\": [],\n      \"inspect\": {\n        \"name\": \"잔상의 시간 띠\",\n        \"shows\": \"선택한 알갱이의 실제 잔상들을 남은 시간과 투명도에 맞춰 띠에 놓고, 하나를 짚으면 지나온 자리도 강조해요.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"시간에 색 칠하기\",\n          \"gesture\": \"갓 생긴 쪽에서 사라지는 쪽까지 원하는 색을 문질러 놓아요.\",\n          \"effect\": \"모든 잔상이 나이에 따라 색을 바꾸며 흐려지고, 맨 앞 알갱이는 청록으로 남아요.\",\n          \"node_ids\": [\"tide_echo\"]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#050e20\\\"/><g fill=\\\"none\\\" stroke-linecap=\\\"round\\\" stroke-width=\\\"4\\\"><path d=\\\"M120 29l10 -5m-61 30l10 1\\\" stroke=\\\"#55dcc6\\\"/><path d=\\\"M107 35l7 -4m-58 21l7 1\\\" stroke=\\\"#f4ca73\\\" opacity=\\\".74\\\"/><path d=\\\"M94 39l7 -2m-58 11l7 2\\\" stroke=\\\"#f48abd\\\" opacity=\\\".53\\\"/><path d=\\\"M81 41l7 -1m-58 2l7 3\\\" stroke=\\\"#9d8bf5\\\" opacity=\\\".3\\\"/></g><path d=\\\"M28 79h36\\\" stroke=\\\"#9d8bf5\\\" stroke-width=\\\"5\\\" opacity=\\\".5\\\"/><path d=\\\"M64 79h34\\\" stroke=\\\"#f48abd\\\" stroke-width=\\\"5\\\"/><path d=\\\"M98 79h34\\\" stroke=\\\"#f4ca73\\\" stroke-width=\\\"5\\\"/><path d=\\\"M77 90q5 -7 13 -12\\\" fill=\\\"none\\\" stroke=\\\"#fff\\\" stroke-width=\\\"2\\\"/></svg>\"\n    }\n  ]\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "lens_ideas",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "analysis",
+            "cards"
+          ],
+          "properties": {
+            "analysis": {
+              "type": "string"
+            },
+            "cards": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "title",
+                  "summary",
+                  "node_ids",
+                  "new_nodes",
+                  "new_links",
+                  "inspect",
+                  "tools",
+                  "thumbnail"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "node_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "new_nodes": {
+                    "type": "array",
+                    "description": "Nodes this card would add, only when its idea needs something no existing node is; usually empty.",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "type",
+                        "id",
+                        "name",
+                        "summary"
+                      ],
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "entity",
+                            "behavior"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "description": "New snake_case id, not in the structure"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "summary": {
+                          "type": "string",
+                          "description": "A few words: what it is"
+                        }
+                      }
+                    }
+                  },
+                  "new_links": {
+                    "type": "array",
+                    "description": "Links of the new nodes: target = behavior acts on entity; member = entity is a member of collection entity. Each has at least one new node.",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "from",
+                        "to"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "target",
+                            "member"
+                          ]
+                        },
+                        "from": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "inspect": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "shows"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "shows": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "gesture",
+                        "effect",
+                        "node_ids"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "gesture": {
+                          "type": "string",
+                          "description": "What the artist does on the canvas."
+                        },
+                        "effect": {
+                          "type": "string",
+                          "description": "Which logic the gesture changes and how the artwork responds."
+                        },
+                        "node_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "thumbnail": {
+                    "type": "string",
+                    "description": "<svg viewBox=\"0 0 160 100\">…</svg>"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 5165,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 5162,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 5162,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 2118,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 7283
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "analysis": "지금은 모든 알갱이가 같은 청록 계열에서 밝기만 달라지는데, 물살은 그대로 두고 색을 알록달록하게 만들고 싶어요.",
+    "cards": [
+      {
+        "title": "알갱이마다 다른 물감",
+        "summary": "밝기 띠에 물감을 칠해 여러 색을 섞어요.",
+        "node_ids": [
+          "drift_grain"
+        ],
+        "new_nodes": [],
+        "new_links": [],
+        "inspect": {
+          "name": "밝기 견본 띠",
+          "shows": "알갱이의 실제 밝기 값을 점으로 늘어놓고, 점을 짚으면 화면 속 알갱이와 현재 색을 함께 강조해요."
+        },
+        "tools": [
+          {
+            "name": "띠에 물감 칠하기",
+            "gesture": "견본 물감을 집어 밝기 띠의 원하는 구간에 문질러요.",
+            "effect": "그 밝기의 모든 알갱이와 잔상이 새 색을 입되 기존 투명도는 유지해요.",
+            "node_ids": [
+              "drift_grain"
+            ]
+          }
+        ],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><g stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M20 29l9 -3m58 23l9 -3\" stroke=\"#55dcc6\"/><path d=\"M55 43l9 1m62 -20l9 -3\" stroke=\"#f48abd\"/><path d=\"M42 20l8 -3m64 34l9 2\" stroke=\"#f4ca73\"/></g><path d=\"M18 77h43\" stroke=\"#55dcc6\" stroke-width=\"8\"/><path d=\"M61 77h38\" stroke=\"#f48abd\" stroke-width=\"8\"/><path d=\"M99 77h43\" stroke=\"#f4ca73\" stroke-width=\"8\"/><path d=\"M65 92q-11 -7 8 -16t13 -9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"/></svg>"
+      },
+      {
+        "title": "물살에 칠한 색 구름",
+        "summary": "화면에 물감을 칠해 지나가는 알갱이를 물들여요.",
+        "node_ids": [
+          "current_color_wash"
+        ],
+        "new_nodes": [
+          {
+            "type": "behavior",
+            "id": "current_color_wash",
+            "name": "색 구름",
+            "summary": "지나는 자리에 따라 입히는 색"
+          }
+        ],
+        "new_links": [
+          {
+            "kind": "target",
+            "from": "current_color_wash",
+            "to": "drift_grain"
+          }
+        ],
+        "inspect": {
+          "name": "물감 지도",
+          "shows": "칠한 뒤에는 지도에 실제 물감 분포를 겹쳐 그리고, 알갱이나 잔상을 짚으면 그 위치에서 가져온 색을 보여줘요."
+        },
+        "tools": [
+          {
+            "name": "색 구름 그리기",
+            "gesture": "견본 물감을 집어 화면 어디든 부드럽게 문질러요.",
+            "effect": "알갱이와 잔상이 각자 그려지는 자리의 색을 입고, 칠하지 않은 곳은 청록으로 남아요.",
+            "node_ids": [
+              "current_color_wash"
+            ]
+          }
+        ],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><ellipse cx=\"58\" cy=\"40\" rx=\"38\" ry=\"25\" fill=\"#ec79b9\" opacity=\".23\"/><ellipse cx=\"105\" cy=\"62\" rx=\"35\" ry=\"22\" fill=\"#f9bd67\" opacity=\".25\"/><path d=\"M25 45q28 -29 57 -12\" fill=\"none\" stroke=\"#ec79b9\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-dasharray=\"3 5\"/><g stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M47 48l8 -3m10 -16l8 1\" stroke=\"#ec79b9\"/><path d=\"M87 61l8 3m20 -8l8 -2\" stroke=\"#f9bd67\"/><path d=\"M11 65l8 -2m119 -24l8 -4\" stroke=\"#55dcc6\"/></g></svg>"
+      },
+      {
+        "title": "굽이마다 바뀌는 색",
+        "summary": "방향 부채에 색을 놓아 물살의 굽이를 드러내요.",
+        "node_ids": [
+          "grain_direction_color"
+        ],
+        "new_nodes": [
+          {
+            "type": "behavior",
+            "id": "grain_direction_color",
+            "name": "굽이의 색",
+            "summary": "흐르는 방향에 따라 입히는 색"
+          }
+        ],
+        "new_links": [
+          {
+            "kind": "target",
+            "from": "grain_direction_color",
+            "to": "drift_grain"
+          }
+        ],
+        "inspect": {
+          "name": "방향 부채",
+          "shows": "실제로 그려진 알갱이와 잔상의 기울기를 부채 위에 표시하고, 한 구간을 짚으면 그 방향의 타원들을 강조해요."
+        },
+        "tools": [
+          {
+            "name": "부채에 색 놓기",
+            "gesture": "색 견본을 부채 위에 놓고 원하는 기울기까지 끌어요.",
+            "effect": "모든 알갱이가 방향을 틀 때 색도 바뀌고 잔상에는 그때의 방향색이 남아요.",
+            "node_ids": [
+              "grain_direction_color"
+            ]
+          }
+        ],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><path d=\"M26 50l35 -29m-35 29h46m-46 0l35 29\" fill=\"none\" stroke=\"#37506a\"/><path d=\"M61 21q11 12 11 29t-11 29\" fill=\"none\" stroke=\"#6f8294\" stroke-dasharray=\"2 3\"/><circle cx=\"61\" cy=\"21\" r=\"5\" fill=\"#f48abd\"/><circle cx=\"72\" cy=\"50\" r=\"5\" fill=\"#55dcc6\"/><circle cx=\"61\" cy=\"79\" r=\"5\" fill=\"#f4ca73\"/><g stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M97 36l8 -7m18 2l9 -7\" stroke=\"#f48abd\"/><path d=\"M96 49h10m24 2h10\" stroke=\"#55dcc6\"/><path d=\"M96 66l9 6m20 -4l9 7\" stroke=\"#f4ca73\"/></g></svg>"
+      },
+      {
+        "title": "시간이 물들이는 잔상",
+        "summary": "잔상 띠에 색을 칠해 짧은 무지개 꼬리를 만들어요.",
+        "node_ids": [
+          "tide_echo"
+        ],
+        "new_nodes": [],
+        "new_links": [],
+        "inspect": {
+          "name": "잔상의 시간 띠",
+          "shows": "선택한 알갱이의 실제 잔상들을 남은 시간과 투명도에 맞춰 띠에 놓고, 하나를 짚으면 지나온 자리도 강조해요."
+        },
+        "tools": [
+          {
+            "name": "시간에 색 칠하기",
+            "gesture": "갓 생긴 쪽에서 사라지는 쪽까지 원하는 색을 문질러 놓아요.",
+            "effect": "모든 잔상이 나이에 따라 색을 바꾸며 흐려지고, 맨 앞 알갱이는 청록으로 남아요.",
+            "node_ids": [
+              "tide_echo"
+            ]
+          }
+        ],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><g fill=\"none\" stroke-linecap=\"round\" stroke-width=\"4\"><path d=\"M120 29l10 -5m-61 30l10 1\" stroke=\"#55dcc6\"/><path d=\"M107 35l7 -4m-58 21l7 1\" stroke=\"#f4ca73\" opacity=\".74\"/><path d=\"M94 39l7 -2m-58 11l7 2\" stroke=\"#f48abd\" opacity=\".53\"/><path d=\"M81 41l7 -1m-58 2l7 3\" stroke=\"#9d8bf5\" opacity=\".3\"/></g><path d=\"M28 79h36\" stroke=\"#9d8bf5\" stroke-width=\"5\" opacity=\".5\"/><path d=\"M64 79h34\" stroke=\"#f48abd\" stroke-width=\"5\"/><path d=\"M98 79h34\" stroke=\"#f4ca73\" stroke-width=\"5\"/><path d=\"M77 90q5 -7 13 -12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"/></svg>"
+      }
+    ]
+  },
+  "app_meta": {
+    "label": "Lens: inspect “파티클 색이 알록달록하게 되게 해줘”",
+    "presetId": "shallow_current",
+    "annotation": null
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "흐름의 두 온도",
+      "concept": "유기적인 흐름을 입자 하나의 불규칙한 움직임이 아니라, 가까운 입자들이 한동안 같은 방향을 나누다가 다시 흩어지는 모습으로 해석한다. 첫 번째 흐름은 얕은 물살처럼 넓게 접히고, 두 번째 흐름은 살아 있는 군집처럼 모였다 풀린다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "drift_grain",
+            "name": "물빛 알갱이",
+            "kind": "primitive",
+            "description": "보이지 않는 물살을 드러내는 작은 표식이다.",
+            "appearance": "짙은 남색 바탕 위에 가는 청록빛 타원들이 떠 있다. 밝기는 조금씩 다르고 주변은 넓게 비어 있다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#091722');\n  noStroke();\n  for (let i = 0; i < 15; i++) {\n    fill(107, 225, 207, 85 + i * 10);\n    let x = 25 + i * 8;\n    let y = 80 + 19 * sin(i * 0.43);\n    ellipse(x, y, 6, 2.4);\n  }\n}"
+          },
+          {
+            "id": "breath_mote",
+            "name": "온기 입자",
+            "kind": "primitive",
+            "description": "모였다 흩어지는 군집 속에서도 각각의 위치를 읽을 수 있게 하는 작은 불빛이다.",
+            "appearance": "짙은 남색 바탕에 살구색과 연한 산호색의 작은 원들이 떠 있다. 드문 크림색 점이 그 사이에서 밝게 보인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#091722');\n  randomSeed(24);\n  noStroke();\n  let shades = ['#ee9b83', '#ffb58d', '#ffe3b5'];\n  for (let i = 0; i < 48; i++) {\n    let x = randomGaussian(80, 21);\n    let y = randomGaussian(80, 17);\n    fill(shades[i % 11 === 0 ? 2 : i % 2]);\n    circle(x, y, random(1.5, 4));\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "folding_current",
+            "name": "접히는 물살",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "알갱이들이 한 줄로 정렬되지 않으면서도, 넓은 띠가 함께 휘어지는 인상을 만든다.",
+            "mechanism": "화면은 왼쪽에서 오른쪽으로 흐르고, 상하 방향의 속도는 위치와 시간에 따라 부드럽게 달라져 가까운 알갱이들이 비슷하게 휜다. 각 타원의 긴 축을 이동 방향에 맞추고, 오른쪽 밖으로 나간 알갱이는 왼쪽 밖의 새로운 높이에서 다시 들인다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(12);\n  for (let i = 0; i < 135; i++) grains.push([random(-8, 168), random(38, 122)]);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  for (let p of grains) {\n    let dy = 0.65 * sin(p[0] * 0.044 + p[1] * 0.035 - frameCount * 0.018);\n    p[0] += 0.85;\n    p[1] += dy;\n    if (p[0] > 168) { p[0] = -8; p[1] = random(38, 122); }\n    push();\n    translate(p[0], p[1]);\n    rotate(atan2(dy, 0.85));\n    fill(107, 225, 207, 155);\n    ellipse(0, 0, 5, 1.8);\n    pop();\n  }\n}"
+          },
+          {
+            "id": "tide_echo",
+            "name": "물살의 잔상",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "지금은 비어 있는 자리에도 방금 물살이 지나갔음을 남긴다.",
+            "mechanism": "알갱이의 최근 위치를 현재보다 어둡게 그린다. 오래된 흔적부터 빠르게 투명해지게 해 점들이 이어진 고정된 선처럼 보이지 않게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  for (let i = 0; i < 4; i++) {\n    for (let age = 14; age >= 0; age--) {\n      let x = 18 + (frameCount * 0.9 + i * 23 - age * 2 + 130) % 130;\n      let y = 52 + i * 16 + 10 * sin(x * 0.06 + i * 0.3);\n      fill(107, 225, 207, 220 * pow(1 - age / 15, 2));\n      ellipse(x, y, 5, 2);\n    }\n  }\n}"
+          },
+          {
+            "id": "breath_bloom",
+            "name": "군집의 숨",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "촘촘한 핵과 성긴 주변부가 서로 다른 박자로 움직이면서 군집에 숨결을 준다.",
+            "mechanism": "입자마다 군집 중심에서 떨어진 기준 거리와 각도를 주고, 중심은 화면 안쪽에서 천천히 떠다니게 한다. 거리는 이웃끼리 비슷한 위상으로 늘었다 줄고, 각도는 바깥쪽 입자일수록 조금 더 늦게 돌아 모양이 비틀리게 한다.",
+            "thumbnail_code": "let motes = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(7);\n  for (let i = 0; i < 94; i++) motes.push([random(TWO_PI), 8 + 40 * sq(random()), random(1.5, 3.6)]);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  let t = frameCount * 0.026;\n  for (let [a, r, d] of motes) {\n    let reach = r * (0.81 + 0.34 * sin(t - r * 0.055 + 0.65 * cos(a)));\n    let turn = a + 0.4 * sin(t - r * 0.04);\n    fill(d > 3.4 ? '#ffe3b5' : '#ffad90');\n    circle(80 + 10 * sin(t * 0.47) + reach * cos(turn), 80 + 8 * cos(t * 0.61) + reach * sin(turn), d);\n  }\n}"
+          },
+          {
+            "id": "quiet_glints",
+            "name": "드문 반짝임",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "흔적을 쌓는 대신 몇몇 입자가 잠깐 눈에 띄게 해, 사라지는 빛을 따라 보게 한다.",
+            "mechanism": "각 입자의 밝기는 서로 다른 느린 주기로 오르내린다. 대부분의 시간에는 희미하게 유지하고 주기의 꼭대기에서만 잠깐 밝히며, 이전 위치는 그리지 않는다.",
+            "thumbnail_code": "let sparks = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(44);\n  for (let i = 0; i < 50; i++) sparks.push([random(19, 141), random(52, 108), random(TWO_PI), random(0.7, 1.3)]);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  for (let [x, y, phase, pace] of sparks) {\n    let glint = pow(0.5 + 0.5 * sin(frameCount * 0.035 * pace + phase), 7);\n    fill(145, 237, 217, 45 + 210 * glint);\n    ellipse(x, y, 5, 2);\n  }\n}"
+          },
+          {
+            "id": "split_breath",
+            "name": "갈라지는 숨",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "하나의 몸처럼 보이던 군집이 두 덩어리로 갈라졌다가 다시 섞인다.",
+            "mechanism": "입자를 화면 중앙에서 나란히 움직이는 두 중심에 번갈아 배정하고 각 중심 주변을 느슨하게 돌게 한다. 두 중심의 간격을 천천히 벌렸다가 겹칠 만큼 좁힌 뒤, 겹칠 때 일부 입자의 소속을 서로 바꾼다.",
+            "thumbnail_code": "let motes = [], swapped = false;\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(61);\n  for (let i = 0; i < 76; i++) motes.push([i % 2 ? 1 : -1, random(TWO_PI), random(3, 23)]);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  let t = frameCount * 0.025;\n  let gap = 32 * sq(sin(t));\n  if (gap < 0.05 && !swapped) {\n    for (let i = 0; i < motes.length; i += 3) motes[i][0] *= -1;\n    swapped = true;\n  }\n  if (gap > 2) swapped = false;\n  for (let [side, a, r] of motes) {\n    fill('#ffad90');\n    circle(80 + side * gap + r * cos(a + t * 0.4), 80 + r * sin(a + t * 0.4), 2.5);\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "no_wake",
+            "description": "잔상을 드문 반짝임으로 바꾼다. 이어진 물살보다 암전 속에서 잠깐씩 보이는 개별 입자에 시선이 머문다.",
+            "replaces": [
+              "tide_echo"
+            ],
+            "with": [
+              "quiet_glints"
+            ],
+            "links": []
+          },
+          {
+            "id": "two_centers",
+            "description": "한 군집의 수축과 팽창을 두 군집의 이별과 재회로 바꾼다. 만날 때마다 일부 입자가 섞여 다음 분리는 이전과 조금 다르다.",
+            "replaces": [
+              "breath_bloom"
+            ],
+            "with": [
+              "split_breath"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "shallow_current",
+          "name": "얕은 물살",
+          "concept": "청록빛 알갱이가 화면을 가로지르며 가까운 것끼리 함께 휜다. 타원의 방향은 지금의 물살을, 짧은 잔상은 조금 전의 물살을 보여준다.",
+          "entities": [
+            {
+              "id": "drift_grain",
+              "members": [],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "folding_current",
+              "targets": [
+                "drift_grain"
+              ],
+              "override": {}
+            },
+            {
+              "id": "tide_echo",
+              "targets": [
+                "drift_grain"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "warm_breath",
+          "name": "온기의 숨",
+          "concept": "따뜻한 점들이 화면 한가운데서 서서히 모였다가 빈 공간으로 부풀어 오른다. 바깥쪽 점들이 안쪽과 다른 박자로 돌아, 군집이 한 덩어리로 확대되는 대신 자세를 바꾸는 것처럼 보인다.",
+          "entities": [
+            {
+              "id": "breath_mote",
+              "members": [],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "breath_bloom",
+              "targets": [
+                "breath_mote"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "shallow_current",
+    "outputs": {
+      "shallow_current": {
+        "code": "let grains = [];\nlet waterTime = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    grains.push(new DriftGrain(random(-18, width + 18), random(height)));\n  }\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  waterTime += dt;\n  background(5, 14, 32);\n  for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n}\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.angle = 0;\n    this.length = random(5, 12);\n    this.thickness = random(1.25, 2.5);\n    this.light = pow(random(), 1.7);\n    this.history = [];\n    this.nextEcho = 0;\n  }\n\n  paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    fill(45 + 92 * this.light, 158 + 75 * this.light, 157 + 60 * this.light,\n         (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }\n}\n\n// [folding_current] 접히는 물살\nfunction foldingCurrent(grain, dt, time) {\n  const x = grain.x / width;\n  const y = grain.y / height;\n  const vx = 78 + 31 * sin(TWO_PI * (0.55 * x - 0.75 * y) + time * 0.28);\n  const fold = sin(TWO_PI * (0.92 * x + 1.25 * y) - time * 0.6\n                   + 1.15 * sin(TWO_PI * (0.65 * x - 0.42 * y) + time * 0.34));\n  const swell = sin(TWO_PI * (1.52 * x - 0.54 * y) + time * 0.43);\n  const edge = pow(sin(PI * constrain(y, 0, 1)), 1.2);\n  const vy = (104 * fold + 29 * swell) * edge;\n  grain.x += vx * dt;\n  grain.y += vy * dt;\n  grain.angle = atan2(vy, vx);\n  if (grain.x > width + 18) {\n    const previousHeight = grain.y;\n    grain.x = -18;\n    grain.y = (previousHeight + random(0.18, 0.82) * height) % height;\n  }\n}\n\n// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}",
+        "notes": "별도 조작 없이 재생됩니다. 밝은 타원은 현재 물살의 방향을, 그 뒤의 어두운 잔상은 직전의 방향을 보여줍니다. 잔상은 약 0.24초 안에 사라집니다."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "shallow_current": {
+        "folding_current": {
+          "x": 0,
+          "y": 0
+        },
+        "tide_echo": {
+          "x": 0,
+          "y": 250
+        },
+        "drift_grain": {
+          "x": 330,
+          "y": 125
+        }
+      },
+      "warm_breath": {
+        "breath_bloom": {
+          "x": 0,
+          "y": 0
+        },
+        "breath_mote": {
+          "x": 330,
+          "y": 0
+        }
+      }
+    },
+    "lens": {
+      "presetId": "one_current",
+      "concern": "꼬부랑 모양 좀 더 쭈글쭈글하게",
+      "annotation": null,
+      "analysis": "오른쪽으로 흘러가는 움직임은 그대로 두고, 일정하게 감기며 매끈하게 가늘어지는 청록 나선의 선을 좀 더 쭈글쭈글하게 만들고 싶으신 것 같아요.",
+      "cards": [
+        {
+          "title": "접혔다 펴지는 나선",
+          "summary": "매끈한 감김을 보고, 간격을 밀고 당겨 주름 만들기",
+          "node_ids": [
+            "teal_grain_fork"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "감김 자국",
+            "shows": "가리킨 입자의 실제 나선 꼭짓점을 밝은 끝까지 찍어, 선이 얼마나 일정하게 돌고 안으로 좁아지는지 보여줘요."
+          },
+          "tools": [
+            {
+              "name": "감김 밀고 당기기",
+              "gesture": "확대된 나선 위의 점을 안팎으로 밀고 둘레를 따라 당기기",
+              "effect": "그 구간의 감김 간격과 굽이를 바꿔 모든 나선에 같은 주름을 만들되 밝은 끝의 방향은 유지해요.",
+              "node_ids": [
+                "teal_grain_fork"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><path d=\"M31 67C8 18 113 4 122 48S53 85 59 49Q65 28 87 48\" fill=\"none\" stroke=\"#24756f\" stroke-dasharray=\"3 4\"/><path d=\"M32 67Q19 54 37 38T64 27Q76 13 89 30T111 36Q129 42 113 55T96 70Q84 82 73 65T65 48Q68 35 87 48\" fill=\"none\" stroke=\"#4de0cc\" stroke-width=\"2\"/><circle cx=\"89\" cy=\"30\" r=\"4\" fill=\"#b8ffec\"/><path d=\"M92 25l10-12m-7 1 7-1-1 7\" fill=\"none\" stroke=\"#b8ffec\"/></svg>"
+        },
+        {
+          "title": "손으로 그린 잔주름",
+          "summary": "나선 위에 잔물결을 그려 자글자글한 결 입히기",
+          "node_ids": [
+            "teal_grain_fork"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "원래 선과 주름선",
+            "shows": "확대한 입자 위에 실제 원래 선과 미리보기 선을 겹치고, 짚은 곳의 벌어진 거리를 짧은 눈금으로 보여줘요."
+          },
+          "tools": [
+            {
+              "name": "잔물결 그리기",
+              "gesture": "확대된 나선의 한 구간을 따라 짧은 물결 하나 그리기",
+              "effect": "그린 물결을 나선 길이 방향으로 반복해 모든 입자에 잔주름을 입히고 밝은 끝에서는 주름을 없애요.",
+              "node_ids": [
+                "teal_grain_fork"
+              ]
+            },
+            {
+              "name": "주름 간격 잡기",
+              "gesture": "이웃한 두 주름 봉우리를 벌리거나 오므리기",
+              "effect": "같은 물결을 성기거나 촘촘하게 반복해 주름의 결을 바꿔요.",
+              "node_ids": [
+                "teal_grain_fork"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><path d=\"M23 63C22 17 125 13 134 53S58 91 64 56Q71 35 93 50\" fill=\"none\" stroke=\"#24756f\" stroke-dasharray=\"3 4\"/><path d=\"M23 63q-9-8 4-9q-6-11 7-9q-3-12 10-8q0-12 12-6q3-12 14-4q6-11 15-2q8-9 15 2q11-6 15 5q12-3 13 9q12 2 8 11q5 19-20 24q-39 10-50-9q-10-18 9-23q9-3 18 6\" fill=\"none\" stroke=\"#4de0cc\" stroke-width=\"2\"/><circle cx=\"93\" cy=\"50\" r=\"3\" fill=\"#b8ffec\"/></svg>"
+        },
+        {
+          "title": "숨 쉬는 주름",
+          "summary": "오르내리는 나선을 눌러, 때마다 접히고 펴지게 하기",
+          "node_ids": [
+            "teal_grain_fork"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "한 바퀴의 표정",
+            "shows": "가리킨 입자가 한 바퀴 도는 동안의 실제 계산 위치에 나선 모양을 잔상으로 놓고, 지금 자리를 밝게 표시해요."
+          },
+          "tools": [
+            {
+              "name": "순간 눌러 접기",
+              "gesture": "궤적 위의 잔상을 골라 나선 바깥쪽을 안으로 눌러 접기",
+              "effect": "감김의 그 순간에 접힘을 더하고 앞뒤로 서서히 풀어, 모든 입자가 저마다의 감김 박자로 구겨졌다 펴져요.",
+              "node_ids": [
+                "teal_grain_fork"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><path d=\"M13 72C52 76 46 25 84 25S117 71 149 60\" fill=\"none\" stroke=\"#24756f\" stroke-dasharray=\"3 4\"/><path d=\"M19 76c-15-19 22-26 26-8s-27 16-18 1m92-1c-11-21 26-25 28-7s-26 15-18 2\" fill=\"none\" stroke=\"#32978a\"/><path d=\"M60 35q-9-10 4-13l6-9 11 5 11-4 5 11 10 7q-7 14-25 12q-14-2-9-11q5-8 14-2\" fill=\"none\" stroke=\"#4de0cc\" stroke-width=\"2\"/><circle cx=\"87\" cy=\"31\" r=\"3\" fill=\"#b8ffec\"/><path d=\"M81 4v11m-4-4 4 4 4-4\" fill=\"none\" stroke=\"#b8ffec\"/></svg>"
+        }
+      ],
+      "built": {
+        "1": {
+          "explanation": "손주름 옆에 ‘굵기 칠하기’ 모드를 추가했어요. 확대된 획의 바깥 가장자리를 중심선에서 멀어지게 덧그리면 굵어지고, 중심선 쪽으로 덧그리면 가늘어져요. 그린 구간만 모든 입자에 바로 반영되며, 기존 손주름과 밝은 끝점 크기는 그대로예요.",
+          "edits": [
+            {
+              "target": "wrinkleFull",
+              "code": "let wrinkleFull=[null,null,-0.027,0.027,0.018,0.052,0.092,0.135,0.165,0.18,0.18,-0.096,-0.089,-0.071,-0.063,-0.05,-0.016,0.076,0.123,0.122,0.063,-0.007,-0.068,-0.154,-0.18,-0.18,-0.18,-0.161,-0.091,-0.025,0.048,0.065,0.09,0.081,0.072,0.047,0.021,-0.01,-0.048,-0.086,-0.001,0.046,0.097,0.106,0.102,0.102,0.1,0.1,0.103,0.107,0.109,0.119,0.13,0.142,0.18,0.18,-0.041,-0.038,0.037,0.005,-0.039,-0.055,0.063,0.082,0.103,0.124,0.137,0.151,0.156,0.162,0.161,0.092,0.064,0.032,-0.001,-0.003,-0.003,0.018,0.055,0.134,0.18,0.18,0.18,0.18,0.18,0.18,0.172,0.135,0.111,0.098,0.117,0.138,0.13,0.118,0.112,0.102,0.075,0.084,0.075,0.075,0.072,0.064,0.059,0.06,0.066,0.112,0.132,0.143,0.168,0.169,0.154,0.136,0.121];"
+            },
+            {
+              "target": "setup",
+              "code": "function setup() {\n  const surface = createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({ offset: (i + random()) * 896 / 220, phase: random(TWO_PI), radius: 62 * sqrt(random()), omega: random(0.85, 1.65), size: random(3, 7) });\n  }\n  const limit = (height / 2) / Math.max(...grains.map(g => g.radius));\n  const savedHeight = ARTIST_DATA.corkscrew_drift_fork.height;\n  waveHeight = savedHeight === +limit.toFixed(3) ? limit : constrain(savedHeight, 0.2, limit);\n  sizeLow = Math.min(...grains.map(g => g.size));\n  sizeHigh = Math.max(...grains.map(g => g.size));\n  while(wrinkleFull && wrinkleFull.length<181) wrinkleFull.push(null);\n  wrinkleSetup(surface.elt);\n  wrinkleInkSetup(surface.elt);\n  wrinkleTransportSetup(surface.elt);\n}"
+            },
+            {
+              "target": "wrinkleSetup",
+              "code": "function wrinkleSetup(canvas) {\n  const app=window.dorinLens;\n  if(!app)return;\n  app.setTools([\n    {id:'wrinkle_inspect',name:'원래 선과 주름선',hint:'입자를 짚어 확대하고 두 선 사이의 벌어짐을 살펴보세요.',node_ids:[wrinkleNode]},\n    {id:'wrinkle_sketch',name:'나선 전체에 손주름',hint:'나선의 바깥쪽부터 밝은 끝까지, 바꾸고 싶은 구간을 선 위에 덧그려요.',node_ids:[wrinkleNode]},\n    {id:'wrinkle_ink',name:'굵기 칠하기',hint:'금빛 가장자리를 잡고, 중심선에서 멀어지거나 가까워지게 덧그려요.',node_ids:[wrinkleNode]},\n    {id:'wrinkle_space',name:'주름 간격 잡기',hint:'반복 주름에서는 큰 고리를 끌고, 손주름은 그리기 도구에서 다시 그려요.',node_ids:[wrinkleNode]}\n  ]);\n  app.capture=()=>({wrinkle:wrinkleOn,wave:wrinkleWave.map(v=>+v.toFixed(3)),gap:+wrinkleGap.toFixed(3),full:wrinkleFull?.map(v=>v===null?null:+v.toFixed(3)) ?? null});\n  app.restore=s=>{\n    if(!s || !Array.isArray(s.wave) || s.wave.length!==17 || !s.wave.every(Number.isFinite) || !Number.isFinite(s.gap))return;\n    wrinkleWave=s.wave.map(v=>constrain(v,-0.18,0.18));\n    wrinkleWave[0]=wrinkleWave[16]=0;\n    wrinkleGap=constrain(s.gap,0.065,0.28); wrinkleOn=!!s.wrinkle;\n    wrinkleFull=Array.isArray(s.full) && s.full.length===181 && s.full.every(v=>v===null || Number.isFinite(v)) ? s.full.map(v=>v===null?null:constrain(v,-0.18,0.18)) : null;\n  };\n  canvas.style.touchAction='none';\n  const locate=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const stop=()=>{wrinkleDrag=null;wrinkleSetFocus(false);};\n  window.addEventListener('dorinlens:tool',stop);\n  window.addEventListener('dorinlens:overlay',stop);\n  canvas.addEventListener('pointerdown',e=>{\n    const a=window.dorinLens,p=wrinkleView;\n    if(!a?.overlay || !p || wrinkleDrag || e.button!==0)return;\n    const {x,y}=locate(e);\n    if(!wrinkleInside(x,y))return;\n    if(a.tool==='wrinkle_sketch') {\n      const n=wrinkleBrushPick(p,x,y);\n      if(n.d>wrinkleBrushReach(p))return;\n      wrinkleDrag={id:e.pointerId,view:{...p},tool:a.tool,u:n.u,x,y,last:null};\n    } else if(a.tool==='wrinkle_space' && !wrinkleFull) {\n      const f=wrinklePeak(), q=wrinklePoint(p,wrinkleStart+(1+f)*wrinkleGap,true);\n      if(dist(x,y,q.x,q.y)>14)return;\n      wrinkleDrag={id:e.pointerId,view:{...p},tool:a.tool,f,offset:wrinkleNearest(p,x,y,wrinkleStart+0.04,wrinkleStart+0.56,false).u-(wrinkleStart+(1+f)*wrinkleGap)};\n    } else return;\n    canvas.setPointerCapture(e.pointerId);\n    wrinkleSetFocus(true);\n    e.preventDefault();\n  });\n  canvas.addEventListener('pointermove',e=>{\n    const d=wrinkleDrag;\n    if(!window.dorinLens?.overlay || !d || d.id!==e.pointerId)return;\n    const {x,y}=locate(e),p=d.view;\n    if(d.tool==='wrinkle_space') {\n      const u=wrinkleNearest(p,x,y,wrinkleStart+0.04,wrinkleStart+0.56,false).u;\n      const gap=constrain((u-d.offset-wrinkleStart)/(1+d.f),0.065,0.28);\n      if(abs(gap-wrinkleGap)>0.001){wrinkleGap=gap;wrinkleOn=true;}\n    } else {\n      const distance=dist(d.x,d.y,x,y);\n      if(distance<0.5)return;\n      const steps=ceil(distance/4);\n      for(let j=1;j<=steps;j++)wrinkleBrushSample(d,lerp(d.x,x,j/steps),lerp(d.y,y,j/steps));\n      d.x=x; d.y=y;\n    }\n    e.preventDefault();\n  });\n  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(wrinkleDrag?.id===e.pointerId)stop();});\n}"
+            },
+            {
+              "target": "tealGrain",
+              "code": "function tealGrain(p) {\n  wrinkleInkStroke(p,1);\n}"
+            },
+            {
+              "target": "draw",
+              "code": "function draw() {\n  if (!wrinklePaused && !wrinkleJustResumed) elapsed += min(deltaTime, 50) / 1000;\n  wrinkleJustResumed = false;\n  background(8, 13, 16);\n  const projected = grains.map(g => {\n    const p = corkscrewDrift(g, elapsed);\n    p.size *= (g.size + bandAdjustment(bandGrainT(g), sizeLine)) / g.size;\n    return p;\n  });\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) {\n    if(window.dorinLens?.tool==='wrinkle_ink') wrinkleInkOverlay(projected);\n    else wrinkleOverlay(projected);\n    if (projected[wrinkleIndex]) wrinkleTransportDraw();\n  }\n}"
+            }
+          ],
+          "added_code": "// [teal_grain_fork] 청록 나선 입자 — 위치별 획 굵기\nlet wrinkleInk = Array(181).fill(0);\nlet wrinkleInkDrag = null;\nfunction wrinkleInkWidth(u,shade) {\n  return 0.65+0.4*u*u+0.18*shade+bandAdjustment(u,wrinkleInk);\n}\nfunction wrinkleInkStroke(p,zoom,segments) {\n  const shade=(p.depth+1)/2, n=wrinkleOn?180:24;\n  let a=wrinklePoint(p,0,wrinkleOn);\n  strokeCap(ROUND);\n  for(let j=1;j<=n;j++) {\n    const u=j/n, b=wrinklePoint(p,u,wrinkleOn), light=u*u;\n    const radius=wrinkleInkWidth(u,shade)*zoom/2;\n    stroke(lerp(15,77,light),lerp(117,224,light),lerp(111,204,light),100+75*shade+65*light);\n    strokeWeight(radius*2); line(a.x,a.y,b.x,b.y);\n    if(segments)segments.push({a,b,u,radius});\n    a=b;\n  }\n  noStroke(); fill(143,255,231,202+53*shade);\n  circle(a.x,a.y,(1.5+p.size/zoom*0.14)*zoom);\n}\nfunction wrinkleInkAxis(s) {\n  const x=(s.a.x+s.b.x)/2,y=(s.a.y+s.b.y)/2;\n  const angle=atan2(s.b.y-s.a.y,s.b.x-s.a.x)-HALF_PI;\n  return {x,y,nx:cos(angle),ny:sin(angle)};\n}\nfunction wrinkleInkPick(segments,x,y,prior) {\n  let hit=null, best=Infinity;\n  for(const s of segments) {\n    if(prior!==undefined && abs(s.u-prior)>0.036)continue;\n    const c=wrinkleInkAxis(s);\n    const d=dist(x,y,c.x+c.nx*s.radius,c.y+c.ny*s.radius);\n    if(d<best){best=d;hit={s,c,d};}\n  }\n  return hit;\n}\nfunction wrinkleInkOverlay(projected) {\n  if(!wrinkleInkDrag && (!wrinkleInside(mouseX,mouseY) || wrinkleIndex<0)) {\n    const x=wrinkleInside(mouseX,mouseY)?width/2:mouseX,y=wrinkleInside(mouseX,mouseY)?height/2:mouseY;\n    let best=Infinity;\n    projected.forEach((p,i)=>{\n      if(p.x<8 || p.x>width-8 || p.y<8 || p.y>height-8 || wrinkleInside(p.x,p.y))return;\n      const d=(p.x-x)**2+(p.y-y)**2;\n      if(d<best){best=d;wrinkleIndex=i;}\n    });\n  }\n  const source=projected[wrinkleIndex];\n  if(!source)return;\n  const b=wrinkleBox;\n  const p=wrinkleInkDrag?.view ?? {x:b.x+b.w/2,y:b.y+174,size:source.size*wrinkleZoom,heading:0,depth:source.depth};\n  wrinkleView=p;\n  push();\n  noFill(); stroke('#a8e8de'); strokeWeight(1); circle(source.x,source.y,source.size*2+9);\n  fill(11,24,29,249); stroke('#436363'); rect(b.x,b.y,b.w,b.h,14);\n  drawingContext.save(); drawingContext.beginPath(); drawingContext.rect(b.x+5,b.y+52,b.w-10,b.h-78); drawingContext.clip();\n  const segments=[];\n  wrinkleInkStroke(p,wrinkleZoom,segments);\n  // The contour is the union of the actual round-capped stroke segments.\n  noFill(); stroke('#fff2d5'); strokeWeight(0.65); drawingContext.setLineDash([2,4]);\n  for(const s of segments)line(s.a.x,s.a.y,s.b.x,s.b.y);\n  drawingContext.setLineDash([]);\n  stroke('#ffca85'); strokeWeight(1);\n  for(const s of segments) {\n    const c=wrinkleInkAxis(s), x=c.x+c.nx*s.radius,y=c.y+c.ny*s.radius;\n    if(!wrinkleInkCovered(segments,s,x,y))point(x,y);\n  }\n  const d=wrinkleInkDrag;\n  const hit=d?wrinkleInkPick(segments,d.x,d.y,d.u):wrinkleInkPick(segments,mouseX,mouseY);\n  const hot=!!hit && wrinkleInkWorkArea(mouseX,mouseY) && hit.d<9;\n  if(hit && (d || hot)) {\n    const {s,c}=hit, x=c.x+c.nx*s.radius,y=c.y+c.ny*s.radius;\n    line(c.x,c.y,x,y); circle(x,y,7);\n  }\n  drawingContext.restore();\n  noStroke(); fill('#d5eee8'); textSize(13); text('청록 나선 입자 · 굵기 칠하기',b.x+15,b.y+24);\n  fill('#aac0bd'); textSize(11); text('점선: 중심선   금빛: 바깥 가장자리',b.x+15,b.y+44);\n  text('이 구간의 굵기만 모든 입자에 미리 적용돼요.',b.x+15,b.y+b.h-13);\n  pop();\n  wrinkleSetFocus(hot || !!d);\n}\nfunction wrinkleInkCovered(segments,self,x,y) {\n  for(const s of segments) {\n    if(s===self)continue;\n    const dx=s.b.x-s.a.x,dy=s.b.y-s.a.y;\n    const t=constrain(((x-s.a.x)*dx+(y-s.a.y)*dy)/(dx*dx+dy*dy||1),0,1);\n    if((x-s.a.x-t*dx)**2+(y-s.a.y-t*dy)**2<(max(0,s.radius-0.35))**2)return true;\n  }\n  return false;\n}\nfunction wrinkleInkWorkArea(x,y) {\n  const b=wrinkleBox;\n  return x>b.x+5 && x<b.x+b.w-5 && y>b.y+52 && y<b.y+b.h-26;\n}\nfunction wrinkleInkSetup(canvas) {\n  const app=window.dorinLens;\n  if(!app)return;\n  const capture=app.capture,restore=app.restore;\n  app.capture=()=>({...capture(),ink:wrinkleInk.map(v=>+v.toFixed(3))});\n  app.restore=s=>{\n    restore(s);\n    wrinkleInk=Array.isArray(s?.ink) && s.ink.length===181 && s.ink.every(Number.isFinite)?s.ink.map(v=>constrain(v,-0.5,3)):Array(181).fill(0);\n  };\n  const locate=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const active=()=>window.dorinLens?.overlay && window.dorinLens?.tool==='wrinkle_ink';\n  const stop=()=>{if(wrinkleInkDrag){wrinkleInkDrag=null;wrinkleSetFocus(false);}};\n  window.addEventListener('dorinlens:tool',stop);\n  window.addEventListener('dorinlens:overlay',stop);\n  canvas.addEventListener('pointerdown',e=>{\n    if(!active() || wrinkleInkDrag || e.button!==0 || !Number.isFinite(wrinkleView?.depth))return;\n    const {x,y}=locate(e);\n    if(!wrinkleInkWorkArea(x,y))return;\n    const view={...wrinkleView},shade=(view.depth+1)/2, n=wrinkleOn?180:24;\n    const segments=Array.from({length:n},(_,i)=>{\n      const u=(i+1)/n;\n      return {a:wrinklePoint(view,i/n,wrinkleOn),b:wrinklePoint(view,u,wrinkleOn),u,radius:wrinkleInkWidth(u,shade)*wrinkleZoom/2};\n    });\n    const hit=wrinkleInkPick(segments,x,y);\n    if(!hit || hit.d>=9)return;\n    const {s,c}=hit;\n    wrinkleInkDrag={id:e.pointerId,view,segments,u:s.u,x,y,last:null,offset:(x-c.x)*c.nx+(y-c.y)*c.ny-s.radius};\n    canvas.setPointerCapture(e.pointerId); wrinkleSetFocus(true); e.preventDefault();\n  });\n  canvas.addEventListener('pointermove',e=>{\n    const d=wrinkleInkDrag;\n    if(!active() || d?.id!==e.pointerId)return;\n    const {x,y}=locate(e), length=dist(d.x,d.y,x,y);\n    if(length<0.4)return;\n    const count=ceil(length/2);\n    for(let k=1;k<=count;k++) {\n      const px=lerp(d.x,x,k/count),py=lerp(d.y,y,k/count);\n      if(!wrinkleInkWorkArea(px,py)){d.last=null;continue;}\n      // Track progress on the same turn; perpendicular motion changes width, not the centerline.\n      let pick=null, best=Infinity;\n      for(const s of d.segments) {\n        if(abs(s.u-d.u)>0.026)continue;\n        const c=wrinkleInkAxis(s),dx=px-c.x,dy=py-c.y;\n        const radial=dx*c.nx+dy*c.ny,tangent=abs(-dx*c.ny+dy*c.nx);\n        const cost=tangent+abs(radial-s.radius-d.offset)*0.22+abs(s.u-d.u)*80;\n        if(cost<best){best=cost;pick={s,radial,tangent};}\n      }\n      if(!pick || pick.tangent>10 || pick.radial < -10 || pick.radial>28){d.last=null;continue;}\n      const u=pick.s.u,i=round(u*180);\n      const v=constrain(2*(pick.radial-d.offset)/wrinkleZoom-(0.65+0.4*u*u+0.18*(d.view.depth+1)/2),-0.5,3);\n      const first=d.last?.i ?? i, prev=d.last?.v ?? v;\n      for(let j=min(first,i);j<=max(first,i);j++)wrinkleInk[j]=first===i?v:lerp(prev,v,(j-first)/(i-first));\n      d.u=u; d.last={i,v};\n    }\n    d.x=x;d.y=y; e.preventDefault();\n  });\n  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(wrinkleInkDrag?.id===e.pointerId)stop();});\n}\n",
+          "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"corkscrew_drift_fork\": {\"height\":6.276,\"advance\":1.355},\n  \"teal_grain_fork\": {\"sizeLine\":[0.183,0.589,0.767,1.232,1.475,2.26,3.093,4.543,5.21,5.736,6.139,6.33,6.48,6.48,6.48,6.448,6.231,5.667,5.095,4.728,4.201,3.496,2.859,2.545,1.746,1.23,0.884,0.7,0.768,1.161,1.538,2.124,3.172,4.303,5.07,6.117,6.963,7.684,8,8,8,8,8,7.9,7.642,7.199,7.07,6.941,6.495,5.979,5.584,4.737,4.302,3.398,2.834,2.399,1.669,1.161,0.536,0.287,0]},\n};\n\nconst grains = [];\nlet elapsed = 0;\n\nlet waveHeight;\nconst waveAdvance = ARTIST_DATA.corkscrew_drift_fork.advance;\n\n\n\n\n\n\n\n\n// [teal_grain_fork] 청록 나선 입자 — 작은 쪽 크기 미리보기\nlet sizeLow = 0, sizeHigh = 0;\n\n\n\n// [teal_grain_fork] 청록 나선 입자 — 기본 반경 구간별 조정\nconst sizeLine = ARTIST_DATA.teal_grain_fork.sizeLine;\n\n\n\n\n// [teal_grain_fork] 청록 나선 입자 — 손으로 그린 잔주름\nconst wrinkleNode = 'teal_grain_fork';\nconst wrinkleStart = 0.18;\nconst wrinkleZoom = 8;\nconst wrinkleBox = {x: 476, y: 18, w: 306, h: 328};\nlet wrinkleWave = [0,-0.017,0.088,0.144,0.125,0.105,0.077,0.048,-0.016,-0.084,0.01,0.104,0.151,0.153,0.155,0.147,0];\nlet wrinkleGap = 0.18;\nlet wrinkleOn = true;\nlet wrinkleIndex = -1;\nlet wrinkleView = null;\nlet wrinkleDrag = null;\nlet wrinkleFocus = false;\n// [corkscrew_drift_fork] 전진하는 감김 — 흐름 재생 제어\nlet wrinklePaused = true;\nlet wrinkleJustResumed = false;\nconst wrinkleTransport = {x:wrinkleBox.x+210, y:wrinkleBox.y+6, w:84, h:24};\nlet wrinkleTransportFocused = false;\n// [teal_grain_fork] 청록 나선 입자 — 위치별 손주름\nlet wrinkleFull=[null,null,-0.027,0.027,0.018,0.052,0.092,0.135,0.165,0.18,0.18,-0.096,-0.089,-0.071,-0.063,-0.05,-0.016,0.076,0.123,0.122,0.063,-0.007,-0.068,-0.154,-0.18,-0.18,-0.18,-0.161,-0.091,-0.025,0.048,0.065,0.09,0.081,0.072,0.047,0.021,-0.01,-0.048,-0.086,-0.001,0.046,0.097,0.106,0.102,0.102,0.1,0.1,0.103,0.107,0.109,0.119,0.13,0.142,0.18,0.18,-0.041,-0.038,0.037,0.005,-0.039,-0.055,0.063,0.082,0.103,0.124,0.137,0.151,0.156,0.162,0.161,0.092,0.064,0.032,-0.001,-0.003,-0.003,0.018,0.055,0.134,0.18,0.18,0.18,0.18,0.18,0.18,0.172,0.135,0.111,0.098,0.117,0.138,0.13,0.118,0.112,0.102,0.075,0.084,0.075,0.075,0.072,0.064,0.059,0.06,0.066,0.112,0.132,0.143,0.168,0.169,0.154,0.136,0.121];\n// [teal_grain_fork] 청록 나선 입자 — 위치별 획 굵기\nlet wrinkleInk = Array(181).fill(0);\nlet wrinkleInkDrag = null;\nfunction wrinkleInkWidth(u,shade) {\n  return 0.65+0.4*u*u+0.18*shade+bandAdjustment(u,wrinkleInk);\n}\nfunction wrinkleInkStroke(p,zoom,segments) {\n  const shade=(p.depth+1)/2, n=wrinkleOn?180:24;\n  let a=wrinklePoint(p,0,wrinkleOn);\n  strokeCap(ROUND);\n  for(let j=1;j<=n;j++) {\n    const u=j/n, b=wrinklePoint(p,u,wrinkleOn), light=u*u;\n    const radius=wrinkleInkWidth(u,shade)*zoom/2;\n    stroke(lerp(15,77,light),lerp(117,224,light),lerp(111,204,light),100+75*shade+65*light);\n    strokeWeight(radius*2); line(a.x,a.y,b.x,b.y);\n    if(segments)segments.push({a,b,u,radius});\n    a=b;\n  }\n  noStroke(); fill(143,255,231,202+53*shade);\n  circle(a.x,a.y,(1.5+p.size/zoom*0.14)*zoom);\n}\nfunction wrinkleInkAxis(s) {\n  const x=(s.a.x+s.b.x)/2,y=(s.a.y+s.b.y)/2;\n  const angle=atan2(s.b.y-s.a.y,s.b.x-s.a.x)-HALF_PI;\n  return {x,y,nx:cos(angle),ny:sin(angle)};\n}\nfunction wrinkleInkPick(segments,x,y,prior) {\n  let hit=null, best=Infinity;\n  for(const s of segments) {\n    if(prior!==undefined && abs(s.u-prior)>0.036)continue;\n    const c=wrinkleInkAxis(s);\n    const d=dist(x,y,c.x+c.nx*s.radius,c.y+c.ny*s.radius);\n    if(d<best){best=d;hit={s,c,d};}\n  }\n  return hit;\n}\nfunction wrinkleInkOverlay(projected) {\n  if(!wrinkleInkDrag && (!wrinkleInside(mouseX,mouseY) || wrinkleIndex<0)) {\n    const x=wrinkleInside(mouseX,mouseY)?width/2:mouseX,y=wrinkleInside(mouseX,mouseY)?height/2:mouseY;\n    let best=Infinity;\n    projected.forEach((p,i)=>{\n      if(p.x<8 || p.x>width-8 || p.y<8 || p.y>height-8 || wrinkleInside(p.x,p.y))return;\n      const d=(p.x-x)**2+(p.y-y)**2;\n      if(d<best){best=d;wrinkleIndex=i;}\n    });\n  }\n  const source=projected[wrinkleIndex];\n  if(!source)return;\n  const b=wrinkleBox;\n  const p=wrinkleInkDrag?.view ?? {x:b.x+b.w/2,y:b.y+174,size:source.size*wrinkleZoom,heading:0,depth:source.depth};\n  wrinkleView=p;\n  push();\n  noFill(); stroke('#a8e8de'); strokeWeight(1); circle(source.x,source.y,source.size*2+9);\n  fill(11,24,29,249); stroke('#436363'); rect(b.x,b.y,b.w,b.h,14);\n  drawingContext.save(); drawingContext.beginPath(); drawingContext.rect(b.x+5,b.y+52,b.w-10,b.h-78); drawingContext.clip();\n  const segments=[];\n  wrinkleInkStroke(p,wrinkleZoom,segments);\n  // The contour is the union of the actual round-capped stroke segments.\n  noFill(); stroke('#fff2d5'); strokeWeight(0.65); drawingContext.setLineDash([2,4]);\n  for(const s of segments)line(s.a.x,s.a.y,s.b.x,s.b.y);\n  drawingContext.setLineDash([]);\n  stroke('#ffca85'); strokeWeight(1);\n  for(const s of segments) {\n    const c=wrinkleInkAxis(s), x=c.x+c.nx*s.radius,y=c.y+c.ny*s.radius;\n    if(!wrinkleInkCovered(segments,s,x,y))point(x,y);\n  }\n  const d=wrinkleInkDrag;\n  const hit=d?wrinkleInkPick(segments,d.x,d.y,d.u):wrinkleInkPick(segments,mouseX,mouseY);\n  const hot=!!hit && wrinkleInkWorkArea(mouseX,mouseY) && hit.d<9;\n  if(hit && (d || hot)) {\n    const {s,c}=hit, x=c.x+c.nx*s.radius,y=c.y+c.ny*s.radius;\n    line(c.x,c.y,x,y); circle(x,y,7);\n  }\n  drawingContext.restore();\n  noStroke(); fill('#d5eee8'); textSize(13); text('청록 나선 입자 · 굵기 칠하기',b.x+15,b.y+24);\n  fill('#aac0bd'); textSize(11); text('점선: 중심선   금빛: 바깥 가장자리',b.x+15,b.y+44);\n  text('이 구간의 굵기만 모든 입자에 미리 적용돼요.',b.x+15,b.y+b.h-13);\n  pop();\n  wrinkleSetFocus(hot || !!d);\n}\nfunction wrinkleInkCovered(segments,self,x,y) {\n  for(const s of segments) {\n    if(s===self)continue;\n    const dx=s.b.x-s.a.x,dy=s.b.y-s.a.y;\n    const t=constrain(((x-s.a.x)*dx+(y-s.a.y)*dy)/(dx*dx+dy*dy||1),0,1);\n    if((x-s.a.x-t*dx)**2+(y-s.a.y-t*dy)**2<(max(0,s.radius-0.35))**2)return true;\n  }\n  return false;\n}\nfunction wrinkleInkWorkArea(x,y) {\n  const b=wrinkleBox;\n  return x>b.x+5 && x<b.x+b.w-5 && y>b.y+52 && y<b.y+b.h-26;\n}\nfunction wrinkleInkSetup(canvas) {\n  const app=window.dorinLens;\n  if(!app)return;\n  const capture=app.capture,restore=app.restore;\n  app.capture=()=>({...capture(),ink:wrinkleInk.map(v=>+v.toFixed(3))});\n  app.restore=s=>{\n    restore(s);\n    wrinkleInk=Array.isArray(s?.ink) && s.ink.length===181 && s.ink.every(Number.isFinite)?s.ink.map(v=>constrain(v,-0.5,3)):Array(181).fill(0);\n  };\n  const locate=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const active=()=>window.dorinLens?.overlay && window.dorinLens?.tool==='wrinkle_ink';\n  const stop=()=>{if(wrinkleInkDrag){wrinkleInkDrag=null;wrinkleSetFocus(false);}};\n  window.addEventListener('dorinlens:tool',stop);\n  window.addEventListener('dorinlens:overlay',stop);\n  canvas.addEventListener('pointerdown',e=>{\n    if(!active() || wrinkleInkDrag || e.button!==0 || !Number.isFinite(wrinkleView?.depth))return;\n    const {x,y}=locate(e);\n    if(!wrinkleInkWorkArea(x,y))return;\n    const view={...wrinkleView},shade=(view.depth+1)/2, n=wrinkleOn?180:24;\n    const segments=Array.from({length:n},(_,i)=>{\n      const u=(i+1)/n;\n      return {a:wrinklePoint(view,i/n,wrinkleOn),b:wrinklePoint(view,u,wrinkleOn),u,radius:wrinkleInkWidth(u,shade)*wrinkleZoom/2};\n    });\n    const hit=wrinkleInkPick(segments,x,y);\n    if(!hit || hit.d>=9)return;\n    const {s,c}=hit;\n    wrinkleInkDrag={id:e.pointerId,view,segments,u:s.u,x,y,last:null,offset:(x-c.x)*c.nx+(y-c.y)*c.ny-s.radius};\n    canvas.setPointerCapture(e.pointerId); wrinkleSetFocus(true); e.preventDefault();\n  });\n  canvas.addEventListener('pointermove',e=>{\n    const d=wrinkleInkDrag;\n    if(!active() || d?.id!==e.pointerId)return;\n    const {x,y}=locate(e), length=dist(d.x,d.y,x,y);\n    if(length<0.4)return;\n    const count=ceil(length/2);\n    for(let k=1;k<=count;k++) {\n      const px=lerp(d.x,x,k/count),py=lerp(d.y,y,k/count);\n      if(!wrinkleInkWorkArea(px,py)){d.last=null;continue;}\n      // Track progress on the same turn; perpendicular motion changes width, not the centerline.\n      let pick=null, best=Infinity;\n      for(const s of d.segments) {\n        if(abs(s.u-d.u)>0.026)continue;\n        const c=wrinkleInkAxis(s),dx=px-c.x,dy=py-c.y;\n        const radial=dx*c.nx+dy*c.ny,tangent=abs(-dx*c.ny+dy*c.nx);\n        const cost=tangent+abs(radial-s.radius-d.offset)*0.22+abs(s.u-d.u)*80;\n        if(cost<best){best=cost;pick={s,radial,tangent};}\n      }\n      if(!pick || pick.tangent>10 || pick.radial < -10 || pick.radial>28){d.last=null;continue;}\n      const u=pick.s.u,i=round(u*180);\n      const v=constrain(2*(pick.radial-d.offset)/wrinkleZoom-(0.65+0.4*u*u+0.18*(d.view.depth+1)/2),-0.5,3);\n      const first=d.last?.i ?? i, prev=d.last?.v ?? v;\n      for(let j=min(first,i);j<=max(first,i);j++)wrinkleInk[j]=first===i?v:lerp(prev,v,(j-first)/(i-first));\n      d.u=u; d.last={i,v};\n    }\n    d.x=x;d.y=y; e.preventDefault();\n  });\n  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(wrinkleInkDrag?.id===e.pointerId)stop();});\n}\n\nfunction wrinkleRepeatOffset(u) {\n  const phase=(u-wrinkleStart)/wrinkleGap;\n  const fade=constrain((1-u)/0.23,0,1);\n  return bandAdjustment(phase-floor(phase),wrinkleWave)*fade*fade;\n}\nfunction wrinkleLocalOffset(u) {\n  if(!wrinkleFull)return wrinkleRepeatOffset(u);\n  const f=constrain(u,0,1)*180, i=floor(f), j=min(180,i+1);\n  const a=wrinkleFull[i], b=wrinkleFull[j];\n  if(a===null && b===null)return wrinkleRepeatOffset(u);\n  return lerp(a??wrinkleRepeatOffset(i/180),b??wrinkleRepeatOffset(j/180),f-i);\n}\nfunction wrinkleTrace(p,steps,textured) {\n  beginShape();\n  for(let i=0;i<=steps;i++){const q=wrinklePoint(p,i/steps,textured);vertex(q.x,q.y);}\n  endShape();\n}\nfunction wrinkleBrushReach(p){return p.size*0.18+8;}\nfunction wrinkleBrushPick(p,x,y) {\n  const shown=wrinkleNearest(p,x,y,0,1,wrinkleOn);\n  if(shown.d<=9)return shown;\n  const guide=wrinkleNearest(p,x,y,0,1,false);\n  return guide.d<shown.d?guide:shown;\n}\nfunction wrinkleBrushSample(d,x,y) {\n  const p=d.view;\n  // Stay on the same turn: the pointer angle determines progress along the spiral.\n  const q=wrinklePoint(p,d.u,false);\n  const angle=atan2(y-p.y,x-p.x), turn=angle-q.a;\n  const u=constrain(d.u+atan2(sin(turn),cos(turn))/(TWO_PI*1.12),0,1);\n  const base=wrinklePoint(p,u,false);\n  const dx=x-base.x, dy=y-base.y, ca=cos(base.a), sa=sin(base.a);\n  const tangent=abs(-dx*sa+dy*ca), radial=dx*ca+dy*sa;\n  if(!wrinkleInside(x,y) || tangent>10 || abs(radial)>wrinkleBrushReach(p)) {\n    d.last=null;\n    const near=wrinkleInside(x,y)?wrinkleBrushPick(p,x,y):null;\n    if(near && near.d<8)d.u=near.u;\n    return;\n  }\n  const v=constrain(radial/p.size,-0.18,0.18), i=round(u*180);\n  if(!wrinkleFull)wrinkleFull=wrinkleOn?Array(181).fill(null):Array(181).fill(0);\n  if(d.last && d.last.i!==i) {\n    for(let k=min(i,d.last.i)+1;k<max(i,d.last.i);k++)wrinkleFull[k]=lerp(d.last.v,v,(k-d.last.i)/(i-d.last.i));\n  }\n  wrinkleFull[i]=v;\n  d.last={i,v}; d.u=u; wrinkleOn=true;\n}\n\nfunction wrinkleTransportHit(x,y) {\n  const b = wrinkleTransport;\n  return x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h;\n}\nfunction wrinkleTransportDraw() {\n  const b = wrinkleTransport;\n  const hover = !wrinkleDrag && wrinkleTransportHit(mouseX,mouseY);\n  if (hover) {\n    window.dorinLens?.focus(['corkscrew_drift_fork']);\n  } else if (wrinkleTransportFocused) {\n    window.dorinLens?.focus(wrinkleFocus ? [wrinkleNode] : []);\n  }\n  wrinkleTransportFocused = hover;\n  push();\n  stroke(hover ? '#ffca85' : '#638b87');\n  strokeWeight(1);\n  fill(wrinklePaused ? '#3c3528' : '#162d30');\n  rect(b.x,b.y,b.w,b.h,6);\n  noStroke(); fill(wrinklePaused ? '#ffca85' : '#d5eee8');\n  const x=b.x+11, y=b.y+b.h/2;\n  if (wrinklePaused) triangle(x,y-5,x,y+5,x+8,y);\n  else { rect(x,y-4,2.5,8); rect(x+5,y-4,2.5,8); }\n  textAlign(LEFT,CENTER); textSize(11);\n  text(wrinklePaused ? '흐름 재생' : '일시정지',b.x+25,y);\n  pop();\n}\nfunction wrinkleTransportSetup(canvas) {\n  const app=window.dorinLens;\n  if (!app) return;\n  const capture=app.capture, restore=app.restore;\n  app.capture=()=>({...capture(), paused:wrinklePaused});\n  app.restore=s=>{\n    restore(s);\n    if (!s) return;\n    const paused=s.paused===true;\n    wrinkleJustResumed=wrinklePaused && !paused;\n    wrinklePaused=paused;\n  };\n  const clear=()=>{\n    if (!wrinkleTransportFocused) return;\n    wrinkleTransportFocused=false;\n    window.dorinLens?.focus([]);\n  };\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  canvas.addEventListener('pointerleave',clear);\n  canvas.addEventListener('pointerdown',e=>{\n    if (!window.dorinLens?.overlay || !wrinkleView || e.button!==0) return;\n    const r=canvas.getBoundingClientRect();\n    if (!wrinkleTransportHit((e.clientX-r.left)*width/r.width,(e.clientY-r.top)*height/r.height)) return;\n    e.stopImmediatePropagation();\n    e.preventDefault();\n    if (wrinkleDrag) return;\n    wrinklePaused=!wrinklePaused;\n    wrinkleJustResumed=!wrinklePaused;\n    wrinkleTransportFocused=true;\n    window.dorinLens?.focus(['corkscrew_drift_fork']);\n  },true);\n}\n\nfunction wrinklePoint(p,u,textured) {\n  const sweep=TWO_PI*1.12;\n  const a=p.heading-atan2(0.23*sweep,-0.77)-sweep*(1-u);\n  const d=textured ? wrinkleLocalOffset(u) : 0;\n  const r=p.size*(lerp(1,0.23,u)+d);\n  return {x:p.x+cos(a)*r,y:p.y+sin(a)*r,a};\n}\nfunction wrinkleInside(x,y) {\n  const b = wrinkleBox;\n  return x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h;\n}\nfunction wrinkleNearest(p,x,y,lo,hi,textured) {\n  let best = Infinity, u = lo;\n  for (let i=0;i<=150;i++) {\n    const t = lerp(lo,hi,i/150), q = wrinklePoint(p,t,textured);\n    const d = (q.x-x)**2+(q.y-y)**2;\n    if (d < best) { best=d; u=t; }\n  }\n  return {u, d: Math.sqrt(best)};\n}\nfunction wrinklePeak() {\n  let k=0;\n  for(let i=1;i<wrinkleWave.length-1;i++) if(wrinkleWave[i]>wrinkleWave[k]) k=i;\n  return k/(wrinkleWave.length-1);\n}\nfunction wrinkleOverlay(projected) {\n  const tool=window.dorinLens?.tool || 'wrinkle_inspect';\n  if(!wrinkleDrag && (!wrinkleInside(mouseX,mouseY) || wrinkleIndex<0)) {\n    const x=wrinkleInside(mouseX,mouseY)?width/2:mouseX, y=wrinkleInside(mouseX,mouseY)?height/2:mouseY;\n    let best=Infinity;\n    projected.forEach((p,i)=>{\n      if(p.x<8 || p.x>width-8 || p.y<8 || p.y>height-8 || wrinkleInside(p.x,p.y))return;\n      const d=(p.x-x)**2+(p.y-y)**2;\n      if(d<best){best=d;wrinkleIndex=i;}\n    });\n  }\n  const source=projected[wrinkleIndex];\n  if(!source)return;\n  const b=wrinkleBox;\n  const p=wrinkleDrag?.tool==='wrinkle_sketch' ? wrinkleDrag.view : {x:b.x+b.w/2,y:b.y+174,size:source.size*wrinkleZoom,heading:0};\n  wrinkleView=p;\n  push();\n  noFill(); stroke('#a8e8de'); strokeWeight(1); circle(source.x,source.y,source.size*2+9);\n  fill(11,24,29,249); stroke('#436363'); rect(b.x,b.y,b.w,b.h,14);\n  noStroke(); fill('#d5eee8'); textSize(13); text('청록 나선 입자 · 8배 확대',b.x+15,b.y+24);\n  fill('#aac0bd'); textSize(11);\n  text(wrinkleFull ? '회색: 원래 선   청록: 위치별 손주름' : wrinkleOn ? '회색: 원래 선   청록: 전체 입자 미리보기' : '회색: 원래 선   청록 점선: 주름 후보',b.x+15,b.y+44);\n  noFill(); stroke('#8c9a9c'); strokeWeight(1.1); wrinkleTrace(p,24,false);\n  stroke('#68edcd'); strokeWeight(1.65);\n  if(!wrinkleOn)drawingContext.setLineDash([3,4]);\n  wrinkleTrace(p,wrinkleOn?180:24,true);\n  drawingContext.setLineDash([]);\n  const tip=wrinklePoint(p,1,true); noStroke(); fill('#c4ffec'); circle(tip.x,tip.y,5);\n  let editable=false;\n  if(tool==='wrinkle_sketch') {\n    const near=wrinkleInside(mouseX,mouseY)?wrinkleBrushPick(p,mouseX,mouseY):null;\n    editable=!!near && near.d<=wrinkleBrushReach(p);\n    if(editable || wrinkleDrag) {\n      const u=wrinkleDrag ? wrinkleDrag.u : near.u;\n      const a=wrinklePoint(p,u,false), c=wrinklePoint(p,u,wrinkleOn);\n      stroke('#ffca85'); strokeWeight(1); line(a.x,a.y,c.x,c.y); noFill(); circle(c.x,c.y,9);\n    }\n    const start=wrinklePoint(p,0,wrinkleOn);\n    noFill(); stroke('#ffca85'); strokeWeight(1); circle(start.x,start.y,7); circle(tip.x,tip.y,9);\n  } else if(tool==='wrinkle_space' && !wrinkleFull) {\n    const f=wrinklePeak();\n    const a=wrinklePoint(p,wrinkleStart+f*wrinkleGap,true), c=wrinklePoint(p,wrinkleStart+(1+f)*wrinkleGap,true);\n    stroke('#ffca85'); strokeWeight(1); line(a.x,a.y,c.x,c.y);\n    fill('#16262b'); circle(a.x,a.y,9); circle(c.x,c.y,14);\n    editable=dist(mouseX,mouseY,c.x,c.y)<14;\n  } else if(tool==='wrinkle_inspect' && wrinkleInside(mouseX,mouseY)) {\n    const near=wrinkleNearest(p,mouseX,mouseY,0,1,true);\n    if(near.d<24) {\n      const a=wrinklePoint(p,near.u,false), c=wrinklePoint(p,near.u,true);\n      stroke('#ffca85'); strokeWeight(2); line(a.x,a.y,c.x,c.y); point(a.x,a.y); point(c.x,c.y);\n      noStroke(); fill('#ffca85'); text(dist(a.x,a.y,c.x,c.y).toFixed(1)+' 확대 px',b.x+15,b.y+b.h-32);\n    }\n  }\n  noStroke(); fill('#aac0bd'); textSize(11);\n  text(tool==='wrinkle_sketch'?'바깥부터 밝은 끝까지, 바꿀 구간을 덧그려요.':tool==='wrinkle_space'?(wrinkleFull?'손주름에는 반복 간격이 없어요. 그리기에서 고쳐요.':'큰 고리를 감긴 선을 따라 밀어요.'):'바깥 입자를 짚고, 확대된 선을 살펴보세요.',b.x+15,b.y+b.h-13);\n  pop();\n  wrinkleSetFocus(editable || !!wrinkleDrag);\n}\nfunction wrinkleSetFocus(active){\n  if(active===wrinkleFocus)return;\n  wrinkleFocus=active;\n  window.dorinLens?.focus(active?[wrinkleNode]:[]);\n}\nfunction wrinkleSetup(canvas) {\n  const app=window.dorinLens;\n  if(!app)return;\n  app.setTools([\n    {id:'wrinkle_inspect',name:'원래 선과 주름선',hint:'입자를 짚어 확대하고 두 선 사이의 벌어짐을 살펴보세요.',node_ids:[wrinkleNode]},\n    {id:'wrinkle_sketch',name:'나선 전체에 손주름',hint:'나선의 바깥쪽부터 밝은 끝까지, 바꾸고 싶은 구간을 선 위에 덧그려요.',node_ids:[wrinkleNode]},\n    {id:'wrinkle_ink',name:'굵기 칠하기',hint:'금빛 가장자리를 잡고, 중심선에서 멀어지거나 가까워지게 덧그려요.',node_ids:[wrinkleNode]},\n    {id:'wrinkle_space',name:'주름 간격 잡기',hint:'반복 주름에서는 큰 고리를 끌고, 손주름은 그리기 도구에서 다시 그려요.',node_ids:[wrinkleNode]}\n  ]);\n  app.capture=()=>({wrinkle:wrinkleOn,wave:wrinkleWave.map(v=>+v.toFixed(3)),gap:+wrinkleGap.toFixed(3),full:wrinkleFull?.map(v=>v===null?null:+v.toFixed(3)) ?? null});\n  app.restore=s=>{\n    if(!s || !Array.isArray(s.wave) || s.wave.length!==17 || !s.wave.every(Number.isFinite) || !Number.isFinite(s.gap))return;\n    wrinkleWave=s.wave.map(v=>constrain(v,-0.18,0.18));\n    wrinkleWave[0]=wrinkleWave[16]=0;\n    wrinkleGap=constrain(s.gap,0.065,0.28); wrinkleOn=!!s.wrinkle;\n    wrinkleFull=Array.isArray(s.full) && s.full.length===181 && s.full.every(v=>v===null || Number.isFinite(v)) ? s.full.map(v=>v===null?null:constrain(v,-0.18,0.18)) : null;\n  };\n  canvas.style.touchAction='none';\n  const locate=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const stop=()=>{wrinkleDrag=null;wrinkleSetFocus(false);};\n  window.addEventListener('dorinlens:tool',stop);\n  window.addEventListener('dorinlens:overlay',stop);\n  canvas.addEventListener('pointerdown',e=>{\n    const a=window.dorinLens,p=wrinkleView;\n    if(!a?.overlay || !p || wrinkleDrag || e.button!==0)return;\n    const {x,y}=locate(e);\n    if(!wrinkleInside(x,y))return;\n    if(a.tool==='wrinkle_sketch') {\n      const n=wrinkleBrushPick(p,x,y);\n      if(n.d>wrinkleBrushReach(p))return;\n      wrinkleDrag={id:e.pointerId,view:{...p},tool:a.tool,u:n.u,x,y,last:null};\n    } else if(a.tool==='wrinkle_space' && !wrinkleFull) {\n      const f=wrinklePeak(), q=wrinklePoint(p,wrinkleStart+(1+f)*wrinkleGap,true);\n      if(dist(x,y,q.x,q.y)>14)return;\n      wrinkleDrag={id:e.pointerId,view:{...p},tool:a.tool,f,offset:wrinkleNearest(p,x,y,wrinkleStart+0.04,wrinkleStart+0.56,false).u-(wrinkleStart+(1+f)*wrinkleGap)};\n    } else return;\n    canvas.setPointerCapture(e.pointerId);\n    wrinkleSetFocus(true);\n    e.preventDefault();\n  });\n  canvas.addEventListener('pointermove',e=>{\n    const d=wrinkleDrag;\n    if(!window.dorinLens?.overlay || !d || d.id!==e.pointerId)return;\n    const {x,y}=locate(e),p=d.view;\n    if(d.tool==='wrinkle_space') {\n      const u=wrinkleNearest(p,x,y,wrinkleStart+0.04,wrinkleStart+0.56,false).u;\n      const gap=constrain((u-d.offset-wrinkleStart)/(1+d.f),0.065,0.28);\n      if(abs(gap-wrinkleGap)>0.001){wrinkleGap=gap;wrinkleOn=true;}\n    } else {\n      const distance=dist(d.x,d.y,x,y);\n      if(distance<0.5)return;\n      const steps=ceil(distance/4);\n      for(let j=1;j<=steps;j++)wrinkleBrushSample(d,lerp(d.x,x,j/steps),lerp(d.y,y,j/steps));\n      d.x=x; d.y=y;\n    }\n    e.preventDefault();\n  });\n  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(wrinkleDrag?.id===e.pointerId)stop();});\n}\n\nfunction bandGrainT(g) { return constrain((g.size-sizeLow)/(sizeHigh-sizeLow),0,1); }\n\nfunction bandAdjustment(t, curve) {\n  const last = curve.length - 1;\n  const f = t * last, i = floor(f), j = min(i + 1, last);\n  return lerp(curve[i], curve[j], f - i);\n}\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nfunction waveWrap(x) { return ((x % 896) + 896) % 896; }\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nfunction setup() {\n  const surface = createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({ offset: (i + random()) * 896 / 220, phase: random(TWO_PI), radius: 62 * sqrt(random()), omega: random(0.85, 1.65), size: random(3, 7) });\n  }\n  const limit = (height / 2) / Math.max(...grains.map(g => g.radius));\n  const savedHeight = ARTIST_DATA.corkscrew_drift_fork.height;\n  waveHeight = savedHeight === +limit.toFixed(3) ? limit : constrain(savedHeight, 0.2, limit);\n  sizeLow = Math.min(...grains.map(g => g.size));\n  sizeHigh = Math.max(...grains.map(g => g.size));\n  while(wrinkleFull && wrinkleFull.length<181) wrinkleFull.push(null);\n  wrinkleSetup(surface.elt);\n  wrinkleInkSetup(surface.elt);\n  wrinkleTransportSetup(surface.elt);\n}\n\n// [corkscrew_drift_fork] 전진하는 감김\n// [corkscrew_drift_fork] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77 * waveAdvance;\n  const depth = g.radius * c / 62;\n  const vx = speed - 0.19 * g.radius * g.omega * s;\n  const vy = waveHeight * g.radius * g.omega * c;\n  return {\n    x: waveWrap(g.offset + speed * t) - 48 + 0.19 * g.radius * c,\n    y: height / 2 + waveHeight * g.radius * s,\n    heading: atan2(vy, vx),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain_fork] 청록 나선 입자\nfunction tealGrain(p) {\n  wrinkleInkStroke(p,1);\n}\n\nfunction draw() {\n  if (!wrinklePaused && !wrinkleJustResumed) elapsed += min(deltaTime, 50) / 1000;\n  wrinkleJustResumed = false;\n  background(8, 13, 16);\n  const projected = grains.map(g => {\n    const p = corkscrewDrift(g, elapsed);\n    p.size *= (g.size + bandAdjustment(bandGrainT(g), sizeLine)) / g.size;\n    return p;\n  });\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) {\n    if(window.dorinLens?.tool==='wrinkle_ink') wrinkleInkOverlay(projected);\n    else wrinkleOverlay(projected);\n    if (projected[wrinkleIndex]) wrinkleTransportDraw();\n  }\n}",
+          "prev": {
+            "explanation": "‘나선 전체에 손주름’에서는 바깥쪽부터 밝은 끝까지 어느 구간이든 덧그릴 수 있어요. 첫 획을 그리면 기존 주름이 나선 전체에 펼쳐진 채로 남고, 손이 지나간 구간만 바뀌어 모든 입자에 반복 없이 바로 반영돼요.",
+            "edits": [
+              {
+                "target": "wrinkleWave",
+                "code": "let wrinkleWave = [0,-0.017,0.088,0.144,0.125,0.105,0.077,0.048,-0.016,-0.084,0.01,0.104,0.151,0.153,0.155,0.147,0];"
+              },
+              {
+                "target": "wrinklePaused",
+                "code": "let wrinklePaused = true;"
+              },
+              {
+                "target": "wrinklePoint",
+                "code": "function wrinklePoint(p,u,textured) {\n  const sweep=TWO_PI*1.12;\n  const a=p.heading-atan2(0.23*sweep,-0.77)-sweep*(1-u);\n  const d=textured ? wrinkleLocalOffset(u) : 0;\n  const r=p.size*(lerp(1,0.23,u)+d);\n  return {x:p.x+cos(a)*r,y:p.y+sin(a)*r,a};\n}"
+              },
+              {
+                "target": "wrinkleOverlay",
+                "code": "function wrinkleOverlay(projected) {\n  const tool=window.dorinLens?.tool || 'wrinkle_inspect';\n  if(!wrinkleDrag && (!wrinkleInside(mouseX,mouseY) || wrinkleIndex<0)) {\n    const x=wrinkleInside(mouseX,mouseY)?width/2:mouseX, y=wrinkleInside(mouseX,mouseY)?height/2:mouseY;\n    let best=Infinity;\n    projected.forEach((p,i)=>{\n      if(p.x<8 || p.x>width-8 || p.y<8 || p.y>height-8 || wrinkleInside(p.x,p.y))return;\n      const d=(p.x-x)**2+(p.y-y)**2;\n      if(d<best){best=d;wrinkleIndex=i;}\n    });\n  }\n  const source=projected[wrinkleIndex];\n  if(!source)return;\n  const b=wrinkleBox;\n  const p=wrinkleDrag?.tool==='wrinkle_sketch' ? wrinkleDrag.view : {x:b.x+b.w/2,y:b.y+174,size:source.size*wrinkleZoom,heading:0};\n  wrinkleView=p;\n  push();\n  noFill(); stroke('#a8e8de'); strokeWeight(1); circle(source.x,source.y,source.size*2+9);\n  fill(11,24,29,249); stroke('#436363'); rect(b.x,b.y,b.w,b.h,14);\n  noStroke(); fill('#d5eee8'); textSize(13); text('청록 나선 입자 · 8배 확대',b.x+15,b.y+24);\n  fill('#aac0bd'); textSize(11);\n  text(wrinkleFull ? '회색: 원래 선   청록: 위치별 손주름' : wrinkleOn ? '회색: 원래 선   청록: 전체 입자 미리보기' : '회색: 원래 선   청록 점선: 주름 후보',b.x+15,b.y+44);\n  noFill(); stroke('#8c9a9c'); strokeWeight(1.1); wrinkleTrace(p,24,false);\n  stroke('#68edcd'); strokeWeight(1.65);\n  if(!wrinkleOn)drawingContext.setLineDash([3,4]);\n  wrinkleTrace(p,wrinkleOn?180:24,true);\n  drawingContext.setLineDash([]);\n  const tip=wrinklePoint(p,1,true); noStroke(); fill('#c4ffec'); circle(tip.x,tip.y,5);\n  let editable=false;\n  if(tool==='wrinkle_sketch') {\n    const near=wrinkleInside(mouseX,mouseY)?wrinkleBrushPick(p,mouseX,mouseY):null;\n    editable=!!near && near.d<=wrinkleBrushReach(p);\n    if(editable || wrinkleDrag) {\n      const u=wrinkleDrag ? wrinkleDrag.u : near.u;\n      const a=wrinklePoint(p,u,false), c=wrinklePoint(p,u,wrinkleOn);\n      stroke('#ffca85'); strokeWeight(1); line(a.x,a.y,c.x,c.y); noFill(); circle(c.x,c.y,9);\n    }\n    const start=wrinklePoint(p,0,wrinkleOn);\n    noFill(); stroke('#ffca85'); strokeWeight(1); circle(start.x,start.y,7); circle(tip.x,tip.y,9);\n  } else if(tool==='wrinkle_space' && !wrinkleFull) {\n    const f=wrinklePeak();\n    const a=wrinklePoint(p,wrinkleStart+f*wrinkleGap,true), c=wrinklePoint(p,wrinkleStart+(1+f)*wrinkleGap,true);\n    stroke('#ffca85'); strokeWeight(1); line(a.x,a.y,c.x,c.y);\n    fill('#16262b'); circle(a.x,a.y,9); circle(c.x,c.y,14);\n    editable=dist(mouseX,mouseY,c.x,c.y)<14;\n  } else if(tool==='wrinkle_inspect' && wrinkleInside(mouseX,mouseY)) {\n    const near=wrinkleNearest(p,mouseX,mouseY,0,1,true);\n    if(near.d<24) {\n      const a=wrinklePoint(p,near.u,false), c=wrinklePoint(p,near.u,true);\n      stroke('#ffca85'); strokeWeight(2); line(a.x,a.y,c.x,c.y); point(a.x,a.y); point(c.x,c.y);\n      noStroke(); fill('#ffca85'); text(dist(a.x,a.y,c.x,c.y).toFixed(1)+' 확대 px',b.x+15,b.y+b.h-32);\n    }\n  }\n  noStroke(); fill('#aac0bd'); textSize(11);\n  text(tool==='wrinkle_sketch'?'바깥부터 밝은 끝까지, 바꿀 구간을 덧그려요.':tool==='wrinkle_space'?(wrinkleFull?'손주름에는 반복 간격이 없어요. 그리기에서 고쳐요.':'큰 고리를 감긴 선을 따라 밀어요.'):'바깥 입자를 짚고, 확대된 선을 살펴보세요.',b.x+15,b.y+b.h-13);\n  pop();\n  wrinkleSetFocus(editable || !!wrinkleDrag);\n}"
+              },
+              {
+                "target": "wrinkleSetup",
+                "code": "function wrinkleSetup(canvas) {\n  const app=window.dorinLens;\n  if(!app)return;\n  app.setTools([\n    {id:'wrinkle_inspect',name:'원래 선과 주름선',hint:'입자를 짚어 확대하고 두 선 사이의 벌어짐을 살펴보세요.',node_ids:[wrinkleNode]},\n    {id:'wrinkle_sketch',name:'나선 전체에 손주름',hint:'나선의 바깥쪽부터 밝은 끝까지, 바꾸고 싶은 구간을 선 위에 덧그려요.',node_ids:[wrinkleNode]},\n    {id:'wrinkle_space',name:'주름 간격 잡기',hint:'반복 주름에서는 큰 고리를 끌고, 손주름은 그리기 도구에서 다시 그려요.',node_ids:[wrinkleNode]}\n  ]);\n  app.capture=()=>({wrinkle:wrinkleOn,wave:wrinkleWave.map(v=>+v.toFixed(3)),gap:+wrinkleGap.toFixed(3),full:wrinkleFull?.map(v=>v===null?null:+v.toFixed(3)) ?? null});\n  app.restore=s=>{\n    if(!s || !Array.isArray(s.wave) || s.wave.length!==17 || !s.wave.every(Number.isFinite) || !Number.isFinite(s.gap))return;\n    wrinkleWave=s.wave.map(v=>constrain(v,-0.18,0.18));\n    wrinkleWave[0]=wrinkleWave[16]=0;\n    wrinkleGap=constrain(s.gap,0.065,0.28); wrinkleOn=!!s.wrinkle;\n    wrinkleFull=Array.isArray(s.full) && s.full.length===181 && s.full.every(v=>v===null || Number.isFinite(v)) ? s.full.map(v=>v===null?null:constrain(v,-0.18,0.18)) : null;\n  };\n  canvas.style.touchAction='none';\n  const locate=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const stop=()=>{wrinkleDrag=null;wrinkleSetFocus(false);};\n  window.addEventListener('dorinlens:tool',stop);\n  window.addEventListener('dorinlens:overlay',stop);\n  canvas.addEventListener('pointerdown',e=>{\n    const a=window.dorinLens,p=wrinkleView;\n    if(!a?.overlay || !p || wrinkleDrag || e.button!==0)return;\n    const {x,y}=locate(e);\n    if(!wrinkleInside(x,y))return;\n    if(a.tool==='wrinkle_sketch') {\n      const n=wrinkleBrushPick(p,x,y);\n      if(n.d>wrinkleBrushReach(p))return;\n      wrinkleDrag={id:e.pointerId,view:{...p},tool:a.tool,u:n.u,x,y,last:null};\n    } else if(a.tool==='wrinkle_space' && !wrinkleFull) {\n      const f=wrinklePeak(), q=wrinklePoint(p,wrinkleStart+(1+f)*wrinkleGap,true);\n      if(dist(x,y,q.x,q.y)>14)return;\n      wrinkleDrag={id:e.pointerId,view:{...p},tool:a.tool,f,offset:wrinkleNearest(p,x,y,wrinkleStart+0.04,wrinkleStart+0.56,false).u-(wrinkleStart+(1+f)*wrinkleGap)};\n    } else return;\n    canvas.setPointerCapture(e.pointerId);\n    wrinkleSetFocus(true);\n    e.preventDefault();\n  });\n  canvas.addEventListener('pointermove',e=>{\n    const d=wrinkleDrag;\n    if(!window.dorinLens?.overlay || !d || d.id!==e.pointerId)return;\n    const {x,y}=locate(e),p=d.view;\n    if(d.tool==='wrinkle_space') {\n      const u=wrinkleNearest(p,x,y,wrinkleStart+0.04,wrinkleStart+0.56,false).u;\n      const gap=constrain((u-d.offset-wrinkleStart)/(1+d.f),0.065,0.28);\n      if(abs(gap-wrinkleGap)>0.001){wrinkleGap=gap;wrinkleOn=true;}\n    } else {\n      const distance=dist(d.x,d.y,x,y);\n      if(distance<0.5)return;\n      const steps=ceil(distance/4);\n      for(let j=1;j<=steps;j++)wrinkleBrushSample(d,lerp(d.x,x,j/steps),lerp(d.y,y,j/steps));\n      d.x=x; d.y=y;\n    }\n    e.preventDefault();\n  });\n  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(wrinkleDrag?.id===e.pointerId)stop();});\n}"
+              }
+            ],
+            "added_code": "// [teal_grain_fork] 청록 나선 입자 — 위치별 손주름\nlet wrinkleFull=null;\nfunction wrinkleRepeatOffset(u) {\n  const phase=(u-wrinkleStart)/wrinkleGap;\n  const fade=constrain((1-u)/0.23,0,1);\n  return bandAdjustment(phase-floor(phase),wrinkleWave)*fade*fade;\n}\nfunction wrinkleLocalOffset(u) {\n  if(!wrinkleFull)return wrinkleRepeatOffset(u);\n  const f=constrain(u,0,1)*180, i=floor(f), j=min(180,i+1);\n  const a=wrinkleFull[i], b=wrinkleFull[j];\n  if(a===null && b===null)return wrinkleRepeatOffset(u);\n  return lerp(a??wrinkleRepeatOffset(i/180),b??wrinkleRepeatOffset(j/180),f-i);\n}\nfunction wrinkleTrace(p,steps,textured) {\n  beginShape();\n  for(let i=0;i<=steps;i++){const q=wrinklePoint(p,i/steps,textured);vertex(q.x,q.y);}\n  endShape();\n}\nfunction wrinkleBrushReach(p){return p.size*0.18+8;}\nfunction wrinkleBrushPick(p,x,y) {\n  const shown=wrinkleNearest(p,x,y,0,1,wrinkleOn);\n  if(shown.d<=9)return shown;\n  const guide=wrinkleNearest(p,x,y,0,1,false);\n  return guide.d<shown.d?guide:shown;\n}\nfunction wrinkleBrushSample(d,x,y) {\n  const p=d.view;\n  // Stay on the same turn: the pointer angle determines progress along the spiral.\n  const q=wrinklePoint(p,d.u,false);\n  const angle=atan2(y-p.y,x-p.x), turn=angle-q.a;\n  const u=constrain(d.u+atan2(sin(turn),cos(turn))/(TWO_PI*1.12),0,1);\n  const base=wrinklePoint(p,u,false);\n  const dx=x-base.x, dy=y-base.y, ca=cos(base.a), sa=sin(base.a);\n  const tangent=abs(-dx*sa+dy*ca), radial=dx*ca+dy*sa;\n  if(!wrinkleInside(x,y) || tangent>10 || abs(radial)>wrinkleBrushReach(p)) {\n    d.last=null;\n    const near=wrinkleInside(x,y)?wrinkleBrushPick(p,x,y):null;\n    if(near && near.d<8)d.u=near.u;\n    return;\n  }\n  const v=constrain(radial/p.size,-0.18,0.18), i=round(u*180);\n  if(!wrinkleFull)wrinkleFull=wrinkleOn?Array(181).fill(null):Array(181).fill(0);\n  if(d.last && d.last.i!==i) {\n    for(let k=min(i,d.last.i)+1;k<max(i,d.last.i);k++)wrinkleFull[k]=lerp(d.last.v,v,(k-d.last.i)/(i-d.last.i));\n  }\n  wrinkleFull[i]=v;\n  d.last={i,v}; d.u=u; wrinkleOn=true;\n}",
+            "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"corkscrew_drift_fork\": {\"height\":6.276,\"advance\":1.355},\n  \"teal_grain_fork\": {\"sizeLine\":[0.183,0.589,0.767,1.232,1.475,2.26,3.093,4.543,5.21,5.736,6.139,6.33,6.48,6.48,6.48,6.448,6.231,5.667,5.095,4.728,4.201,3.496,2.859,2.545,1.746,1.23,0.884,0.7,0.768,1.161,1.538,2.124,3.172,4.303,5.07,6.117,6.963,7.684,8,8,8,8,8,7.9,7.642,7.199,7.07,6.941,6.495,5.979,5.584,4.737,4.302,3.398,2.834,2.399,1.669,1.161,0.536,0.287,0]},\n};\n\nconst grains = [];\nlet elapsed = 0;\n\nlet waveHeight;\nconst waveAdvance = ARTIST_DATA.corkscrew_drift_fork.advance;\n\n\n\n\n\n\n\n\n// [teal_grain_fork] 청록 나선 입자 — 작은 쪽 크기 미리보기\nlet sizeLow = 0, sizeHigh = 0;\n\n\n\n// [teal_grain_fork] 청록 나선 입자 — 기본 반경 구간별 조정\nconst sizeLine = ARTIST_DATA.teal_grain_fork.sizeLine;\n\n\n\n\n// [teal_grain_fork] 청록 나선 입자 — 손으로 그린 잔주름\nconst wrinkleNode = 'teal_grain_fork';\nconst wrinkleStart = 0.18;\nconst wrinkleZoom = 8;\nconst wrinkleBox = {x: 476, y: 18, w: 306, h: 328};\nlet wrinkleWave = [0,-0.017,0.088,0.144,0.125,0.105,0.077,0.048,-0.016,-0.084,0.01,0.104,0.151,0.153,0.155,0.147,0];\nlet wrinkleGap = 0.18;\nlet wrinkleOn = true;\nlet wrinkleIndex = -1;\nlet wrinkleView = null;\nlet wrinkleDrag = null;\nlet wrinkleFocus = false;\n// [corkscrew_drift_fork] 전진하는 감김 — 흐름 재생 제어\nlet wrinklePaused = true;\nlet wrinkleJustResumed = false;\nconst wrinkleTransport = {x:wrinkleBox.x+210, y:wrinkleBox.y+6, w:84, h:24};\nlet wrinkleTransportFocused = false;\n// [teal_grain_fork] 청록 나선 입자 — 위치별 손주름\nlet wrinkleFull=null;\nfunction wrinkleRepeatOffset(u) {\n  const phase=(u-wrinkleStart)/wrinkleGap;\n  const fade=constrain((1-u)/0.23,0,1);\n  return bandAdjustment(phase-floor(phase),wrinkleWave)*fade*fade;\n}\nfunction wrinkleLocalOffset(u) {\n  if(!wrinkleFull)return wrinkleRepeatOffset(u);\n  const f=constrain(u,0,1)*180, i=floor(f), j=min(180,i+1);\n  const a=wrinkleFull[i], b=wrinkleFull[j];\n  if(a===null && b===null)return wrinkleRepeatOffset(u);\n  return lerp(a??wrinkleRepeatOffset(i/180),b??wrinkleRepeatOffset(j/180),f-i);\n}\nfunction wrinkleTrace(p,steps,textured) {\n  beginShape();\n  for(let i=0;i<=steps;i++){const q=wrinklePoint(p,i/steps,textured);vertex(q.x,q.y);}\n  endShape();\n}\nfunction wrinkleBrushReach(p){return p.size*0.18+8;}\nfunction wrinkleBrushPick(p,x,y) {\n  const shown=wrinkleNearest(p,x,y,0,1,wrinkleOn);\n  if(shown.d<=9)return shown;\n  const guide=wrinkleNearest(p,x,y,0,1,false);\n  return guide.d<shown.d?guide:shown;\n}\nfunction wrinkleBrushSample(d,x,y) {\n  const p=d.view;\n  // Stay on the same turn: the pointer angle determines progress along the spiral.\n  const q=wrinklePoint(p,d.u,false);\n  const angle=atan2(y-p.y,x-p.x), turn=angle-q.a;\n  const u=constrain(d.u+atan2(sin(turn),cos(turn))/(TWO_PI*1.12),0,1);\n  const base=wrinklePoint(p,u,false);\n  const dx=x-base.x, dy=y-base.y, ca=cos(base.a), sa=sin(base.a);\n  const tangent=abs(-dx*sa+dy*ca), radial=dx*ca+dy*sa;\n  if(!wrinkleInside(x,y) || tangent>10 || abs(radial)>wrinkleBrushReach(p)) {\n    d.last=null;\n    const near=wrinkleInside(x,y)?wrinkleBrushPick(p,x,y):null;\n    if(near && near.d<8)d.u=near.u;\n    return;\n  }\n  const v=constrain(radial/p.size,-0.18,0.18), i=round(u*180);\n  if(!wrinkleFull)wrinkleFull=wrinkleOn?Array(181).fill(null):Array(181).fill(0);\n  if(d.last && d.last.i!==i) {\n    for(let k=min(i,d.last.i)+1;k<max(i,d.last.i);k++)wrinkleFull[k]=lerp(d.last.v,v,(k-d.last.i)/(i-d.last.i));\n  }\n  wrinkleFull[i]=v;\n  d.last={i,v}; d.u=u; wrinkleOn=true;\n}\n\nfunction wrinkleTransportHit(x,y) {\n  const b = wrinkleTransport;\n  return x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h;\n}\nfunction wrinkleTransportDraw() {\n  const b = wrinkleTransport;\n  const hover = !wrinkleDrag && wrinkleTransportHit(mouseX,mouseY);\n  if (hover) {\n    window.dorinLens?.focus(['corkscrew_drift_fork']);\n  } else if (wrinkleTransportFocused) {\n    window.dorinLens?.focus(wrinkleFocus ? [wrinkleNode] : []);\n  }\n  wrinkleTransportFocused = hover;\n  push();\n  stroke(hover ? '#ffca85' : '#638b87');\n  strokeWeight(1);\n  fill(wrinklePaused ? '#3c3528' : '#162d30');\n  rect(b.x,b.y,b.w,b.h,6);\n  noStroke(); fill(wrinklePaused ? '#ffca85' : '#d5eee8');\n  const x=b.x+11, y=b.y+b.h/2;\n  if (wrinklePaused) triangle(x,y-5,x,y+5,x+8,y);\n  else { rect(x,y-4,2.5,8); rect(x+5,y-4,2.5,8); }\n  textAlign(LEFT,CENTER); textSize(11);\n  text(wrinklePaused ? '흐름 재생' : '일시정지',b.x+25,y);\n  pop();\n}\nfunction wrinkleTransportSetup(canvas) {\n  const app=window.dorinLens;\n  if (!app) return;\n  const capture=app.capture, restore=app.restore;\n  app.capture=()=>({...capture(), paused:wrinklePaused});\n  app.restore=s=>{\n    restore(s);\n    if (!s) return;\n    const paused=s.paused===true;\n    wrinkleJustResumed=wrinklePaused && !paused;\n    wrinklePaused=paused;\n  };\n  const clear=()=>{\n    if (!wrinkleTransportFocused) return;\n    wrinkleTransportFocused=false;\n    window.dorinLens?.focus([]);\n  };\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  canvas.addEventListener('pointerleave',clear);\n  canvas.addEventListener('pointerdown',e=>{\n    if (!window.dorinLens?.overlay || !wrinkleView || e.button!==0) return;\n    const r=canvas.getBoundingClientRect();\n    if (!wrinkleTransportHit((e.clientX-r.left)*width/r.width,(e.clientY-r.top)*height/r.height)) return;\n    e.stopImmediatePropagation();\n    e.preventDefault();\n    if (wrinkleDrag) return;\n    wrinklePaused=!wrinklePaused;\n    wrinkleJustResumed=!wrinklePaused;\n    wrinkleTransportFocused=true;\n    window.dorinLens?.focus(['corkscrew_drift_fork']);\n  },true);\n}\n\nfunction wrinklePoint(p,u,textured) {\n  const sweep=TWO_PI*1.12;\n  const a=p.heading-atan2(0.23*sweep,-0.77)-sweep*(1-u);\n  const d=textured ? wrinkleLocalOffset(u) : 0;\n  const r=p.size*(lerp(1,0.23,u)+d);\n  return {x:p.x+cos(a)*r,y:p.y+sin(a)*r,a};\n}\nfunction wrinkleInside(x,y) {\n  const b = wrinkleBox;\n  return x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h;\n}\nfunction wrinkleNearest(p,x,y,lo,hi,textured) {\n  let best = Infinity, u = lo;\n  for (let i=0;i<=150;i++) {\n    const t = lerp(lo,hi,i/150), q = wrinklePoint(p,t,textured);\n    const d = (q.x-x)**2+(q.y-y)**2;\n    if (d < best) { best=d; u=t; }\n  }\n  return {u, d: Math.sqrt(best)};\n}\nfunction wrinklePeak() {\n  let k=0;\n  for(let i=1;i<wrinkleWave.length-1;i++) if(wrinkleWave[i]>wrinkleWave[k]) k=i;\n  return k/(wrinkleWave.length-1);\n}\nfunction wrinkleOverlay(projected) {\n  const tool=window.dorinLens?.tool || 'wrinkle_inspect';\n  if(!wrinkleDrag && (!wrinkleInside(mouseX,mouseY) || wrinkleIndex<0)) {\n    const x=wrinkleInside(mouseX,mouseY)?width/2:mouseX, y=wrinkleInside(mouseX,mouseY)?height/2:mouseY;\n    let best=Infinity;\n    projected.forEach((p,i)=>{\n      if(p.x<8 || p.x>width-8 || p.y<8 || p.y>height-8 || wrinkleInside(p.x,p.y))return;\n      const d=(p.x-x)**2+(p.y-y)**2;\n      if(d<best){best=d;wrinkleIndex=i;}\n    });\n  }\n  const source=projected[wrinkleIndex];\n  if(!source)return;\n  const b=wrinkleBox;\n  const p=wrinkleDrag?.tool==='wrinkle_sketch' ? wrinkleDrag.view : {x:b.x+b.w/2,y:b.y+174,size:source.size*wrinkleZoom,heading:0};\n  wrinkleView=p;\n  push();\n  noFill(); stroke('#a8e8de'); strokeWeight(1); circle(source.x,source.y,source.size*2+9);\n  fill(11,24,29,249); stroke('#436363'); rect(b.x,b.y,b.w,b.h,14);\n  noStroke(); fill('#d5eee8'); textSize(13); text('청록 나선 입자 · 8배 확대',b.x+15,b.y+24);\n  fill('#aac0bd'); textSize(11);\n  text(wrinkleFull ? '회색: 원래 선   청록: 위치별 손주름' : wrinkleOn ? '회색: 원래 선   청록: 전체 입자 미리보기' : '회색: 원래 선   청록 점선: 주름 후보',b.x+15,b.y+44);\n  noFill(); stroke('#8c9a9c'); strokeWeight(1.1); wrinkleTrace(p,24,false);\n  stroke('#68edcd'); strokeWeight(1.65);\n  if(!wrinkleOn)drawingContext.setLineDash([3,4]);\n  wrinkleTrace(p,wrinkleOn?180:24,true);\n  drawingContext.setLineDash([]);\n  const tip=wrinklePoint(p,1,true); noStroke(); fill('#c4ffec'); circle(tip.x,tip.y,5);\n  let editable=false;\n  if(tool==='wrinkle_sketch') {\n    const near=wrinkleInside(mouseX,mouseY)?wrinkleBrushPick(p,mouseX,mouseY):null;\n    editable=!!near && near.d<=wrinkleBrushReach(p);\n    if(editable || wrinkleDrag) {\n      const u=wrinkleDrag ? wrinkleDrag.u : near.u;\n      const a=wrinklePoint(p,u,false), c=wrinklePoint(p,u,wrinkleOn);\n      stroke('#ffca85'); strokeWeight(1); line(a.x,a.y,c.x,c.y); noFill(); circle(c.x,c.y,9);\n    }\n    const start=wrinklePoint(p,0,wrinkleOn);\n    noFill(); stroke('#ffca85'); strokeWeight(1); circle(start.x,start.y,7); circle(tip.x,tip.y,9);\n  } else if(tool==='wrinkle_space' && !wrinkleFull) {\n    const f=wrinklePeak();\n    const a=wrinklePoint(p,wrinkleStart+f*wrinkleGap,true), c=wrinklePoint(p,wrinkleStart+(1+f)*wrinkleGap,true);\n    stroke('#ffca85'); strokeWeight(1); line(a.x,a.y,c.x,c.y);\n    fill('#16262b'); circle(a.x,a.y,9); circle(c.x,c.y,14);\n    editable=dist(mouseX,mouseY,c.x,c.y)<14;\n  } else if(tool==='wrinkle_inspect' && wrinkleInside(mouseX,mouseY)) {\n    const near=wrinkleNearest(p,mouseX,mouseY,0,1,true);\n    if(near.d<24) {\n      const a=wrinklePoint(p,near.u,false), c=wrinklePoint(p,near.u,true);\n      stroke('#ffca85'); strokeWeight(2); line(a.x,a.y,c.x,c.y); point(a.x,a.y); point(c.x,c.y);\n      noStroke(); fill('#ffca85'); text(dist(a.x,a.y,c.x,c.y).toFixed(1)+' 확대 px',b.x+15,b.y+b.h-32);\n    }\n  }\n  noStroke(); fill('#aac0bd'); textSize(11);\n  text(tool==='wrinkle_sketch'?'바깥부터 밝은 끝까지, 바꿀 구간을 덧그려요.':tool==='wrinkle_space'?(wrinkleFull?'손주름에는 반복 간격이 없어요. 그리기에서 고쳐요.':'큰 고리를 감긴 선을 따라 밀어요.'):'바깥 입자를 짚고, 확대된 선을 살펴보세요.',b.x+15,b.y+b.h-13);\n  pop();\n  wrinkleSetFocus(editable || !!wrinkleDrag);\n}\nfunction wrinkleSetFocus(active){\n  if(active===wrinkleFocus)return;\n  wrinkleFocus=active;\n  window.dorinLens?.focus(active?[wrinkleNode]:[]);\n}\nfunction wrinkleSetup(canvas) {\n  const app=window.dorinLens;\n  if(!app)return;\n  app.setTools([\n    {id:'wrinkle_inspect',name:'원래 선과 주름선',hint:'입자를 짚어 확대하고 두 선 사이의 벌어짐을 살펴보세요.',node_ids:[wrinkleNode]},\n    {id:'wrinkle_sketch',name:'나선 전체에 손주름',hint:'나선의 바깥쪽부터 밝은 끝까지, 바꾸고 싶은 구간을 선 위에 덧그려요.',node_ids:[wrinkleNode]},\n    {id:'wrinkle_space',name:'주름 간격 잡기',hint:'반복 주름에서는 큰 고리를 끌고, 손주름은 그리기 도구에서 다시 그려요.',node_ids:[wrinkleNode]}\n  ]);\n  app.capture=()=>({wrinkle:wrinkleOn,wave:wrinkleWave.map(v=>+v.toFixed(3)),gap:+wrinkleGap.toFixed(3),full:wrinkleFull?.map(v=>v===null?null:+v.toFixed(3)) ?? null});\n  app.restore=s=>{\n    if(!s || !Array.isArray(s.wave) || s.wave.length!==17 || !s.wave.every(Number.isFinite) || !Number.isFinite(s.gap))return;\n    wrinkleWave=s.wave.map(v=>constrain(v,-0.18,0.18));\n    wrinkleWave[0]=wrinkleWave[16]=0;\n    wrinkleGap=constrain(s.gap,0.065,0.28); wrinkleOn=!!s.wrinkle;\n    wrinkleFull=Array.isArray(s.full) && s.full.length===181 && s.full.every(v=>v===null || Number.isFinite(v)) ? s.full.map(v=>v===null?null:constrain(v,-0.18,0.18)) : null;\n  };\n  canvas.style.touchAction='none';\n  const locate=e=>{const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const stop=()=>{wrinkleDrag=null;wrinkleSetFocus(false);};\n  window.addEventListener('dorinlens:tool',stop);\n  window.addEventListener('dorinlens:overlay',stop);\n  canvas.addEventListener('pointerdown',e=>{\n    const a=window.dorinLens,p=wrinkleView;\n    if(!a?.overlay || !p || wrinkleDrag || e.button!==0)return;\n    const {x,y}=locate(e);\n    if(!wrinkleInside(x,y))return;\n    if(a.tool==='wrinkle_sketch') {\n      const n=wrinkleBrushPick(p,x,y);\n      if(n.d>wrinkleBrushReach(p))return;\n      wrinkleDrag={id:e.pointerId,view:{...p},tool:a.tool,u:n.u,x,y,last:null};\n    } else if(a.tool==='wrinkle_space' && !wrinkleFull) {\n      const f=wrinklePeak(), q=wrinklePoint(p,wrinkleStart+(1+f)*wrinkleGap,true);\n      if(dist(x,y,q.x,q.y)>14)return;\n      wrinkleDrag={id:e.pointerId,view:{...p},tool:a.tool,f,offset:wrinkleNearest(p,x,y,wrinkleStart+0.04,wrinkleStart+0.56,false).u-(wrinkleStart+(1+f)*wrinkleGap)};\n    } else return;\n    canvas.setPointerCapture(e.pointerId);\n    wrinkleSetFocus(true);\n    e.preventDefault();\n  });\n  canvas.addEventListener('pointermove',e=>{\n    const d=wrinkleDrag;\n    if(!window.dorinLens?.overlay || !d || d.id!==e.pointerId)return;\n    const {x,y}=locate(e),p=d.view;\n    if(d.tool==='wrinkle_space') {\n      const u=wrinkleNearest(p,x,y,wrinkleStart+0.04,wrinkleStart+0.56,false).u;\n      const gap=constrain((u-d.offset-wrinkleStart)/(1+d.f),0.065,0.28);\n      if(abs(gap-wrinkleGap)>0.001){wrinkleGap=gap;wrinkleOn=true;}\n    } else {\n      const distance=dist(d.x,d.y,x,y);\n      if(distance<0.5)return;\n      const steps=ceil(distance/4);\n      for(let j=1;j<=steps;j++)wrinkleBrushSample(d,lerp(d.x,x,j/steps),lerp(d.y,y,j/steps));\n      d.x=x; d.y=y;\n    }\n    e.preventDefault();\n  });\n  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(wrinkleDrag?.id===e.pointerId)stop();});\n}\n\nfunction bandGrainT(g) { return constrain((g.size-sizeLow)/(sizeHigh-sizeLow),0,1); }\n\nfunction bandAdjustment(t, curve) {\n  const last = curve.length - 1;\n  const f = t * last, i = floor(f), j = min(i + 1, last);\n  return lerp(curve[i], curve[j], f - i);\n}\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nfunction waveWrap(x) { return ((x % 896) + 896) % 896; }\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nfunction setup() {\n  const surface = createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({ offset: (i + random()) * 896 / 220, phase: random(TWO_PI), radius: 62 * sqrt(random()), omega: random(0.85, 1.65), size: random(3, 7) });\n  }\n  const limit = (height / 2) / Math.max(...grains.map(g => g.radius));\n  const savedHeight = ARTIST_DATA.corkscrew_drift_fork.height;\n  waveHeight = savedHeight === +limit.toFixed(3) ? limit : constrain(savedHeight, 0.2, limit);\n  sizeLow = Math.min(...grains.map(g => g.size));\n  sizeHigh = Math.max(...grains.map(g => g.size));\n  wrinkleSetup(surface.elt);\n  wrinkleTransportSetup(surface.elt);\n}\n\n// [corkscrew_drift_fork] 전진하는 감김\n// [corkscrew_drift_fork] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77 * waveAdvance;\n  const depth = g.radius * c / 62;\n  const vx = speed - 0.19 * g.radius * g.omega * s;\n  const vy = waveHeight * g.radius * g.omega * c;\n  return {\n    x: waveWrap(g.offset + speed * t) - 48 + 0.19 * g.radius * c,\n    y: height / 2 + waveHeight * g.radius * s,\n    heading: atan2(vy, vx),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain_fork] 청록 나선 입자\nfunction tealGrain(p) {\n  const shade = (p.depth + 1) / 2;\n  const steps = wrinkleOn ? 180 : 24;\n  let px, py;\n  strokeCap(ROUND);\n  for (let j = 0; j <= steps; j++) {\n    const u = j / steps;\n    const q = wrinklePoint(p, u, wrinkleOn);\n    if (j > 0) {\n      const light = u * u;\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\n      line(px, py, q.x, q.y);\n    }\n    px = q.x; py = q.y;\n  }\n  noStroke();\n  fill(143, 255, 231, 202 + 53 * shade);\n  circle(px, py, 1.5 + p.size * 0.14);\n}\n\nfunction draw() {\n  if (!wrinklePaused && !wrinkleJustResumed) elapsed += min(deltaTime, 50) / 1000;\n  wrinkleJustResumed = false;\n  background(8, 13, 16);\n  const projected = grains.map(g => {\n    const p = corkscrewDrift(g, elapsed);\n    p.size *= (g.size + bandAdjustment(bandGrainT(g), sizeLine)) / g.size;\n    return p;\n  });\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) {\n    wrinkleOverlay(projected);\n    if (projected[wrinkleIndex]) wrinkleTransportDraw();\n  }\n}"
+          }
+        }
+      },
+      "active": 1
+    }
+  }
+}

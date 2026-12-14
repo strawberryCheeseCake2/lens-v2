@@ -12,7 +12,7 @@
 // card = { title, summary, node_ids, new_nodes: [{ type, id, name, summary }], new_links: [{ kind, from, to }],
 //          target: { name, shows } (shown read-only as the Inspect tool),
 //          tools: [{ name, interaction, gesture, effect, node_ids }], thumbnail }   interaction: sketch | demonstration | direct manipulation   new_nodes: what the card would add (ghosts until applied)
-import { cleanOverride, removeFromPreset } from './structure.js';
+import { removeFromPreset } from './structure.js';
 
 const MAX_SVG = 8000;
 
@@ -71,10 +71,10 @@ function knownTools(tools, known) {
   return (tools || []).map((t) => ({ ...t, node_ids: known(t.node_ids) }));
 }
 
-// The options of one zoom level, as returned by lens_zoom (older logs return them as `levels`).
+// The options of one zoom level, as returned by lens_zoom.
 export function zoomLevel(result, knownIds) {
   const known = (ids) => [...new Set((ids || []).filter((id) => knownIds.has(id)))];
-  const list = (result.options || result.levels || []).map((o) => ({
+  const list = (result.options || []).map((o) => ({
     name: o.name || 'Option',
     summary: o.summary || '',
     node_ids: known(o.node_ids),
@@ -86,7 +86,8 @@ export function zoomLevel(result, knownIds) {
   return { list, suggested };
 }
 
-export function newZoom(result, { id, query, base, from, knownIds }) {
+// annotation: the marks drawn on the lens with the zoom query (src/annotate.js), or null.
+export function newZoom(result, { id, query, base, from, knownIds, annotation = null }) {
   const level = zoomLevel(result, knownIds);
   // A vague query comes back as aspects to choose from instead of options; picking one zooms again on it.
   const aspects = level.list.length ? [] : (result.aspects || []).filter((a) => a?.axis).map((a) => ({ axis: a.axis, summary: a.summary || '', thumbnail: a.thumbnail || '' }));
@@ -96,6 +97,7 @@ export function newZoom(result, { id, query, base, from, knownIds }) {
     axis: result.axis || query || '',
     aspects,
     from: from ?? null,
+    annotation,
     options: aspects.length ? {} : { '': level },
     current: null,
     base,
@@ -187,12 +189,10 @@ export function cardForLLM(card) {
   return rest;
 }
 
-// Applies a lens_apply result to one preset.
-// scope 'fork' (what Apply does): each changed node is forked into a new palette node that replaces it in this preset;
-// the original stays in the palette unchanged. Older logs: 'preset' = content changes become this preset's overrides;
-// 'palette' = they change the palette defaults (and drop this preset's overrides of the same fields).
+// Applies a lens_apply result to the canvas: each changed node is forked into a new palette node that replaces it on
+// the canvas; the original stays in the palette unchanged.
 // Returns { plan, changed: [ids whose content changed or are new], idMap: { modelId: finalId }, forkOf: { id: forkId } }.
-export function applyLensResult(plan, presetId, result, scope = 'preset', saved = null) {
+export function applyLensResult(plan, result, saved = null) {
   const used = new Set([...plan.palette.entities, ...plan.palette.behaviors, ...plan.palette.alternatives].map((m) => m.id));
   const typeOf = new Map([...plan.palette.entities.map((e) => [e.id, 'entity']), ...plan.palette.behaviors.map((b) => [b.id, 'behavior'])]);
 
@@ -231,38 +231,35 @@ export function applyLensResult(plan, presetId, result, scope = 'preset', saved 
     if (Object.keys(patch).length) patches.set(u.id, { type, patch: { ...(patches.get(u.id)?.patch || {}), ...patch } });
   }
 
-  // 'fork': each changed node becomes a new palette node (its content in this preset plus the change); the original
-  // stays in the palette as it was, and this preset uses the fork in its place, with the same links.
+  // Each changed node becomes a new palette node (its content plus the change); the original stays in the
+  // palette as it was, and the canvas uses the fork in its place, with the same links.
   const forkOf = {};
   const forks = [];
-  if (scope === 'fork') {
-    const current = plan.presets.find((p) => p.id === presetId);
-    for (const [id, { type, patch }] of patches) {
-      const base = findPaletteItem(plan, type, id);
-      const entry = current?.[type === 'entity' ? 'entities' : 'behaviors'].find((x) => x.id === id);
-      if (!base || !entry) continue;
-      const root = base.forked_from || id;
-      let fid = `${root}_fork`;
-      let n = 1;
-      for (let i = 2; used.has(fid); i++) (fid = `${root}_fork${i}`), (n = i);
-      used.add(fid);
-      const item = { ...base, ...entry.override, ...patch, id: fid, forked_from: root };
-      // The fork's number, as in its id, after the name (without the number of the fork it came from).
-      item.name = `${String(item.name || root).replace(/\s*\(\d+\)$/, '')} (${n})`;
-      if (item.artist_data === '') delete item.artist_data;
-      delete item.lens;
-      delete item.lenses;
-      forkOf[id] = fid;
-      forks.push({ type, item, inherited: lensesOf(base) });
-    }
-    // Every fork keeps the lens it came from, newest first, after the lenses of the node it was forked from,
-    // so the tools of each can be opened again.
-    const lens = saved ? mapSavedLens(saved, forkOf) : null;
-    for (const f of forks) {
-      const lenses = [...(lens ? [lens] : []), ...f.inherited.map((l) => mapSavedLens(l, forkOf))];
-      delete f.inherited;
-      if (lenses.length) f.item.lenses = lenses;
-    }
+  const current = plan.canvas;
+  for (const [id, { type, patch }] of patches) {
+    const base = findPaletteItem(plan, type, id);
+    const entry = current?.[type === 'entity' ? 'entities' : 'behaviors'].find((x) => x.id === id);
+    if (!base || !entry) continue;
+    const root = base.forked_from || id;
+    let fid = `${root}_fork`;
+    let n = 1;
+    for (let i = 2; used.has(fid); i++) (fid = `${root}_fork${i}`), (n = i);
+    used.add(fid);
+    const item = { ...base, ...patch, id: fid, forked_from: root };
+    // The fork's number, as in its id, after the name (without the number of the fork it came from).
+    item.name = `${String(item.name || root).replace(/\s*\(\d+\)$/, '')} (${n})`;
+    if (item.artist_data === '') delete item.artist_data;
+    delete item.lenses;
+    forkOf[id] = fid;
+    forks.push({ type, item, inherited: lensesOf(base) });
+  }
+  // Every fork keeps the lens it came from, newest first, after the lenses of the node it was forked from,
+  // so the tools of each can be opened again.
+  const lens = saved ? mapSavedLens(saved, forkOf) : null;
+  for (const f of forks) {
+    const lenses = [...(lens ? [lens] : []), ...f.inherited.map((l) => mapSavedLens(l, forkOf))];
+    delete f.inherited;
+    if (lenses.length) f.item.lenses = lenses;
   }
   const forkId = (id) => forkOf[id] || id;
 
@@ -271,67 +268,34 @@ export function applyLensResult(plan, presetId, result, scope = 'preset', saved 
     entities: [...plan.palette.entities, ...[...forks, ...additions].filter((a) => a.type === 'entity').map((a) => a.item)],
     behaviors: [...plan.palette.behaviors, ...[...forks, ...additions].filter((a) => a.type === 'behavior').map((a) => a.item)],
   };
-  if (scope === 'palette') {
-    const fix = (m) => {
-      const p = patches.get(m.id);
-      if (!p) return m;
-      const next = { ...m, ...p.patch };
-      if (p.patch.artist_data === '') delete next.artist_data;
-      return next;
-    };
-    palette = { ...palette, entities: palette.entities.map(fix), behaviors: palette.behaviors.map(fix) };
-  }
+  let next = {
+    ...current,
+    entities: [...current.entities, ...additions.filter((a) => a.type === 'entity' && !current.entities.some((e) => e.id === a.item.id)).map((a) => ({ id: a.item.id, members: [] }))],
+    behaviors: [...current.behaviors, ...additions.filter((a) => a.type === 'behavior').map((a) => ({ id: a.item.id, targets: [] }))],
+  };
+  next = {
+    ...next,
+    entities: next.entities.map((e) => ({ ...e, id: forkId(e.id), members: e.members.map(forkId) })),
+    behaviors: next.behaviors.map((b) => ({ ...b, id: forkId(b.id), targets: b.targets.map(forkId) })),
+  };
+  const removals = (result.removals || []).map((x) => forkId(resolveId(x))).filter((id) => !additions.some((a) => a.item.id === id));
+  if (removals.length) next = removeFromPreset(next, removals);
 
-  const presets = plan.presets.map((p) => {
-    if (p.id !== presetId) return p;
-    const overrideOf = (type, entry) => {
-      const pt = patches.get(entry.id);
-      if (!pt) return entry.override;
-      if (forkOf[entry.id]) return {};
-      if (scope === 'preset') return cleanOverride(type, { ...entry.override, ...pt.patch });
-      const rest = { ...entry.override };
-      for (const k of Object.keys(pt.patch)) delete rest[k];
-      return cleanOverride(type, rest);
-    };
-    let next = {
-      ...p,
-      entities: [
-        ...p.entities.map((e) => ({ ...e, override: overrideOf('entity', e) })),
-        ...additions.filter((a) => a.type === 'entity' && !p.entities.some((e) => e.id === a.item.id)).map((a) => ({ id: a.item.id, members: [], override: {} })),
-      ],
-      behaviors: [
-        ...p.behaviors.map((b) => ({ ...b, override: overrideOf('behavior', b) })),
-        ...additions.filter((a) => a.type === 'behavior').map((a) => ({ id: a.item.id, targets: [], override: {} })),
-      ],
-    };
-    if (scope === 'fork') {
-      next = {
-        ...next,
-        entities: next.entities.map((e) => ({ ...e, id: forkId(e.id), members: e.members.map(forkId) })),
-        behaviors: next.behaviors.map((b) => ({ ...b, id: forkId(b.id), targets: b.targets.map(forkId) })),
-      };
-    }
-    const removals = (result.removals || []).map((x) => forkId(resolveId(x))).filter((id) => !additions.some((a) => a.item.id === id));
-    if (removals.length) next = removeFromPreset(next, removals);
-
-    // Links: complete new member / target lists, only to entities in this preset.
-    const inPreset = new Set(next.entities.map((e) => e.id));
-    const linkOf = new Map((result.links || []).map((l) => [forkId(resolveId(l.id)), [...new Set((l.linked || []).map((x) => forkId(resolveId(x))))]]));
-    next = {
-      ...next,
-      entities: next.entities.map((e) => (linkOf.has(e.id) ? { ...e, members: linkOf.get(e.id).filter((m) => inPreset.has(m) && m !== e.id) } : e)),
-      behaviors: next.behaviors.map((b) => (linkOf.has(b.id) ? { ...b, targets: linkOf.get(b.id).filter((t) => inPreset.has(t)) } : b)),
-    };
-    return next;
-  });
+  // Links: complete new member / target lists, only to entities on the canvas.
+  const inPreset = new Set(next.entities.map((e) => e.id));
+  const linkOf = new Map((result.links || []).map((l) => [forkId(resolveId(l.id)), [...new Set((l.linked || []).map((x) => forkId(resolveId(x))))]]));
+  next = {
+    ...next,
+    entities: next.entities.map((e) => (linkOf.has(e.id) ? { ...e, members: linkOf.get(e.id).filter((m) => inPreset.has(m) && m !== e.id) } : e)),
+    behaviors: next.behaviors.map((b) => (linkOf.has(b.id) ? { ...b, targets: linkOf.get(b.id).filter((t) => inPreset.has(t)) } : b)),
+  };
 
   // An entity that now has members is a collection.
-  const preset = presets.find((p) => p.id === presetId);
-  const grouped = new Set((preset?.entities || []).filter((e) => e.members.length).map((e) => e.id));
-  palette = { ...palette, entities: palette.entities.map((e) => (grouped.has(e.id) && e.kind !== 'collection' && !preset.entities.find((x) => x.id === e.id)?.override?.kind ? { ...e, kind: 'collection' } : e)) };
+  const grouped = new Set(next.entities.filter((e) => e.members.length).map((e) => e.id));
+  palette = { ...palette, entities: palette.entities.map((e) => (grouped.has(e.id) && e.kind !== 'collection' ? { ...e, kind: 'collection' } : e)) };
 
   const changed = [...[...patches.keys()].map(forkId), ...additions.map((a) => a.item.id)];
-  return { plan: { ...plan, palette, presets }, changed, idMap, forkOf };
+  return { plan: { ...plan, palette, canvas: next }, changed, idMap, forkOf };
 }
 
 // The lens an apply came from, as a fork keeps it: the card and its own program, with its zoom tree (every option laid
@@ -351,15 +315,15 @@ export function savedLensOf(session, index, state) {
   return { concern: session.concern || '', card, program: prog, shown, state: state ?? null, saved_at: new Date().toISOString() };
 }
 
-// The lenses saved with a node, newest first (older plans kept one, as `lens`).
+// The lenses saved with a node, newest first.
 export function lensesOf(item) {
-  return item?.lenses || (item?.lens ? [item.lens] : []);
+  return item?.lenses || [];
 }
 
 // A patch for the node that removes its saved lens at `index`.
 export function withoutLens(item, index) {
   const lenses = lensesOf(item).filter((_, i) => i !== index);
-  return { lens: undefined, lenses: lenses.length ? lenses : undefined };
+  return { lenses: lenses.length ? lenses : undefined };
 }
 
 function mapSavedLens(saved, map) {

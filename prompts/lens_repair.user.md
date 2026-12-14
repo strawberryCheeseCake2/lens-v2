@@ -1,4 +1,4 @@
-Structure (the active preset):
+Structure (the canvas: what the artist has assembled):
 {{structure}}
 
 Lens program:

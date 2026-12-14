@@ -1,7 +1,7 @@
 Artwork prompt:
 {{prompt}}
 
-Structure (the active preset):
+Structure (the canvas: what the artist has assembled):
 {{structure}}
 
 The artist's concern when the lens was made:
@@ -15,6 +15,9 @@ Base program (the program of the choice just above, or the lens the artist zoome
 
 What the artist has set so far:
 {{state}}
+
+The artist's marks on the lens, drawn when the zoom started:
+{{annotation}}
 
 Zoom axis:
 {{axis}}

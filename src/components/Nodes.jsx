@@ -18,14 +18,9 @@ export function Thumb({ code, busy }) {
   );
 }
 
-function Badges({ alts, overridden }) {
+function Badges({ alts }) {
   return (
     <>
-      {overridden && (
-        <span className="ovr-badge" title="Changed in this preset (differs from the palette default)">
-          ✎
-        </span>
-      )}
       {alts > 0 && (
         <span className="alt-badge" title={`${alts} alternative(s) can replace this`}>
           ⇄ {alts}
@@ -49,14 +44,14 @@ function Warn({ warn }) {
 const warnClass = (warn) => (warn ? (warn.some((w) => w.severity === 'contradiction') ? 'warn warn-contradiction' : 'warn warn-tension') : '');
 
 export const EntityNode = memo(function EntityNode({ data, selected }) {
-  const { item, busy, alts, overridden, warn, flashKey, lens } = data;
+  const { item, busy, alts, warn, flashKey, lens } = data;
   return (
     <div key={warn ? flashKey : 'n'} className={`node entity ${selected ? 'selected' : ''} ${warnClass(warn)} ${lens ? `lens-${lens}` : ''}`}>
       <Warn warn={warn} />
       <Handle type="target" position={Position.Left} />
       <div className="node-kind">
         {item.kind === 'collection' ? 'collection' : 'entity'}
-        <Badges alts={alts} overridden={overridden} />
+        <Badges alts={alts} />
       </div>
       <Thumb code={item.thumbnail_code} busy={busy} />
       <div className="node-name">{item.name || item.id}</div>
@@ -67,13 +62,13 @@ export const EntityNode = memo(function EntityNode({ data, selected }) {
 });
 
 export const BehaviorNode = memo(function BehaviorNode({ data, selected }) {
-  const { item, busy, alts, overridden, warn, flashKey, lens } = data;
+  const { item, busy, alts, warn, flashKey, lens } = data;
   return (
     <div key={warn ? flashKey : 'n'} className={`node behavior ${selected ? 'selected' : ''} ${warnClass(warn)} ${lens ? `lens-${lens}` : ''}`}>
       <Warn warn={warn} />
       <div className="node-kind">
         behavior
-        <Badges alts={alts} overridden={overridden} />
+        <Badges alts={alts} />
       </div>
       <Thumb code={item.thumbnail_code} busy={busy} />
       <div className="node-name">{item.name || item.id}</div>

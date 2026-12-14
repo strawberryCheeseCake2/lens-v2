@@ -1,0 +1,381 @@
+{
+  "task": "generate",
+  "timestamp": "2026-12-13T10:48:18.143Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘",
+    "structure": {
+      "title": "나선의 행로",
+      "concept": "청록색 나선 입자만 화면 중앙의 넓고 낮은 띠를 따라 왼쪽에서 오른쪽으로 흐른다. 서로 다른 회전 위상 덕분에 띠 안에서는 입자가 계속 자리를 바꾸지만, 전체 흐름은 한 방향으로 이어진다.",
+      "entities": [
+        {
+          "id": "teal_grain",
+          "name": "청록 나선 입자",
+          "kind": "primitive",
+          "description": "오른쪽으로 향하는 흐름의 최소 단위. 나선의 밝은 끝이 각 입자의 진행 방향을 가리킨다.",
+          "appearance": "먹빛 바탕 위에 밝은 끝점을 가진 작은 청록색 나선이다. 열린 곡선이 바깥쪽에서 안쪽으로 한 바퀴 남짓 감긴다.",
+          "members": []
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "corkscrew_drift",
+          "name": "전진하는 감김",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.",
+          "mechanism": "입자는 각자 어긋난 위상으로 띠의 축 둘레를 돌면서, 축을 따라 일정한 속도로 전진한다. 회전 궤도를 옆에서 비스듬히 본 것처럼 그려 중심 위치는 좌우로 흔들고 크기는 깊이에 따라 조금씩 바꾼다. 밝은 끝은 순간 이동 방향을 향하며, 화면 밖으로 나간 입자는 반대편 화면 밖에서 다시 들어온다.",
+          "targets": [
+            "teal_grain"
+          ]
+        }
+      ]
+    },
+    "width": "800",
+    "height": "800"
+  },
+  "system": "You write procedural artworks in p5.js 1.11 from an approved semantic structure.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## How to write the sketch\n\n- The structure is the specification, and the user has reviewed and possibly edited it. Every entity must exist in the artwork as described in its `appearance`. Every behavior must be implemented as described in its `mechanism`, acting on exactly its `targets`. Do not replace a described behavior with a simpler or more generic one.\n- A node may carry `artist_data`: JSON text with values the artist set by hand (painted regions, drawn curves, demonstrated paths, chosen values; coordinates normalized 0–1 to the canvas). Embed it as data in that node's code and use it as its `appearance` or `mechanism` says, exactly, not an approximation of it.\n- Where the structure is silent, make the choices that best serve the artwork's `concept`. You decide everything at the code level: data structures, algorithms, rendering, composition, timing. Use whatever p5.js offers that the piece needs.\n- Make the code mirror the structure so a person can trace each node into the sketch: give each entity and each behavior its own clearly separated code (a class, a function, or a block) and mark it with a comment that starts with its id in square brackets, e.g. `// [entity_id] Name`.\n- Write global-mode p5.js: define `setup()` and `draw()` (and input handlers such as `mousePressed()` when a behavior needs them). Call `createCanvas(800, 800)` in `setup()`.\n- The sketch must be self-contained: no external assets, no `loadX` calls, no libraries other than p5, no DOM elements outside the canvas.\n- It must run without errors and stay responsive: keep per-frame work bounded.\n- Return code only in `code`, as a string: no Markdown fences, no `<script>` tags. Put anything the user should know (how to interact, choices you made where the structure was silent) in `notes`.\n",
+  "user": "Artwork prompt:\n나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘\n\nApproved structure:\n{\n  \"title\": \"나선의 행로\",\n  \"concept\": \"청록색 나선 입자만 화면 중앙의 넓고 낮은 띠를 따라 왼쪽에서 오른쪽으로 흐른다. 서로 다른 회전 위상 덕분에 띠 안에서는 입자가 계속 자리를 바꾸지만, 전체 흐름은 한 방향으로 이어진다.\",\n  \"entities\": [\n    {\n      \"id\": \"teal_grain\",\n      \"name\": \"청록 나선 입자\",\n      \"kind\": \"primitive\",\n      \"description\": \"오른쪽으로 향하는 흐름의 최소 단위. 나선의 밝은 끝이 각 입자의 진행 방향을 가리킨다.\",\n      \"appearance\": \"먹빛 바탕 위에 밝은 끝점을 가진 작은 청록색 나선이다. 열린 곡선이 바깥쪽에서 안쪽으로 한 바퀴 남짓 감긴다.\",\n      \"members\": []\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"corkscrew_drift\",\n      \"name\": \"전진하는 감김\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.\",\n      \"mechanism\": \"입자는 각자 어긋난 위상으로 띠의 축 둘레를 돌면서, 축을 따라 일정한 속도로 전진한다. 회전 궤도를 옆에서 비스듬히 본 것처럼 그려 중심 위치는 좌우로 흔들고 크기는 깊이에 따라 조금씩 바꾼다. 밝은 끝은 순간 이동 방향을 향하며, 화면 밖으로 나간 입자는 반대편 화면 밖에서 다시 들어온다.\",\n      \"targets\": [\n        \"teal_grain\"\n      ]\n    }\n  ]\n}\n\nCanvas size: 800 x 800\n\nWrite the complete p5.js sketch.\n",
+  "duration_ms": 11312,
+  "usage": {
+    "input_tokens": 1227,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1224,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 1224,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 829,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 2056
+  },
+  "response_id": "resp_0f03aa9246d07cbd006b1e77f2ef5c87d085e16f003364862f",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0f03aa9246d07cbd006b1e77f2ef5c87d085e16f003364862f",
+    "object": "response",
+    "created_at": 1797158899,
+    "completed_at": 1797158908,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_0f03aa9246d07cbd006b1e77f4127c87d0b79ac6a6b0af1040",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"code\": \"const grains = [];\\nlet elapsed = 0;\\n\\nfunction setup() {\\n  createCanvas(800, 800);\\n  pixelDensity(1);\\n  randomSeed(27);\\n  for (let i = 0; i < 220; i++) {\\n    grains.push({\\n      offset: (i + random()) * 896 / 220,\\n      phase: random(TWO_PI),\\n      radius: 62 * sqrt(random()),\\n      omega: random(0.85, 1.65),\\n      size: random(3, 7)\\n    });\\n  }\\n}\\n\\n// [corkscrew_drift] 전진하는 감김\\nfunction corkscrewDrift(g, t) {\\n  const a = g.phase + g.omega * t;\\n  const s = sin(a), c = cos(a);\\n  const speed = 77;\\n  const depth = g.radius * c / 62;\\n  return {\\n    x: (g.offset + speed * t) % 896 - 48 + 0.19 * g.radius * c,\\n    y: height / 2 + g.radius * s,\\n    heading: atan2(g.radius * g.omega * c, speed - 0.19 * g.radius * g.omega * s),\\n    depth,\\n    size: g.size * (1 + 0.14 * depth)\\n  };\\n}\\n\\n// [teal_grain] 청록 나선 입자\\nfunction tealGrain(p) {\\n  const sweep = TWO_PI * 1.12;\\n  const inner = 0.23;\\n  // Align the tangent at the inner tip with the instantaneous velocity.\\n  const end = p.heading - atan2(inner * sweep, inner - 1);\\n  const shade = (p.depth + 1) / 2;\\n  let px, py;\\n  strokeCap(ROUND);\\n  for (let j = 0; j <= 24; j++) {\\n    const u = j / 24;\\n    const a = end - sweep * (1 - u);\\n    const r = p.size * lerp(1, inner, u);\\n    const x = p.x + cos(a) * r;\\n    const y = p.y + sin(a) * r;\\n    if (j > 0) {\\n      const light = u * u;\\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\\n      line(px, py, x, y);\\n    }\\n    px = x;\\n    py = y;\\n  }\\n  noStroke();\\n  fill(143, 255, 231, 202 + 53 * shade);\\n  circle(px, py, 1.5 + p.size * 0.14);\\n}\\n\\nfunction draw() {\\n  elapsed += min(deltaTime, 50) / 1000;\\n  background(8, 13, 16);\\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\\n  projected.sort((a, b) => a.depth - b.depth);\\n  for (const p of projected) tealGrain(p);\\n}\",\n  \"notes\": \"별도 조작 없이 재생됩니다. 입자마다 회전 위상이 달라 중앙 띠 안에서 서로 자리를 바꾸지만, 전체 흐름은 계속 오른쪽으로 이어집니다.\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "generate",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "notes"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 1227,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 1224,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 1224,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 829,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 2056
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "code": "const grains = [];\nlet elapsed = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n}\n\n// [corkscrew_drift] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77;\n  const depth = g.radius * c / 62;\n  return {\n    x: (g.offset + speed * t) % 896 - 48 + 0.19 * g.radius * c,\n    y: height / 2 + g.radius * s,\n    heading: atan2(g.radius * g.omega * c, speed - 0.19 * g.radius * g.omega * s),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain] 청록 나선 입자\nfunction tealGrain(p) {\n  const sweep = TWO_PI * 1.12;\n  const inner = 0.23;\n  // Align the tangent at the inner tip with the instantaneous velocity.\n  const end = p.heading - atan2(inner * sweep, inner - 1);\n  const shade = (p.depth + 1) / 2;\n  let px, py;\n  strokeCap(ROUND);\n  for (let j = 0; j <= 24; j++) {\n    const u = j / 24;\n    const a = end - sweep * (1 - u);\n    const r = p.size * lerp(1, inner, u);\n    const x = p.x + cos(a) * r;\n    const y = p.y + sin(a) * r;\n    if (j > 0) {\n      const light = u * u;\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\n      line(px, py, x, y);\n    }\n    px = x;\n    py = y;\n  }\n  noStroke();\n  fill(143, 255, 231, 202 + 53 * shade);\n  circle(px, py, 1.5 + p.size * 0.14);\n}\n\nfunction draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  projected.sort((a, b) => a.depth - b.depth);\n  for (const p of projected) tealGrain(p);\n}",
+    "notes": "별도 조작 없이 재생됩니다. 입자마다 회전 위상이 달라 중앙 띠 안에서 서로 자리를 바꾸지만, 전체 흐름은 계속 오른쪽으로 이어집니다."
+  },
+  "app_meta": {
+    "label": "Generate: 한 방향의 물결",
+    "presetId": "one_current"
+  },
+  "app_state": {
+    "prompt": "나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘",
+    "plan": {
+      "title": "나선의 행로",
+      "concept": "입자는 제자리에서 맴도는 대신, 회전할 때마다 한 방향으로 조금씩 나아간다. 첫 번째 구성에서는 모든 입자가 같은 방향으로 흘러가고, 두 번째 구성에서는 반대 방향의 두 흐름이 중앙에서 서로를 통과한다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "teal_grain",
+            "name": "청록 나선 입자",
+            "kind": "primitive",
+            "description": "오른쪽으로 향하는 흐름의 최소 단위. 나선의 밝은 끝이 각 입자의 진행 방향을 가리킨다.",
+            "appearance": "먹빛 바탕 위에 밝은 끝점을 가진 작은 청록색 나선이다. 열린 곡선이 바깥쪽에서 안쪽으로 한 바퀴 남짓 감긴다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101820');\n  noFill();\n  stroke('#63e5d3');\n  strokeWeight(2);\n  beginShape();\n  for (let i = 0; i <= 48; i++) {\n    let a = i * TWO_PI * 1.2 / 48;\n    let r = lerp(27, 4, i / 48);\n    vertex(80 + r*cos(a), 80 + r*sin(a));\n  }\n  endShape();\n  noStroke();\n  fill('#cefff4');\n  circle(107, 80, 6);\n}"
+          },
+          {
+            "id": "amber_grain",
+            "name": "호박 나선 입자",
+            "kind": "primitive",
+            "description": "왼쪽으로 향하는 입자. 같은 나선 형태를 공유하지만 청록 입자와 반대 방향으로 감긴다.",
+            "appearance": "먹빛 바탕 위에 밝은 끝점을 가진 작은 호박색 나선이다. 청록 나선을 좌우로 뒤집은 모양이다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101820');\n  noFill();\n  stroke('#ffc077');\n  strokeWeight(2);\n  beginShape();\n  for (let i = 0; i <= 48; i++) {\n    let a = i * TWO_PI * 1.2 / 48;\n    let r = lerp(27, 4, i / 48);\n    vertex(80 - r*cos(a), 80 + r*sin(a));\n  }\n  endShape();\n  noStroke();\n  fill('#fff1d3');\n  circle(53, 80, 6);\n}"
+          },
+          {
+            "id": "crossing",
+            "name": "교차 수로",
+            "kind": "collection",
+            "description": "반대 방향으로 움직이는 두 입자 무리가 중앙의 한 지점을 공유한다. 그곳에서 어느 쪽도 상대를 밀어내거나 방향을 양보하지 않는다.",
+            "appearance": "청록색 띠와 호박색 띠가 서로 다른 대각선을 따라 화면 중앙에서 X자로 겹친다. 수로의 외곽선은 없고 입자만 보인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101820');\n  noStroke();\n  for (let side of [-1, 1]) {\n    fill(side === 1 ? '#63e5d3' : '#ffc077');\n    for (let i = -5; i <= 5; i++) {\n      let x = 80 + i*11;\n      let y = 80 + side*i*7;\n      circle(x, y, 5);\n      circle(x + side*4, y + 5, 2);\n    }\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "corkscrew_drift",
+            "name": "전진하는 감김",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.",
+            "mechanism": "입자는 각자 어긋난 위상으로 띠의 축 둘레를 돌면서, 축을 따라 일정한 속도로 전진한다. 회전 궤도를 옆에서 비스듬히 본 것처럼 그려 중심 위치는 좌우로 흔들고 크기는 깊이에 따라 조금씩 바꾼다. 밝은 끝은 순간 이동 방향을 향하며, 화면 밖으로 나간 입자는 반대편 화면 밖에서 다시 들어온다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101820');\n  let t = millis()/1000;\n  for (let i = 0; i < 11; i++) {\n    let x = (i*17 + t*34)%188 - 14;\n    let a = x*0.09 + i*0.27;\n    let y = 80 + 18*sin(a);\n    fill('#63e5d3');\n    circle(x, y, 5 + 2*cos(a));\n    fill('#cefff4');\n    circle(x+4, y+3*cos(a), 2);\n  }\n}"
+          },
+          {
+            "id": "pass_through",
+            "name": "서로를 통과하기",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "교차점은 입자가 쌓이는 곳이 아니라 두 방향이 잠깐 동시에 보이는 곳이다.",
+            "mechanism": "청록 입자는 왼쪽 위에서 오른쪽 아래로, 호박 입자는 오른쪽 위에서 왼쪽 아래로 흐르도록 두 전진 축을 화면 중앙에서 교차시킨다. 중앙 부근에서는 입자를 조금 투명하게 겹쳐 그리고, 거리나 충돌에 따라 속도나 궤도를 바꾸지 않는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101820');\n  let t = millis()/1000;\n  for (let d of [1, -1]) {\n    for (let i = 0; i < 8; i++) {\n      let s = ((t*36+i*24)%192)-96;\n      let x = 80+d*s;\n      let y = 80+s*0.67;\n      let c = color(d === 1 ? '#63e5d3' : '#ffc077');\n      c.setAlpha(abs(s)<19 ? 150 : 255);\n      fill(c);\n      circle(x, y, 7);\n    }\n  }\n}"
+          },
+          {
+            "id": "pulse_release",
+            "name": "파동처럼 풀려나기",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "꾸준한 흐름을 짧은 방출과 쉼이 반복되는 리듬으로 바꾼다. 아무 입자도 지나가지 않는 간격이 다음 무리의 도착을 예고한다.",
+            "mechanism": "각 흐름의 입구에서 한 묶음을 짧은 간격으로 내보낸 뒤, 다음 묶음이 나올 때까지 더 길게 쉰다. 나온 입자는 지정된 축을 따라 일정한 속도로 회전하며 전진하고, 출구에서 사라진다. 나선의 밝은 끝은 이동 방향을 향한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101820');\n  let t = millis()/1000;\n  for (let i = 0; i < 6; i++) {\n    let age = (t+4-i*0.11)%4;\n    let x = -8+age*76;\n    let a = age*10+i*0.4;\n    if (x > 168) continue;\n    fill('#63e5d3');\n    circle(x, 80+12*sin(a), 5+2*cos(a));\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "flow_to_bursts",
+            "description": "끊임없이 이어지는 흐름을 띄엄띄엄 지나가는 입자 무리로 바꾼다. 교차 수로에서는 두 무리가 중앙에 함께 도착하도록 양쪽 방출 박자를 맞춘다.",
+            "replaces": [
+              "corkscrew_drift"
+            ],
+            "with": [
+              "pulse_release"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "one_current",
+          "name": "한 방향의 물결",
+          "concept": "청록색 나선 입자만 화면 중앙의 넓고 낮은 띠를 따라 왼쪽에서 오른쪽으로 흐른다. 서로 다른 회전 위상 덕분에 띠 안에서는 입자가 계속 자리를 바꾸지만, 전체 흐름은 한 방향으로 이어진다.",
+          "entities": [
+            {
+              "id": "teal_grain",
+              "members": [],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "corkscrew_drift",
+              "targets": [
+                "teal_grain"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "opposed_currents",
+          "name": "엇갈리는 물결",
+          "concept": "청록 입자와 호박 입자가 각각 반대쪽을 향해 회전하며 전진한다. 두 흐름은 중앙에서 잠깐 겹치지만 섞여 다른 색이 되거나 한쪽으로 쓸려가지 않고, 각자의 방향을 유지한 채 화면을 빠져나간다.",
+          "entities": [
+            {
+              "id": "teal_grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "amber_grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "crossing",
+              "members": [
+                "teal_grain",
+                "amber_grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "corkscrew_drift",
+              "targets": [
+                "teal_grain",
+                "amber_grain"
+              ],
+              "override": {}
+            },
+            {
+              "id": "pass_through",
+              "targets": [
+                "crossing",
+                "teal_grain",
+                "amber_grain"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "one_current",
+    "outputs": {},
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "one_current": {
+        "corkscrew_drift": {
+          "x": 0,
+          "y": 0
+        },
+        "teal_grain": {
+          "x": 330,
+          "y": 0
+        }
+      },
+      "opposed_currents": {
+        "corkscrew_drift": {
+          "x": 0,
+          "y": 0
+        },
+        "pass_through": {
+          "x": 0,
+          "y": 250
+        },
+        "teal_grain": {
+          "x": 330,
+          "y": 0
+        },
+        "amber_grain": {
+          "x": 330,
+          "y": 250
+        },
+        "crossing": {
+          "x": 660,
+          "y": 125
+        }
+      }
+    },
+    "lens": null
+  }
+}

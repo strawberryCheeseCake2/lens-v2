@@ -190,7 +190,7 @@ button.ghost { background: transparent; color: var(--muted); }
 button.link { border: none; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
 .out-title { margin-right: 4px; }
 
-/* alternatives & overrides */
+/* alternatives */
 .alt-card {
   display: flex; gap: 6px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px;
   background: #f1effd; border-color: #d4cff5; cursor: pointer; font-size: 12px;
@@ -201,11 +201,6 @@ button.link { border: none; background: none; padding: 0; color: var(--accent); 
 .alt-apply { padding: 2px 8px; font-size: 11px; flex: none; }
 .alt-big { font-size: 14px; padding: 8px 10px; background: #f4f2ff; border-radius: 8px; }
 .badge-alt { background: var(--accent); }
-.ovr-badge { font-size: 10.5px; color: #8a5a00; background: #fff1db; border-radius: 8px; padding: 0 5px; margin-left: 6px; }
-.ovr-note { font-weight: 400; color: #8a5a00; }
-.scope { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.scope button { flex: 1; border: none; border-radius: 0; font-size: 12px; }
-.scope button.on { background: var(--primary); color: #fff; }
 .dot-entity, .dot-behavior { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
 .dot-entity { background: var(--entity); }
 .dot-behavior { background: var(--behavior); }
@@ -369,6 +364,8 @@ main.lens-mode .graph { flex: 0 0 34%; }
 .lens-zoom-dot.built { background: currentColor; opacity: 1; }
 .lens-zoom-dot.building { border-style: dashed; animation: lens-spin 1.2s linear infinite; opacity: 1; }
 @keyframes lens-spin { to { transform: rotate(360deg); } }
+.lens-code { display: flex; flex-direction: column; gap: 4px; }
+.lens-code textarea { height: 260px; resize: vertical; width: 100%; box-sizing: border-box; }
 .lens-hint { font-size: 12px; color: #3d3399; background: #f1effd; border: 1px solid #d4cff5; border-radius: 6px; padding: 6px 10px; }
 .lens-error { display: flex; gap: 8px; align-items: flex-start; background: #fdecea; border: 1px solid #f3c4bd; border-radius: 6px; padding: 6px 10px; }
 .lens-error pre { flex: 1; margin: 0; white-space: pre-wrap; font-size: 11px; color: var(--danger); }

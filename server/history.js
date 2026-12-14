@@ -17,7 +17,8 @@ function summarize(file, entry) {
     prompt: typeof vars.prompt === 'string' ? vars.prompt.slice(0, 300) : '',
     title: entry.output?.title || null,
     label: entry.app_meta?.label || null,
-    has_state: !!entry.app_state,
+    // Only snapshots of the canvas model can be restored.
+    restorable: !!entry.app_state?.plan?.canvas,
   };
 }
 

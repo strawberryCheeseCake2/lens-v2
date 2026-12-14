@@ -1,7 +1,7 @@
 Artwork prompt:
 {{prompt}}
 
-Structure (the active preset):
+Structure (the canvas: what the artist has assembled):
 {{structure}}
 
 The artist's concern when the lens was made:
@@ -24,3 +24,6 @@ What the artist has set so far:
 
 The artist's request:
 {{request}}
+
+The artist's marks on the lens, drawn with the request:
+{{annotation}}

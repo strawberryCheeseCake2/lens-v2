@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { TAGS, findMaterial, presetHas, presetEntry, alternativesOf, canApply } from '../structure.js';
+import { TAGS, findMaterial, presetHas, canApply } from '../structure.js';
 import SketchFrame from './SketchFrame.jsx';
 import { lensesOf } from '../lens.js';
 import { AltSummary } from './PalettePanel.jsx';
@@ -66,7 +66,7 @@ function ThumbEditor({ item, busy, onApply, onRedraw, note }) {
   );
 }
 
-function Overview({ plan, preset, onChangeMeta, onChangePreset, onDuplicatePreset, onDeletePreset }) {
+function Overview({ plan, preset, onChangeMeta, onChangePreset, onRenamePreset, onDeletePreset }) {
   return (
     <div className="inspector">
       <h3>Artwork</h3>
@@ -78,26 +78,31 @@ function Overview({ plan, preset, onChangeMeta, onChangePreset, onDuplicatePrese
       </Field>
       {preset && (
         <div className="section">
-          <h3>Preset</h3>
-          <Field label="Name">
-            <input value={preset.name} onChange={(e) => onChangePreset({ name: e.target.value })} />
-          </Field>
-          <Field label="Concept">
+          <h3>Canvas</h3>
+          <Field label="Reading (sent with the structure; empty: the artwork's concept)">
             <textarea rows={4} value={preset.concept} onChange={(e) => onChangePreset({ concept: e.target.value })} />
           </Field>
-          <div className="row">
-            <button onClick={onDuplicatePreset}>Duplicate preset</button>
-            <button className="danger" onClick={onDeletePreset} disabled={plan.presets.length < 2}>
-              Delete preset
-            </button>
-          </div>
+        </div>
+      )}
+      {plan.presets.length > 0 && (
+        <div className="section">
+          <h3>Presets</h3>
+          <div className="muted small">Assemblies of palette materials. Loading one puts it on the canvas; editing the canvas never changes a preset.</div>
+          {plan.presets.map((p) => (
+            <div key={p.id} className="row">
+              <input value={p.name} onChange={(e) => onRenamePreset(p.id, e.target.value)} />
+              <button className="danger" onClick={() => onDeletePreset(p.id)}>
+                Delete
+              </button>
+            </div>
+          ))}
         </div>
       )}
       <p className="muted small">
-        Click a node or a palette card to edit it. Drag a palette card onto the graph to add it to this preset. Drag from a behavior's
-        right handle to an entity to make it a target; drag from an entity to another entity to make it a member of that collection.
-        Select a node or edge and press Delete to remove it from this preset (the material stays in the palette). An alternative's Apply
-        takes its “replaces” materials out of this preset and puts its “with” materials in, carrying links over.
+        Click a node or a palette card to edit it. Drag a palette card onto the canvas to add it. Drag from a behavior's right handle
+        to an entity to make it a target; drag from an entity to another entity to make it a member of that collection. Select a node
+        or edge and press Delete to remove it from the canvas (the material stays in the palette). An alternative's Apply takes its
+        “replaces” materials off the canvas and puts its “with” materials on, carrying links over.
       </p>
     </div>
   );
@@ -159,8 +164,6 @@ function AlternativeInspector({ plan, preset, alt, onChangeAlternative, onApplyA
 
 export default function Inspector(props) {
   const { plan, preset, resolved, selectedId, busyIds, onSelect } = props;
-  const [scope, setScope] = useState('palette');
-  useEffect(() => setScope('palette'), [selectedId, preset?.id]);
 
   const alt = plan.palette.alternatives.find((a) => a.id === selectedId);
   if (alt) return <AlternativeInspector {...props} alt={alt} />;
@@ -170,29 +173,10 @@ export default function Inspector(props) {
   const { item, type } = found;
   const isEntity = type === 'entity';
   const inPreset = presetHas(preset, item.id);
-  const entry = presetEntry(preset, item.id);
-  const override = entry?.override || {};
-  const linked = isEntity ? resolved.entities.find((e) => e.id === item.id) : resolved.behaviors.find((b) => b.id === item.id);
-  const alts = alternativesOf(plan, item.id);
 
-  // Content scope: the palette default (shared by every preset), or this preset's version.
-  const local = scope === 'preset' && inPreset;
-  const shown = local ? { ...item, ...override } : item;
-  const set = (patch) => (local ? props.onOverride(item.id, patch) : props.onChangeMaterial(item.id, patch));
-  const note = (key) => {
-    if (!(key in override)) return null;
-    return local ? (
-      <span className="ovr-note">
-        {' '}
-        · changed here{' '}
-        <button type="button" className="link" onClick={() => props.onOverride(item.id, { [key]: undefined })}>
-          reset
-        </button>
-      </span>
-    ) : (
-      <span className="ovr-note"> · “{preset.name}” uses its own</span>
-    );
-  };
+  // An edit changes the material itself, wherever it is used.
+  const shown = item;
+  const set = (patch) => props.onChangeMaterial(item.id, patch);
 
   return (
     <div className="inspector">
@@ -203,94 +187,59 @@ export default function Inspector(props) {
         <button onClick={() => onSelect(null)}>Close</button>
       </div>
 
-      {/* ---- this preset ---- */}
+      {/* ---- on the canvas ---- */}
       <div className="section preset-box">
         <div className="row spread">
-          <strong>In “{preset?.name}”</strong>
+          <strong>{inPreset ? 'On the canvas' : 'Not on the canvas'}</strong>
           {inPreset ? (
-            <button onClick={() => props.onRemoveFromPreset(item.id)}>Remove from preset</button>
+            <button onClick={() => props.onRemoveFromPreset(item.id)}>Remove from canvas</button>
           ) : (
             <button className="primary" onClick={() => props.onAddToPreset(item.id)}>
-              Add to preset
+              Add to canvas
             </button>
           )}
         </div>
-        {inPreset && isEntity && linked.kind === 'collection' && (
-          <Field label="Members (this preset)">
-            <IdChecklist
-              options={resolved.entities.filter((e) => e.id !== item.id)}
-              value={linked.members}
-              onChange={(members) => props.onChangeLinks(item.id, { members })}
-              empty="no other entities in this preset"
-            />
-          </Field>
-        )}
-        {inPreset && !isEntity && (
-          <Field label="Targets (this preset)">
-            <IdChecklist
-              options={resolved.entities}
-              value={linked.targets}
-              onChange={(targets) => props.onChangeLinks(item.id, { targets })}
-              empty="no entities in this preset"
-            />
-          </Field>
-        )}
-        {!inPreset && <div className="muted small">Not used in this preset.</div>}
-      </div>
-
-      {/* ---- alternatives ---- */}
-      <div className="section">
-        <div className="row spread">
-          <strong>Alternatives</strong>
-          <button className="pal-new" onClick={props.onNewAlt}>
-            + new from this
-          </button>
-        </div>
-        {!alts.length && <div className="muted small">none</div>}
-        {alts.map((a) => (
-          <div key={a.id} className="alt-row">
-            <button className="link" onClick={() => onSelect(a.id)} title={a.description}>
-              <AltSummary plan={plan} alt={a} />
-            </button>
-            {canApply(preset, a) && <button onClick={() => props.onApplyAlt(a.id)}>Apply</button>}
-          </div>
-        ))}
       </div>
 
       {/* ---- content ---- */}
       <div className="section">
-        <div className="scope">
-          <button className={!local ? 'on' : ''} onClick={() => setScope('palette')}>
-            Palette default
-          </button>
-          <button className={local ? 'on' : ''} disabled={!inPreset} onClick={() => setScope('preset')} title={inPreset ? '' : 'Not in this preset'}>
-            Only in “{preset?.name}”
+        <div className="row spread">
+          <span />
+          <button
+            className="small"
+            disabled={!props.onDesignMaterial || props.designingIds?.has(item.id) || !(shown.name.trim() || shown.description.trim())}
+            onClick={async () => {
+              const r = await props.onDesignMaterial(item.id, shown, type);
+              if (!r) return;
+              const name = shown.name.trim() ? shown.name : r.name;
+              set(isEntity ? { name, description: r.description, appearance: r.appearance } : { name, tags: r.tags, description: r.description, mechanism: r.mechanism });
+            }}
+            title={`Write a name or a short description, then let the AI fill in ${isEntity ? 'description and appearance' : 'tags, description and mechanism'} to fit this artwork`}
+          >
+            {props.designingIds?.has(item.id) ? 'Autocompleting…' : '✦ Autocomplete with AI'}
           </button>
         </div>
-        <div className="muted small">
-          {local ? 'Edits here apply to this preset only; the palette default stays.' : 'Edits here change the default, used by every preset that does not change the field itself.'}
-        </div>
-        <Field label="Name" note={note('name')}>
+        <Field label="Name">
           <input value={shown.name} onChange={(e) => set({ name: e.target.value })} />
         </Field>
         {isEntity ? (
           <>
-            <Field label="Kind" note={note('kind')}>
-              <select value={shown.kind} onChange={(e) => props.onSetKind(item.id, e.target.value, local ? 'preset' : 'palette')}>
+            <Field label="Kind">
+              <select value={shown.kind} onChange={(e) => props.onSetKind(item.id, e.target.value)}>
                 <option value="primitive">primitive</option>
                 <option value="collection">collection</option>
               </select>
             </Field>
-            <Field label="Description" note={note('description')}>
+            <Field label="Description">
               <textarea rows={4} value={shown.description} onChange={(e) => set({ description: e.target.value })} />
             </Field>
-            <Field label="Appearance" note={note('appearance')}>
+            <Field label="Appearance">
               <textarea rows={5} value={shown.appearance} onChange={(e) => set({ appearance: e.target.value })} />
             </Field>
           </>
         ) : (
           <>
-            <Field label="Tags" note={note('tags')}>
+            <Field label="Tags">
               <div className="tags">
                 {TAGS.map((t) => (
                   <button
@@ -304,10 +253,10 @@ export default function Inspector(props) {
                 ))}
               </div>
             </Field>
-            <Field label="Description" note={note('description')}>
+            <Field label="Description">
               <textarea rows={4} value={shown.description} onChange={(e) => set({ description: e.target.value })} />
             </Field>
-            <Field label="Mechanism" note={note('mechanism')}>
+            <Field label="Mechanism">
               <textarea rows={6} value={shown.mechanism} onChange={(e) => set({ mechanism: e.target.value })} />
             </Field>
           </>
@@ -346,7 +295,7 @@ export default function Inspector(props) {
 
       {shown.artist_data ? (
         <div className="section">
-          <Field label="Hand-made data (from a lens)" note={note('artist_data')}>
+          <Field label="Hand-made data (from a lens)">
             <pre className="artist-data">{shown.artist_data.length > 600 ? `${shown.artist_data.slice(0, 600)}…` : shown.artist_data}</pre>
           </Field>
           <button className="ghost small" onClick={() => set({ artist_data: '' })} title="Generate will no longer use this data">
@@ -358,9 +307,9 @@ export default function Inspector(props) {
       <ThumbEditor
         item={shown}
         busy={busyIds.has(item.id)}
-        note={note('thumbnail_code')}
+       
         onApply={(code) => set({ thumbnail_code: code })}
-        onRedraw={() => props.onRedraw(item.id, local ? 'preset' : 'palette')}
+        onRedraw={() => props.onRedraw(item.id)}
       />
 
       <div className="row">

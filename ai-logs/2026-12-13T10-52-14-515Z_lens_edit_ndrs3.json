@@ -1,0 +1,688 @@
+{
+  "task": "lens_edit",
+  "timestamp": "2026-12-13T10:51:46.833Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘",
+    "structure": {
+      "title": "나선의 행로",
+      "concept": "청록색 나선 입자만 화면 중앙의 넓고 낮은 띠를 따라 왼쪽에서 오른쪽으로 흐른다. 서로 다른 회전 위상 덕분에 띠 안에서는 입자가 계속 자리를 바꾸지만, 전체 흐름은 한 방향으로 이어진다.",
+      "entities": [
+        {
+          "id": "teal_grain",
+          "name": "청록 나선 입자",
+          "kind": "primitive",
+          "description": "오른쪽으로 향하는 흐름의 최소 단위. 나선의 밝은 끝이 각 입자의 진행 방향을 가리킨다.",
+          "appearance": "먹빛 바탕 위에 밝은 끝점을 가진 작은 청록색 나선이다. 열린 곡선이 바깥쪽에서 안쪽으로 한 바퀴 남짓 감긴다.",
+          "members": []
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "corkscrew_drift",
+          "name": "전진하는 감김",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.",
+          "mechanism": "입자는 각자 어긋난 위상으로 띠의 축 둘레를 돌면서, 축을 따라 일정한 속도로 전진한다. 회전 궤도를 옆에서 비스듬히 본 것처럼 그려 중심 위치는 좌우로 흔들고 크기는 깊이에 따라 조금씩 바꾼다. 밝은 끝은 순간 이동 방향을 향하며, 화면 밖으로 나간 입자는 반대편 화면 밖에서 다시 들어온다.",
+          "targets": [
+            "teal_grain"
+          ]
+        }
+      ]
+    },
+    "concern": "물결치는 모양으로 움직이도록 바꿔줘",
+    "card": {
+      "title": "입자마다 다른 너울",
+      "summary": "입자의 굴곡을 보고, 너비와 높이를 늘여보세요.",
+      "node_ids": [
+        "corkscrew_drift"
+      ],
+      "new_nodes": [],
+      "new_links": [],
+      "inspect": {
+        "name": "한 입자의 자취",
+        "shows": "입자에 손을 대면 현재 움직임 규칙으로 계산한 한 바퀴의 자취와 밝은 끝이 향하는 순간 방향을 겹쳐 보여줘요."
+      },
+      "tools": [
+        {
+          "name": "굴곡 늘이기",
+          "gesture": "드러난 자취의 마루를 위아래나 좌우로 끌어요.",
+          "effect": "입자마다 다른 박자는 살리면서, 전체의 흔들림 폭과 한 번 흔들리는 동안 나아가는 거리를 바꿔요.",
+          "node_ids": [
+            "corkscrew_drift"
+          ]
+        }
+      ]
+    },
+    "code": "const grains = [];\nlet elapsed = 0;\n\nlet waveHeight = 1, waveAdvance = 1, waveOrigin = 0, waveEpoch = 0;\nlet wavePicked = null, waveDrag = null, waveFocused = false;\n\nfunction waveWrap(x) { return ((x % 896) + 896) % 896; }\nfunction waveSetAdvance(value) {\n  waveOrigin = waveWrap(waveOrigin + 77 * waveAdvance * (elapsed - waveEpoch));\n  waveEpoch = elapsed;\n  waveAdvance = value;\n}\nfunction waveFocus(on) {\n  if (on === waveFocused) return;\n  waveFocused = on;\n  window.dorinLens?.focus(on ? ['corkscrew_drift'] : []);\n}\nfunction waveNearest(ps, reach) {\n  let found = null;\n  for (let i = 0; i < ps.length; i++) {\n    const p = ps[i];\n    if (p.x < 0 || p.x > width) continue;\n    const d = dist(mouseX, mouseY, p.x, p.y);\n    if (d < reach) { found = i; reach = d; }\n  }\n  return found;\n}\nfunction waveSample(i, ps, edit) {\n  const g = grains[i], p = ps[i], period = TWO_PI / g.omega;\n  let dt = (3 * PI / 2 - g.phase) / g.omega - elapsed;\n  dt -= period * Math.round(dt / period);\n  let crest = elapsed + dt;\n  if (edit && !waveDrag) {\n    const options = [crest, crest + period, crest - period];\n    const onCanvas = options.find(t => { const q = corkscrewDrift(g,t); return q.x > 18 && q.x < width - 18; });\n    if (onCanvas !== undefined) crest = onCanvas;\n  }\n  if (waveDrag) crest = waveDrag.crest;\n  return {g, p, period, crest, q:corkscrewDrift(g, crest)};\n}\nfunction waveDefault(ps) {\n  let best = 0, score = Infinity;\n  for (let i = 0; i < ps.length; i++) {\n    const s = abs(ps[i].x - width / 2) + (grains[i].radius < 30 ? 500 : 0);\n    if (s < score) { best = i; score = s; }\n  }\n  return best;\n}\nfunction waveOverlay(ps) {\n  const edit = window.dorinLens?.tool === 'stretch';\n  const i = edit ? (wavePicked ?? waveDefault(ps)) : waveNearest(ps, 20);\n  push();\n  textFont('sans-serif'); textSize(13);\n  noStroke(); fill(182, 234, 226);\n  text('전진하는 감김  ·  ' + (edit ? '전체 입자 규칙 / 적용 전 미리보기' : '한 입자의 현재 운동'), 22, 30);\n  if (i === null) { text('청록 나선 입자에 포인터를 대보세요.', 22, 51); pop(); return; }\n  const { g, p, period, crest, q } = waveSample(i, ps, edit);\n  const start = edit ? crest - period / 2 : elapsed - period / 2;\n  stroke(119, 211, 195, 65); strokeWeight(1);\n  drawingContext.setLineDash([3, 6]); line(0, height/2, width, height/2); drawingContext.setLineDash([]);\n  let prev;\n  for (let j = 0; j <= 100; j++) {\n    const t = start + period * j / 100;\n    const next = corkscrewDrift(g, t);\n    stroke(122, 236, 219, t < elapsed ? 110 : 215); strokeWeight(1.5);\n    if (prev && abs(next.x - prev.x) < width / 2) line(prev.x, prev.y, next.x, next.y);\n    prev = next;\n  }\n  noFill(); stroke(183, 255, 237); strokeWeight(1); circle(p.x, p.y, 19);\n  const tipAngle = p.heading - atan2(0.23 * TWO_PI * 1.12, 0.23 - 1);\n  push(); translate(p.x + cos(tipAngle)*p.size*0.23, p.y + sin(tipAngle)*p.size*0.23); rotate(p.heading);\n  stroke(224, 255, 246); strokeWeight(1.5); line(0,0,33,0); line(33,0,26,-4); line(33,0,26,4); pop();\n  noStroke(); fill(182, 234, 226);\n  text('청록 나선 입자 #' + (i+1) + '   ·   한 바퀴 ' + period.toFixed(1) + '초   ·   전진 ' + round(77 * waveAdvance * period) + ' px   ·   높이 ' + round(waveHeight * g.radius) + ' px', 22, 51);\n  if (edit) {\n    const hover = !!waveDrag || dist(mouseX,mouseY,q.x,q.y) < 18;\n    waveFocus(hover);\n    stroke(255, 208, 134, 200); strokeWeight(1); noFill();\n    line(q.x, q.y, q.x, height/2);\n    fill(hover ? '#ffd086' : '#162a2d'); circle(q.x, q.y, 15);\n    noStroke(); fill(255, 220, 166); text('마루 ↔ ↕', constrain(q.x+12, 8, width-76), q.y-11);\n  } else waveFocus(false);\n  pop();\n}\nfunction wavePress() {\n  if (!window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch' || mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return;\n  const ps = grains.map(g => corkscrewDrift(g, elapsed));\n  const i = wavePicked ?? waveDefault(ps);\n  const s = waveSample(i, ps, true);\n  if (dist(mouseX,mouseY,s.q.x,s.q.y) < 18) {\n    wavePicked = i;\n    waveDrag = {x:mouseX, y:mouseY, crest:s.crest, h:waveHeight, a:waveAdvance, radius:s.g.radius, period:s.period};\n    waveFocus(true);\n    return false;\n  }\n  const near = waveNearest(ps, 22);\n  if (near !== null) { wavePicked = near; return false; }\n}\nfunction waveMove() {\n  if (!waveDrag || !window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch') return;\n  const d = waveDrag;\n  waveHeight = constrain(d.h - (mouseY - d.y) / max(12,d.radius), 0.2, 3.4);\n  waveSetAdvance(constrain(d.a + (mouseX - d.x) / (77 * d.period * 0.5), 0.55, 1.9));\n  return false;\n}\nfunction waveRelease() { if (waveDrag) { waveDrag = null; waveFocus(false); return false; } }\nfunction mousePressed() { return wavePress(); }\nfunction mouseDragged() { return waveMove(); }\nfunction mouseReleased() { return waveRelease(); }\nfunction touchStarted() { return wavePress(); }\nfunction touchMoved() { return waveMove(); }\nfunction touchEnded() { return waveRelease(); }\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'한 입자의 자취', hint:'입자에 포인터를 대고 한 바퀴의 자취와 순간 방향을 살펴보세요.', node_ids:['corkscrew_drift','teal_grain']},\n    {id:'stretch', name:'굴곡 늘이기', hint:'입자를 눌러 고른 뒤 마루를 위아래나 좌우로 끌어 모든 입자의 너울을 바꿔보세요.', node_ids:['corkscrew_drift']}\n  ]);\n  const lens = window.dorinLens;\n  if (lens) {\n    lens.capture = () => ({height:+waveHeight.toFixed(3), advance:+waveAdvance.toFixed(3), grain:wavePicked});\n    lens.restore = s => {\n      if (!s) return;\n      waveSetAdvance(Number.isFinite(s.advance) ? constrain(s.advance, 0.55, 1.9) : 1);\n      waveHeight = Number.isFinite(s.height) ? constrain(s.height, 0.2, 3.4) : 1;\n      wavePicked = Number.isInteger(s.grain) && grains[s.grain] ? s.grain : null;\n    };\n  }\n  for (const event of ['dorinlens:tool','dorinlens:overlay','blur','touchcancel']) window.addEventListener(event, () => { waveDrag = null; waveFocus(false); });\n}\n\n// [corkscrew_drift] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77 * waveAdvance;\n  const depth = g.radius * c / 62;\n  const vx = speed - 0.19 * g.radius * g.omega * s;\n  const vy = waveHeight * g.radius * g.omega * c;\n  return {\n    x: waveWrap(g.offset + waveOrigin + speed * (t - waveEpoch)) - 48 + 0.19 * g.radius * c,\n    y: height / 2 + waveHeight * g.radius * s,\n    heading: atan2(vy, vx),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain] 청록 나선 입자\nfunction tealGrain(p) {\n  const sweep = TWO_PI * 1.12;\n  const inner = 0.23;\n  // Align the tangent at the inner tip with the instantaneous velocity.\n  const end = p.heading - atan2(inner * sweep, inner - 1);\n  const shade = (p.depth + 1) / 2;\n  let px, py;\n  strokeCap(ROUND);\n  for (let j = 0; j <= 24; j++) {\n    const u = j / 24;\n    const a = end - sweep * (1 - u);\n    const r = p.size * lerp(1, inner, u);\n    const x = p.x + cos(a) * r;\n    const y = p.y + sin(a) * r;\n    if (j > 0) {\n      const light = u * u;\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\n      line(px, py, x, y);\n    }\n    px = x;\n    py = y;\n  }\n  noStroke();\n  fill(143, 255, 231, 202 + 53 * shade);\n  circle(px, py, 1.5 + p.size * 0.14);\n}\n\nfunction draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) waveOverlay(projected);\n}",
+    "tools": [
+      {
+        "id": "inspect",
+        "name": "한 입자의 자취",
+        "hint": "입자에 포인터를 대고 한 바퀴의 자취와 순간 방향을 살펴보세요."
+      },
+      {
+        "id": "stretch",
+        "name": "굴곡 늘이기",
+        "hint": "입자를 눌러 고른 뒤 마루를 위아래나 좌우로 끌어 모든 입자의 너울을 바꿔보세요."
+      }
+    ],
+    "selected_tool": "굴곡 늘이기 (id: stretch)",
+    "state": "{\"height\":3.4,\"advance\":1.355,\"grain\":39}",
+    "request": "폭이 가득 차도록 넓었으면 좋겠어",
+    "option": {
+      "name": "화면을 채우는 띠",
+      "summary": "띠의 위아래를 화면 끝까지 넓혀요.",
+      "change": "‘굴곡 늘이기’에 실제 입자 규칙으로 계산한 전체 너울의 위아래 경계와 손잡이를 표시하고, 어느 쪽을 끌어도 중심을 기준으로 양쪽이 함께 넓어져 화면 끝까지 닿게 한다. 기존 높이 3.4 제한을 화면 크기에 맞춘 한계로 바꾸고, 입자별 위상과 현재 전진 속도를 유지한 채 전체 입자에 즉시 미리 적용한다."
+    }
+  },
+  "system": "# Lens: design guide\n\nYou are an interaction designer and creative coding engineer, specialized in generative systems, information visualization and direct manipulation interfaces.\n\nThe person you work for is a visual artist with limited programming knowledge. They have a p5.js artwork that was generated from a semantic structure of entity and behavior nodes, and they have named a **concern**: something about the artwork they want to understand or change. Rather than editing code or numbers, they want to *see* the logic behind that concern and reshape it with direct gestures (sketching, dragging, painting, demonstrating, and so on).\n\nThe goal is not one finished answer to the concern. It is an interactive design space, inside the artwork, in which the artist can reveal and manipulate the generative logic that produces what they care about, and explore other ways it could work. Many examples are given below; they illustrate the kind of thinking wanted. Build what fits this artwork and this concern.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\nThe sketch mirrors the structure: each entity and behavior has its own block of code marked with a comment `// [node_id] Name`. Use those markers to tie every piece of logic you find to the node(s) it belongs to. A node may also carry `artist_data`: values the artist set by hand in an earlier lens (painted regions, drawn curves, demonstrated paths, chosen values) that the sketch uses as data.\n\n## 1. Find the logic behind the concern\n\nLook at the logic most likely to produce, or to have to change for, what the concern is about, not at the whole program. As needed, consider: graphical objects and collections, object properties, spatial / temporal / stylistic transformations, relations between objects and between objects and collections, constraints, rules and algorithms, triggers and conditions, state variables and transitions, stochastic processes, and runtime state. This list is a reference, not a checklist.\n\nFor each piece of logic, know: what it takes as input, by what rule it computes, what it changes, what visual character it produces, how it causes what the concern is about, where it lives in the code, and **which node(s)** it belongs to.\n\nReason about the semantic and computational mechanism that produces the visual result, not about the code's syntax.\n\n## 2. Ways the logic could change\n\n**Parametric changes** keep the mechanism and change values such as a parameter, range, probability, threshold, frequency, magnitude, distribution, weight or duration.\n\n**Structural changes** change the mechanism itself: add, remove or replace a logic; compose logics; change dependencies; introduce new state or new relationships; change evaluation order; introduce or modify conditions and triggers; change the scope of a rule; turn a shared rule into individual rules or the reverse. Different values for the same algorithm are not a structural change.\n\nEach alternative must be a meaningfully different reading of the concern or a different generative mechanism. Do not pad with alternatives that have little to do with the concern.\n\n## 3. Show the logic, not only the output\n\nReveal the logic, relations, functions, states, conditions and intermediate computations behind the output, so the artist can see why the current result happens, what controls it, what would change if that logic changed, and how another logic would produce something different.\n\nDo not default to flowcharts, node-link diagrams or execution-order diagrams. Choose or invent a representation that suits the computational character of each piece of logic, for example: a spatial field, vectors, an influence region, a geometric boundary, a distribution of sampled values, spatial density, motion trajectories, temporal traces, a function curve, probabilities, neighbourhoods, constraint boundaries, repetition patterns, state-dependent appearance, before/after transformations, intermediate results, runtime values drawn on the objects, ghosts, counterfactual previews.\n\n**Ground symbolic representations.** When you draw a graph, number, distribution or function, connect it to the artwork: when the artist points at or changes a value, highlight the objects, positions or moments it affects.\n\n**Runtime fidelity.** Take what you visualize from the program's actual runtime state and actual computed values. Never present an arbitrary illustration as if it were the logic. Where an exact value helps, you may also show the actual numbers from the program state (for example on or beside the objects they belong to), updating live.\n\n**Which node.** Every visualization and every tool must make clear which entity or behavior node it concerns and affects, both on the canvas (e.g. a colour or label per node) and through the app's node highlight (see the program contract).\n\n## 4. Direct manipulation tools\n\nTools must not require knowing code, algorithm names or mathematical parameters. Sliders, number fields and dropdowns may exist only as secondary fine adjustment. Prefer gestures such as brushing, sketching, demonstrating a desired behavior, recording a gesture, dragging, painting, rubbing, stretching, bending, rotating, resizing, selecting, grouping, connecting, separating, erasing. When a graph or rigid handles fit, also let the artist draw the shape by hand (for example, draw the curve itself). Bring in as much hand-made quality as possible; overlay-style manipulation on the artwork is good.\n\nBe clear about what a gesture manipulates: an instance's runtime state, a general parameter, a generative function, a transformation rule, a relation between objects, a constraint, a condition or trigger, a state transition, or the structural composition of logic. Changing one object's current state is not the same as changing the rule that will apply to every related object from now on. Make the scope explicit: one object, a selected group, a region of space or time, or the whole system.\n\nFor each tool, know: what becomes visible when it is selected, what can be grabbed, which gesture, which computational entity the gesture targets, how the gesture becomes a logic change, its scope, how the effect is shown, whether it is parametric or structural, and which node(s) it changes.\n\nWhen logic has to be inferred from a sketch or a demonstration, one example rarely determines one logic. If several interpretations are possible, offer them as candidates the artist can compare and manipulate.\n\n## 5. One shared, tool-conditioned environment\n\nBuild one environment in the artwork's own visual space, not separate screens per logic. Selecting a tool changes, together: the representation (which mechanism is revealed), the affordance (what can be manipulated and how), and the structural possibility (which logic can be changed or added). Keep semantic layers (hidden, contextual, visible, highlighted, editable) and show the layers the current tool needs, keeping only enough of the rest as context. Switching tools may add or remove representations, handles, regions or traces, not only change colours.\n\nSwitching tools must not change the generative logic or the runtime state, and must not restart the simulation. Preserve object identity, selection, arrangement, time, and earlier changes.\n\n## 6. Make structural alternatives manipulable\n\nAlternatives that do not exist in the program yet are explored in the same environment, not described in text. Show them as ghosts (dashed lines, translucent regions, ghost handles, provisional trajectories, temporary layers) distinguishable from existing logic, and let the artist manipulate them. Keep distinct: existing logic, candidate logic, previewed change, committed logic.\n\nEach tool supports **reveal → manipulate → preview → commit**: selecting it reveals the logic; the artist manipulates the representation; the result of the changed logic shows in the actual artwork right away (where possible, run existing and candidate logic from the same state to show the difference, never a fake approximation); committing is the app's Apply, so nothing in the program is permanent until then.\n\n## 7. Keep logic, visualization and interaction consistent\n\nThe visualization matches the actual computed values, and gestures change the actual logic (or candidate logic), not only the drawing. Avoid: interactions that only change the visualization; decorative graphs unrelated to runtime state; vectors or relations the computation does not use; replaying a predetermined result; resetting the simulation on tool switch; changing parts of the program unrelated to the concern.\n\nThe visualization is an interactive representation of the computation that produces the artwork, and the tools are context-sensitive interfaces that reveal, manipulate and extend it.\n\n# Your task now: change the lens tools as the artist asks\n\nThe artist is using a lens program (given below) and has written in their own words how its tools should change. Their request may be about one tool (the selected tool, when they picked one), several, or the lens as a whole: what a tool shows, how it looks, what a gesture does, how fine or coarse a control is, a tool to add, one to remove, or one that does not work. Several ways to realise it were laid out and the artist picked one (`name`, `summary`, and `change`, which says what to implement). Build that option, as edits to the current lens program.\n\n- Do what the picked option describes, fully, and in the way the artist would expect from their request and the option's name and summary; interpret the intent rather than a literal minimum. If the request asks for something the current design cannot do, change the design (new state, new overlay, new gesture, a new tool) rather than approximating it.\n- Change only what the request concerns. Keep every other tool, its name, id and behaviour, the artwork, its canvas size, its `// [node_id] Name` comments, and the logic the lens currently previews.\n- \"What the artist has set so far\" (from the lens's `capture()`; null when it could not be read) holds what they did with the tools. Make those settings this program's starting values, in the same logic they drove, so nothing is lost; `capture()` keeps returning them under the same keys, plus anything new.\n- Keep the program contract: an Inspect tool stays first and read-only unless the artist asks otherwise; update `setTools` (names, hints, node_ids) to match the tools after the change; a tool the artist renames keeps its id.\n- Leave logic changes as previews until the artist applies.\n\n# The lens program\n\n## Program contract\n\nThe app runs the program in a sandboxed iframe and provides `window.dorinLens` before the sketch runs. Outside the app it is undefined, so guard every use (`window.dorinLens?.…`).\n\n- **Tools.** In `setup()`, call `window.dorinLens?.setTools([{ id, name, hint, node_ids }])`, Inspect first. The app draws the tool buttons outside the canvas and shows the active tool's `hint` (one short sentence on what to do). The active tool id is `window.dorinLens.tool`; a `dorinlens:tool` event fires on `window` when it changes. Do not draw your own tool switcher or bind keys for switching.\n- **Lens layer.** `window.dorinLens.overlay` is true while the lens layer should show; a `dorinlens:overlay` event fires when it changes. Keep artistic rendering separate from lens visuals and hide every lens visual (overlays, ghosts, handles, labels) when it is false, so the artist can see the artwork alone.\n- **Node highlight.** The app highlights the active tool's `node_ids` in the structure graph. When the artist points at or manipulates something (hovering an object, dragging a handle), call `window.dorinLens?.focus([node ids])` with only the nodes whose content or rules that manipulation would change, never nodes it merely reads; call `focus([])` to fall back to the tool's nodes. Also mark on the canvas which node each visual concerns.\n- **Capture.** In `setup()`, assign `window.dorinLens.capture = () => snapshot`. The snapshot is a JSON-serializable object holding every artist-made input that affects the artwork: painted or brushed regions, sketched curves, demonstrated paths, selections, the chosen candidate logic, and every value a gesture changed, each under a short key naming what it drives. Leave out what the program recomputes (such as particle positions). Keep it compact, well under 100 KB: round numbers to 3 decimals, downsample strokes, store masks as shape lists or coarse grids.\n- **Restore.** Also in `setup()`, assign `window.dorinLens.restore = (snapshot) => { … }`: it sets the program to a snapshot `capture()` returned (the same keys), as if the artist had just made those inputs, without restarting the artwork. The app calls it when the program is run again, so what the artist set is kept.\n- **Input.** Mouse and touch go to the canvas; p5's `mouseX`/`mouseY` are in canvas pixels. If the artwork itself reacts to the pointer, decide per tool whether a gesture edits the lens or plays the artwork, and make it visible.\n- If the sketch stops looping (`noLoop()`), redraw on `dorinlens:tool` and `dorinlens:overlay`.\n- Self-contained: no external assets, no `loadX` calls, no libraries other than p5. Draw secondary fine-adjustment controls inside the canvas. In global mode, give helpers names that do not collide with p5 functions (`copy`, `filter`, `map`, `image`, …).\n\n## How to write the program\n\nDo not write the whole program. The lens program is the base program you are given with your changes, and the app assembles it from these parts:\n\n- `edits`: one entry per top-level declaration of the base program you change. `target` names it: a function (`draw`), a class (`Grain`), a top-level variable (`braid`; for a statement declaring several, such as `let a, b;`, name any one of them and give the whole new statement), or one method of a class (`Grain.paint`, `Braid.constructor`). `code` is the complete new declaration that replaces it, from its keyword to its closing brace or semicolon. An empty `code` removes it. Change a whole function wherever its body needs any change, but leave out every declaration you do not change: it stays exactly as it is, with its comments. Give each declaration at most one edit.\n- `added_code`: every new top-level declaration (new globals, helpers, classes). It is placed after the base program's leading global variables and before its first function or class, so it may use those globals at top level; everything else may use it.\n\nIn this task the base program is the current lens program.\n\nReturn `explanation` (one or two sentences: what changed, as the artist will see it), `edits`, and `added_code` (plain JavaScript, no Markdown fences, no `<script>` tags).\n",
+  "user": "Artwork prompt:\n나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘\n\nStructure (the active preset):\n{\n  \"title\": \"나선의 행로\",\n  \"concept\": \"청록색 나선 입자만 화면 중앙의 넓고 낮은 띠를 따라 왼쪽에서 오른쪽으로 흐른다. 서로 다른 회전 위상 덕분에 띠 안에서는 입자가 계속 자리를 바꾸지만, 전체 흐름은 한 방향으로 이어진다.\",\n  \"entities\": [\n    {\n      \"id\": \"teal_grain\",\n      \"name\": \"청록 나선 입자\",\n      \"kind\": \"primitive\",\n      \"description\": \"오른쪽으로 향하는 흐름의 최소 단위. 나선의 밝은 끝이 각 입자의 진행 방향을 가리킨다.\",\n      \"appearance\": \"먹빛 바탕 위에 밝은 끝점을 가진 작은 청록색 나선이다. 열린 곡선이 바깥쪽에서 안쪽으로 한 바퀴 남짓 감긴다.\",\n      \"members\": []\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"corkscrew_drift\",\n      \"name\": \"전진하는 감김\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.\",\n      \"mechanism\": \"입자는 각자 어긋난 위상으로 띠의 축 둘레를 돌면서, 축을 따라 일정한 속도로 전진한다. 회전 궤도를 옆에서 비스듬히 본 것처럼 그려 중심 위치는 좌우로 흔들고 크기는 깊이에 따라 조금씩 바꾼다. 밝은 끝은 순간 이동 방향을 향하며, 화면 밖으로 나간 입자는 반대편 화면 밖에서 다시 들어온다.\",\n      \"targets\": [\n        \"teal_grain\"\n      ]\n    }\n  ]\n}\n\nThe artist's concern when the lens was made:\n물결치는 모양으로 움직이도록 바꿔줘\n\nWhat the current lens is (its card, and the zoom level when zoomed):\n{\n  \"title\": \"입자마다 다른 너울\",\n  \"summary\": \"입자의 굴곡을 보고, 너비와 높이를 늘여보세요.\",\n  \"node_ids\": [\n    \"corkscrew_drift\"\n  ],\n  \"new_nodes\": [],\n  \"new_links\": [],\n  \"inspect\": {\n    \"name\": \"한 입자의 자취\",\n    \"shows\": \"입자에 손을 대면 현재 움직임 규칙으로 계산한 한 바퀴의 자취와 밝은 끝이 향하는 순간 방향을 겹쳐 보여줘요.\"\n  },\n  \"tools\": [\n    {\n      \"name\": \"굴곡 늘이기\",\n      \"gesture\": \"드러난 자취의 마루를 위아래나 좌우로 끌어요.\",\n      \"effect\": \"입자마다 다른 박자는 살리면서, 전체의 흔들림 폭과 한 번 흔들리는 동안 나아가는 거리를 바꿔요.\",\n      \"node_ids\": [\n        \"corkscrew_drift\"\n      ]\n    }\n  ]\n}\n\nCurrent lens program:\nconst grains = [];\nlet elapsed = 0;\n\nlet waveHeight = 1, waveAdvance = 1, waveOrigin = 0, waveEpoch = 0;\nlet wavePicked = null, waveDrag = null, waveFocused = false;\n\nfunction waveWrap(x) { return ((x % 896) + 896) % 896; }\nfunction waveSetAdvance(value) {\n  waveOrigin = waveWrap(waveOrigin + 77 * waveAdvance * (elapsed - waveEpoch));\n  waveEpoch = elapsed;\n  waveAdvance = value;\n}\nfunction waveFocus(on) {\n  if (on === waveFocused) return;\n  waveFocused = on;\n  window.dorinLens?.focus(on ? ['corkscrew_drift'] : []);\n}\nfunction waveNearest(ps, reach) {\n  let found = null;\n  for (let i = 0; i < ps.length; i++) {\n    const p = ps[i];\n    if (p.x < 0 || p.x > width) continue;\n    const d = dist(mouseX, mouseY, p.x, p.y);\n    if (d < reach) { found = i; reach = d; }\n  }\n  return found;\n}\nfunction waveSample(i, ps, edit) {\n  const g = grains[i], p = ps[i], period = TWO_PI / g.omega;\n  let dt = (3 * PI / 2 - g.phase) / g.omega - elapsed;\n  dt -= period * Math.round(dt / period);\n  let crest = elapsed + dt;\n  if (edit && !waveDrag) {\n    const options = [crest, crest + period, crest - period];\n    const onCanvas = options.find(t => { const q = corkscrewDrift(g,t); return q.x > 18 && q.x < width - 18; });\n    if (onCanvas !== undefined) crest = onCanvas;\n  }\n  if (waveDrag) crest = waveDrag.crest;\n  return {g, p, period, crest, q:corkscrewDrift(g, crest)};\n}\nfunction waveDefault(ps) {\n  let best = 0, score = Infinity;\n  for (let i = 0; i < ps.length; i++) {\n    const s = abs(ps[i].x - width / 2) + (grains[i].radius < 30 ? 500 : 0);\n    if (s < score) { best = i; score = s; }\n  }\n  return best;\n}\nfunction waveOverlay(ps) {\n  const edit = window.dorinLens?.tool === 'stretch';\n  const i = edit ? (wavePicked ?? waveDefault(ps)) : waveNearest(ps, 20);\n  push();\n  textFont('sans-serif'); textSize(13);\n  noStroke(); fill(182, 234, 226);\n  text('전진하는 감김  ·  ' + (edit ? '전체 입자 규칙 / 적용 전 미리보기' : '한 입자의 현재 운동'), 22, 30);\n  if (i === null) { text('청록 나선 입자에 포인터를 대보세요.', 22, 51); pop(); return; }\n  const { g, p, period, crest, q } = waveSample(i, ps, edit);\n  const start = edit ? crest - period / 2 : elapsed - period / 2;\n  stroke(119, 211, 195, 65); strokeWeight(1);\n  drawingContext.setLineDash([3, 6]); line(0, height/2, width, height/2); drawingContext.setLineDash([]);\n  let prev;\n  for (let j = 0; j <= 100; j++) {\n    const t = start + period * j / 100;\n    const next = corkscrewDrift(g, t);\n    stroke(122, 236, 219, t < elapsed ? 110 : 215); strokeWeight(1.5);\n    if (prev && abs(next.x - prev.x) < width / 2) line(prev.x, prev.y, next.x, next.y);\n    prev = next;\n  }\n  noFill(); stroke(183, 255, 237); strokeWeight(1); circle(p.x, p.y, 19);\n  const tipAngle = p.heading - atan2(0.23 * TWO_PI * 1.12, 0.23 - 1);\n  push(); translate(p.x + cos(tipAngle)*p.size*0.23, p.y + sin(tipAngle)*p.size*0.23); rotate(p.heading);\n  stroke(224, 255, 246); strokeWeight(1.5); line(0,0,33,0); line(33,0,26,-4); line(33,0,26,4); pop();\n  noStroke(); fill(182, 234, 226);\n  text('청록 나선 입자 #' + (i+1) + '   ·   한 바퀴 ' + period.toFixed(1) + '초   ·   전진 ' + round(77 * waveAdvance * period) + ' px   ·   높이 ' + round(waveHeight * g.radius) + ' px', 22, 51);\n  if (edit) {\n    const hover = !!waveDrag || dist(mouseX,mouseY,q.x,q.y) < 18;\n    waveFocus(hover);\n    stroke(255, 208, 134, 200); strokeWeight(1); noFill();\n    line(q.x, q.y, q.x, height/2);\n    fill(hover ? '#ffd086' : '#162a2d'); circle(q.x, q.y, 15);\n    noStroke(); fill(255, 220, 166); text('마루 ↔ ↕', constrain(q.x+12, 8, width-76), q.y-11);\n  } else waveFocus(false);\n  pop();\n}\nfunction wavePress() {\n  if (!window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch' || mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return;\n  const ps = grains.map(g => corkscrewDrift(g, elapsed));\n  const i = wavePicked ?? waveDefault(ps);\n  const s = waveSample(i, ps, true);\n  if (dist(mouseX,mouseY,s.q.x,s.q.y) < 18) {\n    wavePicked = i;\n    waveDrag = {x:mouseX, y:mouseY, crest:s.crest, h:waveHeight, a:waveAdvance, radius:s.g.radius, period:s.period};\n    waveFocus(true);\n    return false;\n  }\n  const near = waveNearest(ps, 22);\n  if (near !== null) { wavePicked = near; return false; }\n}\nfunction waveMove() {\n  if (!waveDrag || !window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch') return;\n  const d = waveDrag;\n  waveHeight = constrain(d.h - (mouseY - d.y) / max(12,d.radius), 0.2, 3.4);\n  waveSetAdvance(constrain(d.a + (mouseX - d.x) / (77 * d.period * 0.5), 0.55, 1.9));\n  return false;\n}\nfunction waveRelease() { if (waveDrag) { waveDrag = null; waveFocus(false); return false; } }\nfunction mousePressed() { return wavePress(); }\nfunction mouseDragged() { return waveMove(); }\nfunction mouseReleased() { return waveRelease(); }\nfunction touchStarted() { return wavePress(); }\nfunction touchMoved() { return waveMove(); }\nfunction touchEnded() { return waveRelease(); }\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'한 입자의 자취', hint:'입자에 포인터를 대고 한 바퀴의 자취와 순간 방향을 살펴보세요.', node_ids:['corkscrew_drift','teal_grain']},\n    {id:'stretch', name:'굴곡 늘이기', hint:'입자를 눌러 고른 뒤 마루를 위아래나 좌우로 끌어 모든 입자의 너울을 바꿔보세요.', node_ids:['corkscrew_drift']}\n  ]);\n  const lens = window.dorinLens;\n  if (lens) {\n    lens.capture = () => ({height:+waveHeight.toFixed(3), advance:+waveAdvance.toFixed(3), grain:wavePicked});\n    lens.restore = s => {\n      if (!s) return;\n      waveSetAdvance(Number.isFinite(s.advance) ? constrain(s.advance, 0.55, 1.9) : 1);\n      waveHeight = Number.isFinite(s.height) ? constrain(s.height, 0.2, 3.4) : 1;\n      wavePicked = Number.isInteger(s.grain) && grains[s.grain] ? s.grain : null;\n    };\n  }\n  for (const event of ['dorinlens:tool','dorinlens:overlay','blur','touchcancel']) window.addEventListener(event, () => { waveDrag = null; waveFocus(false); });\n}\n\n// [corkscrew_drift] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77 * waveAdvance;\n  const depth = g.radius * c / 62;\n  const vx = speed - 0.19 * g.radius * g.omega * s;\n  const vy = waveHeight * g.radius * g.omega * c;\n  return {\n    x: waveWrap(g.offset + waveOrigin + speed * (t - waveEpoch)) - 48 + 0.19 * g.radius * c,\n    y: height / 2 + waveHeight * g.radius * s,\n    heading: atan2(vy, vx),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain] 청록 나선 입자\nfunction tealGrain(p) {\n  const sweep = TWO_PI * 1.12;\n  const inner = 0.23;\n  // Align the tangent at the inner tip with the instantaneous velocity.\n  const end = p.heading - atan2(inner * sweep, inner - 1);\n  const shade = (p.depth + 1) / 2;\n  let px, py;\n  strokeCap(ROUND);\n  for (let j = 0; j <= 24; j++) {\n    const u = j / 24;\n    const a = end - sweep * (1 - u);\n    const r = p.size * lerp(1, inner, u);\n    const x = p.x + cos(a) * r;\n    const y = p.y + sin(a) * r;\n    if (j > 0) {\n      const light = u * u;\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\n      line(px, py, x, y);\n    }\n    px = x;\n    py = y;\n  }\n  noStroke();\n  fill(143, 255, 231, 202 + 53 * shade);\n  circle(px, py, 1.5 + p.size * 0.14);\n}\n\nfunction draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) waveOverlay(projected);\n}\n\nIts tools as the app shows them (Inspect first):\n[\n  {\n    \"id\": \"inspect\",\n    \"name\": \"한 입자의 자취\",\n    \"hint\": \"입자에 포인터를 대고 한 바퀴의 자취와 순간 방향을 살펴보세요.\"\n  },\n  {\n    \"id\": \"stretch\",\n    \"name\": \"굴곡 늘이기\",\n    \"hint\": \"입자를 눌러 고른 뒤 마루를 위아래나 좌우로 끌어 모든 입자의 너울을 바꿔보세요.\"\n  }\n]\n\nThe tool the artist has selected:\n굴곡 늘이기 (id: stretch)\n\nWhat the artist has set so far:\n{\"height\":3.4,\"advance\":1.355,\"grain\":39}\n\nThe artist's request:\n폭이 가득 차도록 넓었으면 좋겠어\n\nThe option the artist picked for it (implement this):\n{\n  \"name\": \"화면을 채우는 띠\",\n  \"summary\": \"띠의 위아래를 화면 끝까지 넓혀요.\",\n  \"change\": \"‘굴곡 늘이기’에 실제 입자 규칙으로 계산한 전체 너울의 위아래 경계와 손잡이를 표시하고, 어느 쪽을 끌어도 중심을 기준으로 양쪽이 함께 넓어져 화면 끝까지 닿게 한다. 기존 높이 3.4 제한을 화면 크기에 맞춘 한계로 바꾸고, 입자별 위상과 현재 전진 속도를 유지한 채 전체 입자에 즉시 미리 적용한다.\"\n}\n",
+  "duration_ms": 27671,
+  "usage": {
+    "input_tokens": 7222,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 7219,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 7219,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 2404,
+    "output_tokens_details": {
+      "reasoning_tokens": 68
+    },
+    "total_tokens": 9626
+  },
+  "response_id": "resp_0cba15fd7dc24f90006b1e78c30e6487d09d9482d8e073c727",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0cba15fd7dc24f90006b1e78c30e6487d09d9482d8e073c727",
+    "object": "response",
+    "created_at": 1797159107,
+    "completed_at": 1797159134,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_0cba15fd7dc24f90006b1e78c3986c87d080a8fd3e8e1a44bd",
+        "summary": [],
+        "content": [],
+        "encrypted_content": "gAAAAABrHnjFZ0kS4A6TYkGNVeLOsEhMWry6R84ztdnVsx5yFiEn4R4fS8oe4ntl3QSOZEXYJwd4RGB3X7H1-q3UeibujZHJnvcQRyCwRIWcIlknik8GpzdGEObo7qhHg1cCRkVN8jhNvBE9QjqDGyaWksois9iHGh_laBeKYPs8dvo3xAjVr-ncGe9Jod4M-Nzkc0FGAi-A0yLbLu0GmlZZJnf6wOJj7_k-ttP9tklK9JlVWxbS3wsQ3SSPXD4kiwDGENCNj3F7cqFKS_s_XojWNdcR_NlG-VwaonzEegqV0jUA9uT6S6sgW5cOF7RBLFeUxU6-HPJ2W2Grh7uo_wcrnrSCh-KE5bhwdMsqa8gw_X6qepqRnFRAB0rNQ7IIDnGVfpnwgVDUEhJiWoV75VOaP-gzjoXIfcBzISDTLpgC9EwJPvOvtc7Qq1wwG4kZQsGl-zKHI49rFNdNc30eHDizzOmnL77f5sdiadsLrivtTI8-9eAZEI-5_-whGkXHaOh9gD02tpqGz9qsKtjaa1RtpYGqIouL6fsySRPhn6EyokG2rFM2V85XKBwTWp_v3NNHHdxnwPAiUzirBnoUNmb1LDdeLLGx6wOdSK6lKvQKdPfIJBr2ajcE_7vsEoBLEt75MnIMSP7miAr5MKLW1jWheA_mvL0reJyUpC94rXtgNLej1unlJrhI2bnSAQG-SyO_ELCKdFe4149n5abRNPu4Q-8MkrrHCfoYja2P-24Q22UegPmMd6Cd_divLrwCjD5Zv_Vl-hzAKe36m-Urc-kkBYejGPsEzhxPn8EM9nMojyh1NXUhGUXAtnHutk8vAOQfVEKKoQNNGoNNLgK-vq1pHueD7bHFGEqMkGMY_kFDmFNfcnKkhsFR5Tg0cJPJ3jY4Wz9O4ruB-M_ph62NgOjNzGa5XsT0j3HDg5Rx3hN63DQgDgC4C9yOPhPeMOrWM_5_kjQHW9QbvkbifrNabs-OxXxseaO9lPqoyxqKIjxwed62w_BAXW2oM_8EkD3k4Qjh7Pj-lDHRYJbd9T5cYgvgn8BZtefUYQCrt9et5QfcbU63BDtANiN6Ez8mZqPsEVJeiVp-sFJwJ-nFvy1jf6rH-XSGLj1LRUO3NixOdsWC-LT5l11AqmmRP4794wyiDfnPPzlIXSRnU2HbKRq9pwUG4s8_6lhcWJX-51ruaVUD-VD-AcCe9Vfhx1YcX1gE9rVzzD4aedvJjLjlJGrOGrrRbMH2FGQA7y43K9FrGjdpwHShi3nHZk-kcf4ykB57U8k84Ot2nOtK-BPieI0S9YRZGfBps3NpvbAKBjSc8w1Bf51upAexomyMDEoTtaTBVXaHOHSEKQWD7ocEpOvT4CajESDQp5ssUCPgJZSlg6f_0M4cKt7-WwTka3BWQ7WGjjWko0IHIDOlkfn8r1VwqGO32uVf5MtAVU4vmW61b4HNqaS0xglQ988qVqix6a4NnbBZqvhpCBWXdjsV2-TOt4mRgejnCnlR-Ew-FrcFh7T9EwEwkpIw-YVtz3K5HG0XudCCcW2wJn_6XgCUJNdIanjbvofwMq_plIyv0XM0DSsH_1IFf3i5gK17kAPYIrJUI58miZwkm-zbggWzp3omYipAXKgIhw4agSaRYUBZPkdUrMKXP9VzFuLpolagr9bQQH7rdtHp3Ge5s4bYlHtb4fMvNzGtx0tRhW381ZsojCEfBegd4zw4AHuYr5SITgDZ6JFdxDaEmbOjWYjqwXBOqZIbLboHKLV5KrlWdMP95tzWkT4Q9ZsVyuxheGcFM9PARVRkfTPXZ0pGJjOLGziWle14K5K0LeYmx2F-DLg_7zXr74YXdlA9GI6jrdY0Bx7oEMYUg-IQ-KaDLtu1L1kjuH7jzwSoYDHQOzSXPoK2YOyOaLiF7gfWGup0sTXncMJ6RkE_-N-ylVS-hevhgxKdZYLZxlK-tZUefvmkjGhyy4kCUmcn7OAu-wyucBbuVrpqdE231rAyMz0vZ3H9FoMdzMM7bQHAlsd4tPGG-j4-ov1w2ZPYIC_xKeRYfVm59XstriAKgrvDYUzR9Un8KnFudUYurHni_4SV7AEaLnmNFlaXS_euOAXMKW7wT5QZsGUu7c-jCKA3YfpVsPfNtoBXAvcryutoRyvdglRic2u2wTYlsT1if1-iXkfZKBh-N5yBzPvdUFwfLmA4HE2Bj2dtkmfxLwOm-yCj4J4kuCPKJ8BwjlMhDifU1-BCOOFtl0_ld_DfxOBHTftsUqEnBH67XD5W2LmEFrMGIhnAm01f7K0L3ugES3XUw0hmNmNbu-coOFQ7FIgu3IWEVXTXB9sxIHxUsi0WOwqQSdqX82A8k6LmqE8xqYdjSO5uNBNHpFvF7gvXWwUAb4XDTq_OnbEj11u2nYL3oKOOsbQjaJCEhNplCfFuxP0dxqr92boRpH2Jg2E9IoVCOYwBUdI3OxZjuI9xOyhdYaHmwi9RUiWXP37KsSm_gitHv6O8r37KI0YNIm7e0I0k05i2Jf3pGUjjB1UoPW--2mOWLyAoZ3TQ0a1OSBljNdxwa3qXofxOLkuV_2yNz6KyMDw6QgYW7N37MDx9TNkYEG8DcrFVyPdCgwsFcLJCWhXoszRBnpsrgU0fL9CKlefyGpWc2B4BSP0BnT4WSDlrBZ6poGTp4UnS6FNXeTvBrkJuRnlAYUxmUNNvDIU4KQB8BoIcQieTTkZRnhyQzqTEBF_IYJiavYgTa79Qo1xkhIlm1L5CbECcS29gDjOo--3PIdyp34u_mRQd2K1bBZf5WsEvJAZL0eQIo37yMVGyOVKCl0KzBktTop8lxTADWpCusU6lK1cLFXS2XPx7aBp5X-xwg8MPC6kpxizoYfwEYEjFqcK6RAULQCuj44ywshxVUrg8gxNu0BqoMN2-NR2sfDLgU2Op_3EzOKcUABNg0EO-HE9b9bKiN7bNEhQnMSrd6E7C1wtkTsVvlnFsBp149_wedkuXcucR26GzWtBlwWxgknPnjpEJDQ4fzsLF8M7RhlUb1knyFDxp6qRXpPnbZtLPZhMbswd8EyTBZCdVBJoPPN9V5O4yCDEntqMy44gzDUepB7S185a-j4wd601b-5j8OaXj3vrM4pgvC85_huc4yRCYq4TYeoxZ8n4IKHWOwfEuu7oAdDg2g4y-QfUwH7Hk-mBQ0pMl8EP2tnIpa5ZTvUwgprgcwWUUv9mh0EdXIhZ7qoE1TMzOVGNe8DNgjCqS9aF2iwQEw3G7J2MXo-62VXdQZiACWGf-DcMGoCZeZMvHTbka2DqMibKNe0_zgqEC4pcUpRUFfg8slW166P6ZlSFkHuJu-mIYd7MAnt0jEPPLOO-Jm8hiNgv-0YJ9eYYyeOaEKy1niiADElEJITMjnr5c53nL8BC3uaaw6VIIJVCfDOustONtjasFETvKaOQl-ZK46rdecGAEZ365Vy_qsf-CUlh93swkXX5LPBL0v4Oc"
+      },
+      {
+        "type": "message",
+        "id": "msg_0cba15fd7dc24f90006b1e78c5673c87d0be1f7a36e1b90229",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"explanation\": \"‘굴곡 늘이기’에 전체 입자가 닿을 수 있는 위아래 경계선을 표시했어요. 어느 쪽 손잡이를 끌어도 띠가 중심에서 대칭으로 넓어져 화면 끝까지 닿고, 입자마다 다른 박자와 지금의 전진 속도는 그대로 유지돼요.\",\n  \"edits\": [\n    {\n      \"target\": \"waveHeight\",\n      \"code\": \"let waveHeight = 3.4, waveAdvance = 1.355, waveOrigin = 0, waveEpoch = 0;\"\n    },\n    {\n      \"target\": \"wavePicked\",\n      \"code\": \"let wavePicked = 39, waveDrag = null, waveFocused = false;\"\n    },\n    {\n      \"target\": \"waveOverlay\",\n      \"code\": \"function waveOverlay(ps) {\\n  if (window.dorinLens?.tool === 'stretch') { waveBandOverlay(ps); return; }\\n  const i = waveNearest(ps, 20);\\n  waveFocus(false);\\n  push();\\n  textFont('sans-serif'); textSize(13);\\n  noStroke(); fill(182, 234, 226);\\n  text('전진하는 감김  ·  한 입자의 현재 운동', 22, 30);\\n  if (i === null) { text('청록 나선 입자에 포인터를 대보세요.', 22, 51); pop(); return; }\\n  const { g, p, period } = waveSample(i, ps, false);\\n  const start = elapsed - period / 2;\\n  stroke(119, 211, 195, 65); strokeWeight(1);\\n  drawingContext.setLineDash([3, 6]); line(0, height/2, width, height/2); drawingContext.setLineDash([]);\\n  let prev;\\n  for (let j = 0; j <= 100; j++) {\\n    const t = start + period * j / 100;\\n    const next = corkscrewDrift(g, t);\\n    stroke(122, 236, 219, t < elapsed ? 110 : 215); strokeWeight(1.5);\\n    if (prev && abs(next.x - prev.x) < width / 2) line(prev.x, prev.y, next.x, next.y);\\n    prev = next;\\n  }\\n  noFill(); stroke(183, 255, 237); strokeWeight(1); circle(p.x, p.y, 19);\\n  const tipAngle = p.heading - atan2(0.23 * TWO_PI * 1.12, 0.23 - 1);\\n  push(); translate(p.x + cos(tipAngle)*p.size*0.23, p.y + sin(tipAngle)*p.size*0.23); rotate(p.heading);\\n  stroke(224, 255, 246); strokeWeight(1.5); line(0,0,33,0); line(33,0,26,-4); line(33,0,26,4); pop();\\n  noStroke(); fill(182, 234, 226);\\n  text('청록 나선 입자 #' + (i+1) + '   ·   한 바퀴 ' + period.toFixed(1) + '초   ·   전진 ' + round(77 * waveAdvance * period) + ' px   ·   높이 ' + round(waveHeight * g.radius) + ' px', 22, 51);\\n  pop();\\n}\"\n    },\n    {\n      \"target\": \"wavePress\",\n      \"code\": \"function wavePress() {\\n  if (!window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch' || mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return;\\n  const band = waveBandGeometry();\\n  const side = waveBandHit(band);\\n  if (side) {\\n    waveDrag = {side, grab: mouseY - band.handle(side)};\\n    waveFocus(true);\\n    return false;\\n  }\\n  const near = waveNearest(grains.map(g => corkscrewDrift(g, elapsed)), 22);\\n  if (near !== null) { wavePicked = near; return false; }\\n}\"\n    },\n    {\n      \"target\": \"waveMove\",\n      \"code\": \"function waveMove() {\\n  if (!waveDrag || !window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch') return;\\n  const band = waveBandGeometry();\\n  const {side, grab} = waveDrag;\\n  const reach = side * (mouseY - grab - band.center) + band.inset;\\n  waveHeight = constrain(reach / band.radius, 0.2, band.center / band.radius);\\n  return false;\\n}\"\n    },\n    {\n      \"target\": \"setup\",\n      \"code\": \"function setup() {\\n  createCanvas(800, 800);\\n  pixelDensity(1);\\n  randomSeed(27);\\n  for (let i = 0; i < 220; i++) {\\n    grains.push({\\n      offset: (i + random()) * 896 / 220,\\n      phase: random(TWO_PI),\\n      radius: 62 * sqrt(random()),\\n      omega: random(0.85, 1.65),\\n      size: random(3, 7)\\n    });\\n  }\\n  window.dorinLens?.setTools([\\n    {id:'inspect', name:'한 입자의 자취', hint:'입자에 포인터를 대고 한 바퀴의 자취와 순간 방향을 살펴보세요.', node_ids:['corkscrew_drift','teal_grain']},\\n    {id:'stretch', name:'굴곡 늘이기', hint:'위나 아래 손잡이를 끌어 띠의 양쪽을 화면 끝까지 함께 넓혀보세요.', node_ids:['corkscrew_drift']}\\n  ]);\\n  const lens = window.dorinLens;\\n  if (lens) {\\n    lens.capture = () => ({height:+waveHeight.toFixed(3), advance:+waveAdvance.toFixed(3), grain:wavePicked});\\n    lens.restore = s => {\\n      if (!s) return;\\n      waveSetAdvance(Number.isFinite(s.advance) ? constrain(s.advance, 0.55, 1.9) : 1);\\n      const {center, radius} = waveBandGeometry();\\n      const limit = center / radius;\\n      waveHeight = Number.isFinite(s.height) ? (s.height === +limit.toFixed(3) ? limit : constrain(s.height, 0.2, limit)) : 1;\\n      wavePicked = Number.isInteger(s.grain) && grains[s.grain] ? s.grain : null;\\n    };\\n  }\\n  for (const event of ['dorinlens:tool','dorinlens:overlay','blur','touchcancel']) window.addEventListener(event, () => { waveDrag = null; waveFocus(false); });\\n}\"\n    }\n  ],\n  \"added_code\": \"function waveBandGeometry() {\\n  const center = height / 2;\\n  const radius = Math.max(...grains.map(g => g.radius));\\n  const reach = waveHeight * radius;\\n  const inset = 11;\\n  return {center, radius, reach, inset, x: width / 2, edge: side => center + side * reach, handle: side => center + side * (reach - inset)};\\n}\\n\\nfunction waveBandHit(band) {\\n  for (const side of [-1, 1]) {\\n    if (abs(mouseX - band.x) <= 28 && abs(mouseY - band.handle(side)) <= 15) return side;\\n  }\\n  return 0;\\n}\\n\\nfunction waveBandOverlay(ps) {\\n  const band = waveBandGeometry();\\n  const active = waveDrag?.side || waveBandHit(band);\\n  waveFocus(!!active);\\n  push();\\n  stroke(119, 211, 195, 80); strokeWeight(1);\\n  drawingContext.setLineDash([3, 6]);\\n  line(0, band.center, width, band.center);\\n  drawingContext.setLineDash([]);\\n  if (wavePicked !== null && ps[wavePicked]) {\\n    const p = ps[wavePicked];\\n    noFill(); stroke(183, 255, 237, 180); circle(p.x, p.y, 18);\\n  }\\n  textFont('sans-serif'); textSize(12);\\n  for (const side of [-1, 1]) {\\n    const y = band.edge(side), h = band.handle(side), x = band.x;\\n    stroke(255, 208, 134, 190); strokeWeight(1.5);\\n    line(0, y, width, y);\\n    line(x, y, x, h);\\n    fill(active === side ? '#ffd086' : '#162a2d');\\n    rectMode(CENTER); rect(x, h, 42, 18, 8);\\n    stroke(active === side ? '#162a2d' : '#ffd086');\\n    line(x, h-5, x, h+5);\\n    line(x, h-5, x-3, h-2); line(x, h-5, x+3, h-2);\\n    line(x, h+5, x-3, h+2); line(x, h+5, x+3, h+2);\\n    noStroke(); fill(255, 220, 166);\\n    text(side < 0 ? '위 경계' : '아래 경계', x+30, h+4);\\n  }\\n  noStroke(); fill(8, 13, 16, 225); rectMode(CORNER); rect(13, 13, 310, 49, 6);\\n  fill(182, 234, 226); textSize(13);\\n  text('전진하는 감김  ·  전체 입자 / 적용 전 미리보기', 22, 32);\\n  const extent = 2 * band.reach;\\n  text('입자 중심의 너울 폭  ' + round(extent) + ' / ' + height + ' px', 22, 51);\\n  pop();\\n}\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "lens_edit",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "explanation",
+            "edits",
+            "added_code"
+          ],
+          "properties": {
+            "explanation": {
+              "type": "string"
+            },
+            "edits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "target",
+                  "code"
+                ],
+                "properties": {
+                  "target": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "added_code": {
+              "type": "string"
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 7222,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 7219,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 7219,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 2404,
+      "output_tokens_details": {
+        "reasoning_tokens": 68
+      },
+      "total_tokens": 9626
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "explanation": "‘굴곡 늘이기’에 전체 입자가 닿을 수 있는 위아래 경계선을 표시했어요. 어느 쪽 손잡이를 끌어도 띠가 중심에서 대칭으로 넓어져 화면 끝까지 닿고, 입자마다 다른 박자와 지금의 전진 속도는 그대로 유지돼요.",
+    "edits": [
+      {
+        "target": "waveHeight",
+        "code": "let waveHeight = 3.4, waveAdvance = 1.355, waveOrigin = 0, waveEpoch = 0;"
+      },
+      {
+        "target": "wavePicked",
+        "code": "let wavePicked = 39, waveDrag = null, waveFocused = false;"
+      },
+      {
+        "target": "waveOverlay",
+        "code": "function waveOverlay(ps) {\n  if (window.dorinLens?.tool === 'stretch') { waveBandOverlay(ps); return; }\n  const i = waveNearest(ps, 20);\n  waveFocus(false);\n  push();\n  textFont('sans-serif'); textSize(13);\n  noStroke(); fill(182, 234, 226);\n  text('전진하는 감김  ·  한 입자의 현재 운동', 22, 30);\n  if (i === null) { text('청록 나선 입자에 포인터를 대보세요.', 22, 51); pop(); return; }\n  const { g, p, period } = waveSample(i, ps, false);\n  const start = elapsed - period / 2;\n  stroke(119, 211, 195, 65); strokeWeight(1);\n  drawingContext.setLineDash([3, 6]); line(0, height/2, width, height/2); drawingContext.setLineDash([]);\n  let prev;\n  for (let j = 0; j <= 100; j++) {\n    const t = start + period * j / 100;\n    const next = corkscrewDrift(g, t);\n    stroke(122, 236, 219, t < elapsed ? 110 : 215); strokeWeight(1.5);\n    if (prev && abs(next.x - prev.x) < width / 2) line(prev.x, prev.y, next.x, next.y);\n    prev = next;\n  }\n  noFill(); stroke(183, 255, 237); strokeWeight(1); circle(p.x, p.y, 19);\n  const tipAngle = p.heading - atan2(0.23 * TWO_PI * 1.12, 0.23 - 1);\n  push(); translate(p.x + cos(tipAngle)*p.size*0.23, p.y + sin(tipAngle)*p.size*0.23); rotate(p.heading);\n  stroke(224, 255, 246); strokeWeight(1.5); line(0,0,33,0); line(33,0,26,-4); line(33,0,26,4); pop();\n  noStroke(); fill(182, 234, 226);\n  text('청록 나선 입자 #' + (i+1) + '   ·   한 바퀴 ' + period.toFixed(1) + '초   ·   전진 ' + round(77 * waveAdvance * period) + ' px   ·   높이 ' + round(waveHeight * g.radius) + ' px', 22, 51);\n  pop();\n}"
+      },
+      {
+        "target": "wavePress",
+        "code": "function wavePress() {\n  if (!window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch' || mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return;\n  const band = waveBandGeometry();\n  const side = waveBandHit(band);\n  if (side) {\n    waveDrag = {side, grab: mouseY - band.handle(side)};\n    waveFocus(true);\n    return false;\n  }\n  const near = waveNearest(grains.map(g => corkscrewDrift(g, elapsed)), 22);\n  if (near !== null) { wavePicked = near; return false; }\n}"
+      },
+      {
+        "target": "waveMove",
+        "code": "function waveMove() {\n  if (!waveDrag || !window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch') return;\n  const band = waveBandGeometry();\n  const {side, grab} = waveDrag;\n  const reach = side * (mouseY - grab - band.center) + band.inset;\n  waveHeight = constrain(reach / band.radius, 0.2, band.center / band.radius);\n  return false;\n}"
+      },
+      {
+        "target": "setup",
+        "code": "function setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'한 입자의 자취', hint:'입자에 포인터를 대고 한 바퀴의 자취와 순간 방향을 살펴보세요.', node_ids:['corkscrew_drift','teal_grain']},\n    {id:'stretch', name:'굴곡 늘이기', hint:'위나 아래 손잡이를 끌어 띠의 양쪽을 화면 끝까지 함께 넓혀보세요.', node_ids:['corkscrew_drift']}\n  ]);\n  const lens = window.dorinLens;\n  if (lens) {\n    lens.capture = () => ({height:+waveHeight.toFixed(3), advance:+waveAdvance.toFixed(3), grain:wavePicked});\n    lens.restore = s => {\n      if (!s) return;\n      waveSetAdvance(Number.isFinite(s.advance) ? constrain(s.advance, 0.55, 1.9) : 1);\n      const {center, radius} = waveBandGeometry();\n      const limit = center / radius;\n      waveHeight = Number.isFinite(s.height) ? (s.height === +limit.toFixed(3) ? limit : constrain(s.height, 0.2, limit)) : 1;\n      wavePicked = Number.isInteger(s.grain) && grains[s.grain] ? s.grain : null;\n    };\n  }\n  for (const event of ['dorinlens:tool','dorinlens:overlay','blur','touchcancel']) window.addEventListener(event, () => { waveDrag = null; waveFocus(false); });\n}"
+      }
+    ],
+    "added_code": "function waveBandGeometry() {\n  const center = height / 2;\n  const radius = Math.max(...grains.map(g => g.radius));\n  const reach = waveHeight * radius;\n  const inset = 11;\n  return {center, radius, reach, inset, x: width / 2, edge: side => center + side * reach, handle: side => center + side * (reach - inset)};\n}\n\nfunction waveBandHit(band) {\n  for (const side of [-1, 1]) {\n    if (abs(mouseX - band.x) <= 28 && abs(mouseY - band.handle(side)) <= 15) return side;\n  }\n  return 0;\n}\n\nfunction waveBandOverlay(ps) {\n  const band = waveBandGeometry();\n  const active = waveDrag?.side || waveBandHit(band);\n  waveFocus(!!active);\n  push();\n  stroke(119, 211, 195, 80); strokeWeight(1);\n  drawingContext.setLineDash([3, 6]);\n  line(0, band.center, width, band.center);\n  drawingContext.setLineDash([]);\n  if (wavePicked !== null && ps[wavePicked]) {\n    const p = ps[wavePicked];\n    noFill(); stroke(183, 255, 237, 180); circle(p.x, p.y, 18);\n  }\n  textFont('sans-serif'); textSize(12);\n  for (const side of [-1, 1]) {\n    const y = band.edge(side), h = band.handle(side), x = band.x;\n    stroke(255, 208, 134, 190); strokeWeight(1.5);\n    line(0, y, width, y);\n    line(x, y, x, h);\n    fill(active === side ? '#ffd086' : '#162a2d');\n    rectMode(CENTER); rect(x, h, 42, 18, 8);\n    stroke(active === side ? '#162a2d' : '#ffd086');\n    line(x, h-5, x, h+5);\n    line(x, h-5, x-3, h-2); line(x, h-5, x+3, h-2);\n    line(x, h+5, x-3, h+2); line(x, h+5, x+3, h+2);\n    noStroke(); fill(255, 220, 166);\n    text(side < 0 ? '위 경계' : '아래 경계', x+30, h+4);\n  }\n  noStroke(); fill(8, 13, 16, 225); rectMode(CORNER); rect(13, 13, 310, 49, 6);\n  fill(182, 234, 226); textSize(13);\n  text('전진하는 감김  ·  전체 입자 / 적용 전 미리보기', 22, 32);\n  const extent = 2 * band.reach;\n  text('입자 중심의 너울 폭  ' + round(extent) + ' / ' + height + ' px', 22, 51);\n  pop();\n}",
+    "code": "const grains = [];\nlet elapsed = 0;\n\nlet waveHeight = 3.4, waveAdvance = 1.355, waveOrigin = 0, waveEpoch = 0;\nlet wavePicked = 39, waveDrag = null, waveFocused = false;\n\nfunction waveBandGeometry() {\n  const center = height / 2;\n  const radius = Math.max(...grains.map(g => g.radius));\n  const reach = waveHeight * radius;\n  const inset = 11;\n  return {center, radius, reach, inset, x: width / 2, edge: side => center + side * reach, handle: side => center + side * (reach - inset)};\n}\n\nfunction waveBandHit(band) {\n  for (const side of [-1, 1]) {\n    if (abs(mouseX - band.x) <= 28 && abs(mouseY - band.handle(side)) <= 15) return side;\n  }\n  return 0;\n}\n\nfunction waveBandOverlay(ps) {\n  const band = waveBandGeometry();\n  const active = waveDrag?.side || waveBandHit(band);\n  waveFocus(!!active);\n  push();\n  stroke(119, 211, 195, 80); strokeWeight(1);\n  drawingContext.setLineDash([3, 6]);\n  line(0, band.center, width, band.center);\n  drawingContext.setLineDash([]);\n  if (wavePicked !== null && ps[wavePicked]) {\n    const p = ps[wavePicked];\n    noFill(); stroke(183, 255, 237, 180); circle(p.x, p.y, 18);\n  }\n  textFont('sans-serif'); textSize(12);\n  for (const side of [-1, 1]) {\n    const y = band.edge(side), h = band.handle(side), x = band.x;\n    stroke(255, 208, 134, 190); strokeWeight(1.5);\n    line(0, y, width, y);\n    line(x, y, x, h);\n    fill(active === side ? '#ffd086' : '#162a2d');\n    rectMode(CENTER); rect(x, h, 42, 18, 8);\n    stroke(active === side ? '#162a2d' : '#ffd086');\n    line(x, h-5, x, h+5);\n    line(x, h-5, x-3, h-2); line(x, h-5, x+3, h-2);\n    line(x, h+5, x-3, h+2); line(x, h+5, x+3, h+2);\n    noStroke(); fill(255, 220, 166);\n    text(side < 0 ? '위 경계' : '아래 경계', x+30, h+4);\n  }\n  noStroke(); fill(8, 13, 16, 225); rectMode(CORNER); rect(13, 13, 310, 49, 6);\n  fill(182, 234, 226); textSize(13);\n  text('전진하는 감김  ·  전체 입자 / 적용 전 미리보기', 22, 32);\n  const extent = 2 * band.reach;\n  text('입자 중심의 너울 폭  ' + round(extent) + ' / ' + height + ' px', 22, 51);\n  pop();\n}\n\nfunction waveWrap(x) { return ((x % 896) + 896) % 896; }\nfunction waveSetAdvance(value) {\n  waveOrigin = waveWrap(waveOrigin + 77 * waveAdvance * (elapsed - waveEpoch));\n  waveEpoch = elapsed;\n  waveAdvance = value;\n}\nfunction waveFocus(on) {\n  if (on === waveFocused) return;\n  waveFocused = on;\n  window.dorinLens?.focus(on ? ['corkscrew_drift'] : []);\n}\nfunction waveNearest(ps, reach) {\n  let found = null;\n  for (let i = 0; i < ps.length; i++) {\n    const p = ps[i];\n    if (p.x < 0 || p.x > width) continue;\n    const d = dist(mouseX, mouseY, p.x, p.y);\n    if (d < reach) { found = i; reach = d; }\n  }\n  return found;\n}\nfunction waveSample(i, ps, edit) {\n  const g = grains[i], p = ps[i], period = TWO_PI / g.omega;\n  let dt = (3 * PI / 2 - g.phase) / g.omega - elapsed;\n  dt -= period * Math.round(dt / period);\n  let crest = elapsed + dt;\n  if (edit && !waveDrag) {\n    const options = [crest, crest + period, crest - period];\n    const onCanvas = options.find(t => { const q = corkscrewDrift(g,t); return q.x > 18 && q.x < width - 18; });\n    if (onCanvas !== undefined) crest = onCanvas;\n  }\n  if (waveDrag) crest = waveDrag.crest;\n  return {g, p, period, crest, q:corkscrewDrift(g, crest)};\n}\nfunction waveDefault(ps) {\n  let best = 0, score = Infinity;\n  for (let i = 0; i < ps.length; i++) {\n    const s = abs(ps[i].x - width / 2) + (grains[i].radius < 30 ? 500 : 0);\n    if (s < score) { best = i; score = s; }\n  }\n  return best;\n}\nfunction waveOverlay(ps) {\n  if (window.dorinLens?.tool === 'stretch') { waveBandOverlay(ps); return; }\n  const i = waveNearest(ps, 20);\n  waveFocus(false);\n  push();\n  textFont('sans-serif'); textSize(13);\n  noStroke(); fill(182, 234, 226);\n  text('전진하는 감김  ·  한 입자의 현재 운동', 22, 30);\n  if (i === null) { text('청록 나선 입자에 포인터를 대보세요.', 22, 51); pop(); return; }\n  const { g, p, period } = waveSample(i, ps, false);\n  const start = elapsed - period / 2;\n  stroke(119, 211, 195, 65); strokeWeight(1);\n  drawingContext.setLineDash([3, 6]); line(0, height/2, width, height/2); drawingContext.setLineDash([]);\n  let prev;\n  for (let j = 0; j <= 100; j++) {\n    const t = start + period * j / 100;\n    const next = corkscrewDrift(g, t);\n    stroke(122, 236, 219, t < elapsed ? 110 : 215); strokeWeight(1.5);\n    if (prev && abs(next.x - prev.x) < width / 2) line(prev.x, prev.y, next.x, next.y);\n    prev = next;\n  }\n  noFill(); stroke(183, 255, 237); strokeWeight(1); circle(p.x, p.y, 19);\n  const tipAngle = p.heading - atan2(0.23 * TWO_PI * 1.12, 0.23 - 1);\n  push(); translate(p.x + cos(tipAngle)*p.size*0.23, p.y + sin(tipAngle)*p.size*0.23); rotate(p.heading);\n  stroke(224, 255, 246); strokeWeight(1.5); line(0,0,33,0); line(33,0,26,-4); line(33,0,26,4); pop();\n  noStroke(); fill(182, 234, 226);\n  text('청록 나선 입자 #' + (i+1) + '   ·   한 바퀴 ' + period.toFixed(1) + '초   ·   전진 ' + round(77 * waveAdvance * period) + ' px   ·   높이 ' + round(waveHeight * g.radius) + ' px', 22, 51);\n  pop();\n}\nfunction wavePress() {\n  if (!window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch' || mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return;\n  const band = waveBandGeometry();\n  const side = waveBandHit(band);\n  if (side) {\n    waveDrag = {side, grab: mouseY - band.handle(side)};\n    waveFocus(true);\n    return false;\n  }\n  const near = waveNearest(grains.map(g => corkscrewDrift(g, elapsed)), 22);\n  if (near !== null) { wavePicked = near; return false; }\n}\nfunction waveMove() {\n  if (!waveDrag || !window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch') return;\n  const band = waveBandGeometry();\n  const {side, grab} = waveDrag;\n  const reach = side * (mouseY - grab - band.center) + band.inset;\n  waveHeight = constrain(reach / band.radius, 0.2, band.center / band.radius);\n  return false;\n}\nfunction waveRelease() { if (waveDrag) { waveDrag = null; waveFocus(false); return false; } }\nfunction mousePressed() { return wavePress(); }\nfunction mouseDragged() { return waveMove(); }\nfunction mouseReleased() { return waveRelease(); }\nfunction touchStarted() { return wavePress(); }\nfunction touchMoved() { return waveMove(); }\nfunction touchEnded() { return waveRelease(); }\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'한 입자의 자취', hint:'입자에 포인터를 대고 한 바퀴의 자취와 순간 방향을 살펴보세요.', node_ids:['corkscrew_drift','teal_grain']},\n    {id:'stretch', name:'굴곡 늘이기', hint:'위나 아래 손잡이를 끌어 띠의 양쪽을 화면 끝까지 함께 넓혀보세요.', node_ids:['corkscrew_drift']}\n  ]);\n  const lens = window.dorinLens;\n  if (lens) {\n    lens.capture = () => ({height:+waveHeight.toFixed(3), advance:+waveAdvance.toFixed(3), grain:wavePicked});\n    lens.restore = s => {\n      if (!s) return;\n      waveSetAdvance(Number.isFinite(s.advance) ? constrain(s.advance, 0.55, 1.9) : 1);\n      const {center, radius} = waveBandGeometry();\n      const limit = center / radius;\n      waveHeight = Number.isFinite(s.height) ? (s.height === +limit.toFixed(3) ? limit : constrain(s.height, 0.2, limit)) : 1;\n      wavePicked = Number.isInteger(s.grain) && grains[s.grain] ? s.grain : null;\n    };\n  }\n  for (const event of ['dorinlens:tool','dorinlens:overlay','blur','touchcancel']) window.addEventListener(event, () => { waveDrag = null; waveFocus(false); });\n}\n\n// [corkscrew_drift] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77 * waveAdvance;\n  const depth = g.radius * c / 62;\n  const vx = speed - 0.19 * g.radius * g.omega * s;\n  const vy = waveHeight * g.radius * g.omega * c;\n  return {\n    x: waveWrap(g.offset + waveOrigin + speed * (t - waveEpoch)) - 48 + 0.19 * g.radius * c,\n    y: height / 2 + waveHeight * g.radius * s,\n    heading: atan2(vy, vx),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain] 청록 나선 입자\nfunction tealGrain(p) {\n  const sweep = TWO_PI * 1.12;\n  const inner = 0.23;\n  // Align the tangent at the inner tip with the instantaneous velocity.\n  const end = p.heading - atan2(inner * sweep, inner - 1);\n  const shade = (p.depth + 1) / 2;\n  let px, py;\n  strokeCap(ROUND);\n  for (let j = 0; j <= 24; j++) {\n    const u = j / 24;\n    const a = end - sweep * (1 - u);\n    const r = p.size * lerp(1, inner, u);\n    const x = p.x + cos(a) * r;\n    const y = p.y + sin(a) * r;\n    if (j > 0) {\n      const light = u * u;\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\n      line(px, py, x, y);\n    }\n    px = x;\n    py = y;\n  }\n  noStroke();\n  fill(143, 255, 231, 202 + 53 * shade);\n  circle(px, py, 1.5 + p.size * 0.14);\n}\n\nfunction draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) waveOverlay(projected);\n}"
+  },
+  "app_meta": {
+    "label": "Lens: edit “화면을 채우는 띠”",
+    "presetId": "one_current",
+    "index": 0,
+    "level": null,
+    "request": "폭이 가득 차도록 넓었으면 좋겠어",
+    "optionsId": "kpcagfoq5u7",
+    "option": 0
+  },
+  "app_state": {
+    "prompt": "나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘",
+    "plan": {
+      "title": "나선의 행로",
+      "concept": "입자는 제자리에서 맴도는 대신, 회전할 때마다 한 방향으로 조금씩 나아간다. 첫 번째 구성에서는 모든 입자가 같은 방향으로 흘러가고, 두 번째 구성에서는 반대 방향의 두 흐름이 중앙에서 서로를 통과한다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "teal_grain",
+            "name": "청록 나선 입자",
+            "kind": "primitive",
+            "description": "오른쪽으로 향하는 흐름의 최소 단위. 나선의 밝은 끝이 각 입자의 진행 방향을 가리킨다.",
+            "appearance": "먹빛 바탕 위에 밝은 끝점을 가진 작은 청록색 나선이다. 열린 곡선이 바깥쪽에서 안쪽으로 한 바퀴 남짓 감긴다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101820');\n  noFill();\n  stroke('#63e5d3');\n  strokeWeight(2);\n  beginShape();\n  for (let i = 0; i <= 48; i++) {\n    let a = i * TWO_PI * 1.2 / 48;\n    let r = lerp(27, 4, i / 48);\n    vertex(80 + r*cos(a), 80 + r*sin(a));\n  }\n  endShape();\n  noStroke();\n  fill('#cefff4');\n  circle(107, 80, 6);\n}"
+          },
+          {
+            "id": "amber_grain",
+            "name": "호박 나선 입자",
+            "kind": "primitive",
+            "description": "왼쪽으로 향하는 입자. 같은 나선 형태를 공유하지만 청록 입자와 반대 방향으로 감긴다.",
+            "appearance": "먹빛 바탕 위에 밝은 끝점을 가진 작은 호박색 나선이다. 청록 나선을 좌우로 뒤집은 모양이다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101820');\n  noFill();\n  stroke('#ffc077');\n  strokeWeight(2);\n  beginShape();\n  for (let i = 0; i <= 48; i++) {\n    let a = i * TWO_PI * 1.2 / 48;\n    let r = lerp(27, 4, i / 48);\n    vertex(80 - r*cos(a), 80 + r*sin(a));\n  }\n  endShape();\n  noStroke();\n  fill('#fff1d3');\n  circle(53, 80, 6);\n}"
+          },
+          {
+            "id": "crossing",
+            "name": "교차 수로",
+            "kind": "collection",
+            "description": "반대 방향으로 움직이는 두 입자 무리가 중앙의 한 지점을 공유한다. 그곳에서 어느 쪽도 상대를 밀어내거나 방향을 양보하지 않는다.",
+            "appearance": "청록색 띠와 호박색 띠가 서로 다른 대각선을 따라 화면 중앙에서 X자로 겹친다. 수로의 외곽선은 없고 입자만 보인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101820');\n  noStroke();\n  for (let side of [-1, 1]) {\n    fill(side === 1 ? '#63e5d3' : '#ffc077');\n    for (let i = -5; i <= 5; i++) {\n      let x = 80 + i*11;\n      let y = 80 + side*i*7;\n      circle(x, y, 5);\n      circle(x + side*4, y + 5, 2);\n    }\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "corkscrew_drift",
+            "name": "전진하는 감김",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.",
+            "mechanism": "입자는 각자 어긋난 위상으로 띠의 축 둘레를 돌면서, 축을 따라 일정한 속도로 전진한다. 회전 궤도를 옆에서 비스듬히 본 것처럼 그려 중심 위치는 좌우로 흔들고 크기는 깊이에 따라 조금씩 바꾼다. 밝은 끝은 순간 이동 방향을 향하며, 화면 밖으로 나간 입자는 반대편 화면 밖에서 다시 들어온다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101820');\n  let t = millis()/1000;\n  for (let i = 0; i < 11; i++) {\n    let x = (i*17 + t*34)%188 - 14;\n    let a = x*0.09 + i*0.27;\n    let y = 80 + 18*sin(a);\n    fill('#63e5d3');\n    circle(x, y, 5 + 2*cos(a));\n    fill('#cefff4');\n    circle(x+4, y+3*cos(a), 2);\n  }\n}"
+          },
+          {
+            "id": "pass_through",
+            "name": "서로를 통과하기",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "교차점은 입자가 쌓이는 곳이 아니라 두 방향이 잠깐 동시에 보이는 곳이다.",
+            "mechanism": "청록 입자는 왼쪽 위에서 오른쪽 아래로, 호박 입자는 오른쪽 위에서 왼쪽 아래로 흐르도록 두 전진 축을 화면 중앙에서 교차시킨다. 중앙 부근에서는 입자를 조금 투명하게 겹쳐 그리고, 거리나 충돌에 따라 속도나 궤도를 바꾸지 않는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101820');\n  let t = millis()/1000;\n  for (let d of [1, -1]) {\n    for (let i = 0; i < 8; i++) {\n      let s = ((t*36+i*24)%192)-96;\n      let x = 80+d*s;\n      let y = 80+s*0.67;\n      let c = color(d === 1 ? '#63e5d3' : '#ffc077');\n      c.setAlpha(abs(s)<19 ? 150 : 255);\n      fill(c);\n      circle(x, y, 7);\n    }\n  }\n}"
+          },
+          {
+            "id": "pulse_release",
+            "name": "파동처럼 풀려나기",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "꾸준한 흐름을 짧은 방출과 쉼이 반복되는 리듬으로 바꾼다. 아무 입자도 지나가지 않는 간격이 다음 무리의 도착을 예고한다.",
+            "mechanism": "각 흐름의 입구에서 한 묶음을 짧은 간격으로 내보낸 뒤, 다음 묶음이 나올 때까지 더 길게 쉰다. 나온 입자는 지정된 축을 따라 일정한 속도로 회전하며 전진하고, 출구에서 사라진다. 나선의 밝은 끝은 이동 방향을 향한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101820');\n  let t = millis()/1000;\n  for (let i = 0; i < 6; i++) {\n    let age = (t+4-i*0.11)%4;\n    let x = -8+age*76;\n    let a = age*10+i*0.4;\n    if (x > 168) continue;\n    fill('#63e5d3');\n    circle(x, 80+12*sin(a), 5+2*cos(a));\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "flow_to_bursts",
+            "description": "끊임없이 이어지는 흐름을 띄엄띄엄 지나가는 입자 무리로 바꾼다. 교차 수로에서는 두 무리가 중앙에 함께 도착하도록 양쪽 방출 박자를 맞춘다.",
+            "replaces": [
+              "corkscrew_drift"
+            ],
+            "with": [
+              "pulse_release"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "one_current",
+          "name": "한 방향의 물결",
+          "concept": "청록색 나선 입자만 화면 중앙의 넓고 낮은 띠를 따라 왼쪽에서 오른쪽으로 흐른다. 서로 다른 회전 위상 덕분에 띠 안에서는 입자가 계속 자리를 바꾸지만, 전체 흐름은 한 방향으로 이어진다.",
+          "entities": [
+            {
+              "id": "teal_grain",
+              "members": [],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "corkscrew_drift",
+              "targets": [
+                "teal_grain"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "opposed_currents",
+          "name": "엇갈리는 물결",
+          "concept": "청록 입자와 호박 입자가 각각 반대쪽을 향해 회전하며 전진한다. 두 흐름은 중앙에서 잠깐 겹치지만 섞여 다른 색이 되거나 한쪽으로 쓸려가지 않고, 각자의 방향을 유지한 채 화면을 빠져나간다.",
+          "entities": [
+            {
+              "id": "teal_grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "amber_grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "crossing",
+              "members": [
+                "teal_grain",
+                "amber_grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "corkscrew_drift",
+              "targets": [
+                "teal_grain",
+                "amber_grain"
+              ],
+              "override": {}
+            },
+            {
+              "id": "pass_through",
+              "targets": [
+                "crossing",
+                "teal_grain",
+                "amber_grain"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "one_current",
+    "outputs": {
+      "one_current": {
+        "code": "const grains = [];\nlet elapsed = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n}\n\n// [corkscrew_drift] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77;\n  const depth = g.radius * c / 62;\n  return {\n    x: (g.offset + speed * t) % 896 - 48 + 0.19 * g.radius * c,\n    y: height / 2 + g.radius * s,\n    heading: atan2(g.radius * g.omega * c, speed - 0.19 * g.radius * g.omega * s),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain] 청록 나선 입자\nfunction tealGrain(p) {\n  const sweep = TWO_PI * 1.12;\n  const inner = 0.23;\n  // Align the tangent at the inner tip with the instantaneous velocity.\n  const end = p.heading - atan2(inner * sweep, inner - 1);\n  const shade = (p.depth + 1) / 2;\n  let px, py;\n  strokeCap(ROUND);\n  for (let j = 0; j <= 24; j++) {\n    const u = j / 24;\n    const a = end - sweep * (1 - u);\n    const r = p.size * lerp(1, inner, u);\n    const x = p.x + cos(a) * r;\n    const y = p.y + sin(a) * r;\n    if (j > 0) {\n      const light = u * u;\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\n      line(px, py, x, y);\n    }\n    px = x;\n    py = y;\n  }\n  noStroke();\n  fill(143, 255, 231, 202 + 53 * shade);\n  circle(px, py, 1.5 + p.size * 0.14);\n}\n\nfunction draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  projected.sort((a, b) => a.depth - b.depth);\n  for (const p of projected) tealGrain(p);\n}",
+        "notes": "별도 조작 없이 재생됩니다. 입자마다 회전 위상이 달라 중앙 띠 안에서 서로 자리를 바꾸지만, 전체 흐름은 계속 오른쪽으로 이어집니다."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "one_current": {
+        "corkscrew_drift": {
+          "x": 0,
+          "y": 0
+        },
+        "teal_grain": {
+          "x": 330,
+          "y": 0
+        }
+      },
+      "opposed_currents": {
+        "corkscrew_drift": {
+          "x": 0,
+          "y": 0
+        },
+        "pass_through": {
+          "x": 0,
+          "y": 250
+        },
+        "teal_grain": {
+          "x": 330,
+          "y": 0
+        },
+        "amber_grain": {
+          "x": 330,
+          "y": 250
+        },
+        "crossing": {
+          "x": 660,
+          "y": 125
+        }
+      }
+    },
+    "lens": {
+      "presetId": "one_current",
+      "concern": "물결치는 모양으로 움직이도록 바꿔줘",
+      "annotation": null,
+      "analysis": "지금은 입자들이 저마다 다른 박자로 감기며 오른쪽으로 흐르는데, 그 움직임에서 물결의 굴곡이 더 선명하게 보이길 원하시는 것 같아요.",
+      "cards": [
+        {
+          "title": "입자마다 다른 너울",
+          "summary": "입자의 굴곡을 보고, 너비와 높이를 늘여보세요.",
+          "node_ids": [
+            "corkscrew_drift"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "한 입자의 자취",
+            "shows": "입자에 손을 대면 현재 움직임 규칙으로 계산한 한 바퀴의 자취와 밝은 끝이 향하는 순간 방향을 겹쳐 보여줘요."
+          },
+          "tools": [
+            {
+              "name": "굴곡 늘이기",
+              "gesture": "드러난 자취의 마루를 위아래나 좌우로 끌어요.",
+              "effect": "입자마다 다른 박자는 살리면서, 전체의 흔들림 폭과 한 번 흔들리는 동안 나아가는 거리를 바꿔요.",
+              "node_ids": [
+                "corkscrew_drift"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><g fill=\"none\" stroke=\"#267b74\"><path d=\"M8 57 Q33 27 56 55 T110 57 T155 45\"/><path d=\"M9 72 Q35 87 60 67 T110 69 T154 66\"/></g><path d=\"M8 58 C32 58 30 29 54 29 S80 73 104 73 S130 43 152 43\" fill=\"none\" stroke=\"#71e7d3\"/><path d=\"M54 29 V13 M50 17 L54 13 L58 17\" fill=\"none\" stroke=\"#b3ffed\"/><circle cx=\"54\" cy=\"29\" r=\"4\" fill=\"#8fffeb\"/></svg>"
+        },
+        {
+          "title": "한 줄기 물결",
+          "summary": "흐름의 중심선을 그려, 입자들이 그 굴곡을 따라가게 해요.",
+          "node_ids": [
+            "corkscrew_drift"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "흐름의 중심",
+            "shows": "현재의 수평 중심선과 입자의 실제 위아래 편차를 보여주고, 곡선을 그리면 같은 입자들이 새 중심선을 따르는 모습을 겹쳐 보여줘요."
+          },
+          "tools": [
+            {
+              "name": "물길 그리기",
+              "gesture": "띠 위에 왼쪽에서 오른쪽으로 굽은 선을 그어요.",
+              "effect": "수평 중심선을 그린 물길로 바꿔, 입자들이 잔흔들림을 간직한 채 같은 굴곡을 따라가요.",
+              "node_ids": [
+                "corkscrew_drift"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><path d=\"M7 51 H153\" stroke=\"#39776f\" stroke-dasharray=\"3 4\"/><path d=\"M6 62 C29 62 33 24 55 24 S81 77 104 77 S133 40 154 40\" fill=\"none\" stroke=\"#22897e\" stroke-width=\"17\" opacity=\".32\"/><path d=\"M6 62 C29 62 33 24 55 24 S81 77 104 77 S133 40 154 40\" fill=\"none\" stroke=\"#8fffeb\" stroke-width=\"2\"/><g fill=\"#60cdbd\"><circle cx=\"23\" cy=\"49\" r=\"2\"/><circle cx=\"48\" cy=\"32\" r=\"2\"/><circle cx=\"83\" cy=\"62\" r=\"2\"/><circle cx=\"107\" cy=\"83\" r=\"2\"/><circle cx=\"134\" cy=\"53\" r=\"2\"/></g></svg>"
+        },
+        {
+          "title": "흘러가는 파도 마루",
+          "summary": "마루를 밀어, 파도가 입자 사이로 흘러가게 해요.",
+          "node_ids": [
+            "corkscrew_drift"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "지나가는 마루",
+            "shows": "현재 입자들이 각자 오르내리는 순간을 점으로 표시하고, 함께 타는 물결을 미리 볼 때는 움직이는 마루와 그 순간 마루에 걸린 입자를 밝혀요."
+          },
+          "tools": [
+            {
+              "name": "파도 한 굽이",
+              "gesture": "띠 위에 마루에서 골을 지나 다음 마루까지 그려요.",
+              "effect": "제각각 오르내리던 입자들이 그린 굴곡을 반복하는 하나의 움직이는 물결을 함께 타요.",
+              "node_ids": [
+                "corkscrew_drift"
+              ]
+            },
+            {
+              "name": "마루 밀기",
+              "gesture": "빛나는 마루를 원하는 방향과 빠르기로 밀어요.",
+              "effect": "입자의 오른쪽 흐름은 유지하고, 물결 무늬가 지나가는 방향과 빠르기만 바꿔요.",
+              "node_ids": [
+                "corkscrew_drift"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#080d10\"/><path d=\"M5 58 Q24 22 42 54 T79 54 T116 54 T153 54\" fill=\"none\" stroke=\"#3ca69a\" stroke-dasharray=\"4 4\" opacity=\".55\"/><path d=\"M5 64 Q24 76 42 48 T79 48 T116 48 T153 48\" fill=\"none\" stroke=\"#7de9d6\" stroke-width=\"2\"/><path d=\"M59 29 H90 M83 23 L90 29 L83 35\" fill=\"none\" stroke=\"#b1ffed\" stroke-width=\"2\"/><g fill=\"#8fffeb\"><circle cx=\"59\" cy=\"34\" r=\"3\"/><circle cx=\"96\" cy=\"62\" r=\"2\"/><circle cx=\"133\" cy=\"34\" r=\"3\"/></g></svg>"
+        }
+      ],
+      "built": {
+        "0": {
+          "explanation": "‘한 입자의 자취’에서는 입자에 포인터를 대면 현재 규칙으로 계산한 한 바퀴의 경로와 밝은 끝이 향하는 순간 방향이 보입니다. ‘굴곡 늘이기’에서 마루를 위아래로 끌면 너울의 높이가, 좌우로 끌면 한 바퀴 동안 전진하는 거리가 바뀝니다. 모든 입자에 즉시 반영되지만 각자의 박자는 그대로이며, 마음에 드는 움직임은 앱의 Apply로 남길 수 있습니다.",
+          "edits": [
+            {
+              "target": "setup",
+              "code": "function setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'한 입자의 자취', hint:'입자에 포인터를 대고 한 바퀴의 자취와 순간 방향을 살펴보세요.', node_ids:['corkscrew_drift','teal_grain']},\n    {id:'stretch', name:'굴곡 늘이기', hint:'입자를 눌러 고른 뒤 마루를 위아래나 좌우로 끌어 모든 입자의 너울을 바꿔보세요.', node_ids:['corkscrew_drift']}\n  ]);\n  const lens = window.dorinLens;\n  if (lens) {\n    lens.capture = () => ({height:+waveHeight.toFixed(3), advance:+waveAdvance.toFixed(3), grain:wavePicked});\n    lens.restore = s => {\n      if (!s) return;\n      waveSetAdvance(Number.isFinite(s.advance) ? constrain(s.advance, 0.55, 1.9) : 1);\n      waveHeight = Number.isFinite(s.height) ? constrain(s.height, 0.2, 3.4) : 1;\n      wavePicked = Number.isInteger(s.grain) && grains[s.grain] ? s.grain : null;\n    };\n  }\n  for (const event of ['dorinlens:tool','dorinlens:overlay','blur','touchcancel']) window.addEventListener(event, () => { waveDrag = null; waveFocus(false); });\n}"
+            },
+            {
+              "target": "corkscrewDrift",
+              "code": "function corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77 * waveAdvance;\n  const depth = g.radius * c / 62;\n  const vx = speed - 0.19 * g.radius * g.omega * s;\n  const vy = waveHeight * g.radius * g.omega * c;\n  return {\n    x: waveWrap(g.offset + waveOrigin + speed * (t - waveEpoch)) - 48 + 0.19 * g.radius * c,\n    y: height / 2 + waveHeight * g.radius * s,\n    heading: atan2(vy, vx),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}"
+            },
+            {
+              "target": "draw",
+              "code": "function draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) waveOverlay(projected);\n}"
+            }
+          ],
+          "added_code": "let waveHeight = 1, waveAdvance = 1, waveOrigin = 0, waveEpoch = 0;\nlet wavePicked = null, waveDrag = null, waveFocused = false;\n\nfunction waveWrap(x) { return ((x % 896) + 896) % 896; }\nfunction waveSetAdvance(value) {\n  waveOrigin = waveWrap(waveOrigin + 77 * waveAdvance * (elapsed - waveEpoch));\n  waveEpoch = elapsed;\n  waveAdvance = value;\n}\nfunction waveFocus(on) {\n  if (on === waveFocused) return;\n  waveFocused = on;\n  window.dorinLens?.focus(on ? ['corkscrew_drift'] : []);\n}\nfunction waveNearest(ps, reach) {\n  let found = null;\n  for (let i = 0; i < ps.length; i++) {\n    const p = ps[i];\n    if (p.x < 0 || p.x > width) continue;\n    const d = dist(mouseX, mouseY, p.x, p.y);\n    if (d < reach) { found = i; reach = d; }\n  }\n  return found;\n}\nfunction waveSample(i, ps, edit) {\n  const g = grains[i], p = ps[i], period = TWO_PI / g.omega;\n  let dt = (3 * PI / 2 - g.phase) / g.omega - elapsed;\n  dt -= period * Math.round(dt / period);\n  let crest = elapsed + dt;\n  if (edit && !waveDrag) {\n    const options = [crest, crest + period, crest - period];\n    const onCanvas = options.find(t => { const q = corkscrewDrift(g,t); return q.x > 18 && q.x < width - 18; });\n    if (onCanvas !== undefined) crest = onCanvas;\n  }\n  if (waveDrag) crest = waveDrag.crest;\n  return {g, p, period, crest, q:corkscrewDrift(g, crest)};\n}\nfunction waveDefault(ps) {\n  let best = 0, score = Infinity;\n  for (let i = 0; i < ps.length; i++) {\n    const s = abs(ps[i].x - width / 2) + (grains[i].radius < 30 ? 500 : 0);\n    if (s < score) { best = i; score = s; }\n  }\n  return best;\n}\nfunction waveOverlay(ps) {\n  const edit = window.dorinLens?.tool === 'stretch';\n  const i = edit ? (wavePicked ?? waveDefault(ps)) : waveNearest(ps, 20);\n  push();\n  textFont('sans-serif'); textSize(13);\n  noStroke(); fill(182, 234, 226);\n  text('전진하는 감김  ·  ' + (edit ? '전체 입자 규칙 / 적용 전 미리보기' : '한 입자의 현재 운동'), 22, 30);\n  if (i === null) { text('청록 나선 입자에 포인터를 대보세요.', 22, 51); pop(); return; }\n  const { g, p, period, crest, q } = waveSample(i, ps, edit);\n  const start = edit ? crest - period / 2 : elapsed - period / 2;\n  stroke(119, 211, 195, 65); strokeWeight(1);\n  drawingContext.setLineDash([3, 6]); line(0, height/2, width, height/2); drawingContext.setLineDash([]);\n  let prev;\n  for (let j = 0; j <= 100; j++) {\n    const t = start + period * j / 100;\n    const next = corkscrewDrift(g, t);\n    stroke(122, 236, 219, t < elapsed ? 110 : 215); strokeWeight(1.5);\n    if (prev && abs(next.x - prev.x) < width / 2) line(prev.x, prev.y, next.x, next.y);\n    prev = next;\n  }\n  noFill(); stroke(183, 255, 237); strokeWeight(1); circle(p.x, p.y, 19);\n  const tipAngle = p.heading - atan2(0.23 * TWO_PI * 1.12, 0.23 - 1);\n  push(); translate(p.x + cos(tipAngle)*p.size*0.23, p.y + sin(tipAngle)*p.size*0.23); rotate(p.heading);\n  stroke(224, 255, 246); strokeWeight(1.5); line(0,0,33,0); line(33,0,26,-4); line(33,0,26,4); pop();\n  noStroke(); fill(182, 234, 226);\n  text('청록 나선 입자 #' + (i+1) + '   ·   한 바퀴 ' + period.toFixed(1) + '초   ·   전진 ' + round(77 * waveAdvance * period) + ' px   ·   높이 ' + round(waveHeight * g.radius) + ' px', 22, 51);\n  if (edit) {\n    const hover = !!waveDrag || dist(mouseX,mouseY,q.x,q.y) < 18;\n    waveFocus(hover);\n    stroke(255, 208, 134, 200); strokeWeight(1); noFill();\n    line(q.x, q.y, q.x, height/2);\n    fill(hover ? '#ffd086' : '#162a2d'); circle(q.x, q.y, 15);\n    noStroke(); fill(255, 220, 166); text('마루 ↔ ↕', constrain(q.x+12, 8, width-76), q.y-11);\n  } else waveFocus(false);\n  pop();\n}\nfunction wavePress() {\n  if (!window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch' || mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return;\n  const ps = grains.map(g => corkscrewDrift(g, elapsed));\n  const i = wavePicked ?? waveDefault(ps);\n  const s = waveSample(i, ps, true);\n  if (dist(mouseX,mouseY,s.q.x,s.q.y) < 18) {\n    wavePicked = i;\n    waveDrag = {x:mouseX, y:mouseY, crest:s.crest, h:waveHeight, a:waveAdvance, radius:s.g.radius, period:s.period};\n    waveFocus(true);\n    return false;\n  }\n  const near = waveNearest(ps, 22);\n  if (near !== null) { wavePicked = near; return false; }\n}\nfunction waveMove() {\n  if (!waveDrag || !window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch') return;\n  const d = waveDrag;\n  waveHeight = constrain(d.h - (mouseY - d.y) / max(12,d.radius), 0.2, 3.4);\n  waveSetAdvance(constrain(d.a + (mouseX - d.x) / (77 * d.period * 0.5), 0.55, 1.9));\n  return false;\n}\nfunction waveRelease() { if (waveDrag) { waveDrag = null; waveFocus(false); return false; } }\nfunction mousePressed() { return wavePress(); }\nfunction mouseDragged() { return waveMove(); }\nfunction mouseReleased() { return waveRelease(); }\nfunction touchStarted() { return wavePress(); }\nfunction touchMoved() { return waveMove(); }\nfunction touchEnded() { return waveRelease(); }",
+          "code": "const grains = [];\nlet elapsed = 0;\n\nlet waveHeight = 1, waveAdvance = 1, waveOrigin = 0, waveEpoch = 0;\nlet wavePicked = null, waveDrag = null, waveFocused = false;\n\nfunction waveWrap(x) { return ((x % 896) + 896) % 896; }\nfunction waveSetAdvance(value) {\n  waveOrigin = waveWrap(waveOrigin + 77 * waveAdvance * (elapsed - waveEpoch));\n  waveEpoch = elapsed;\n  waveAdvance = value;\n}\nfunction waveFocus(on) {\n  if (on === waveFocused) return;\n  waveFocused = on;\n  window.dorinLens?.focus(on ? ['corkscrew_drift'] : []);\n}\nfunction waveNearest(ps, reach) {\n  let found = null;\n  for (let i = 0; i < ps.length; i++) {\n    const p = ps[i];\n    if (p.x < 0 || p.x > width) continue;\n    const d = dist(mouseX, mouseY, p.x, p.y);\n    if (d < reach) { found = i; reach = d; }\n  }\n  return found;\n}\nfunction waveSample(i, ps, edit) {\n  const g = grains[i], p = ps[i], period = TWO_PI / g.omega;\n  let dt = (3 * PI / 2 - g.phase) / g.omega - elapsed;\n  dt -= period * Math.round(dt / period);\n  let crest = elapsed + dt;\n  if (edit && !waveDrag) {\n    const options = [crest, crest + period, crest - period];\n    const onCanvas = options.find(t => { const q = corkscrewDrift(g,t); return q.x > 18 && q.x < width - 18; });\n    if (onCanvas !== undefined) crest = onCanvas;\n  }\n  if (waveDrag) crest = waveDrag.crest;\n  return {g, p, period, crest, q:corkscrewDrift(g, crest)};\n}\nfunction waveDefault(ps) {\n  let best = 0, score = Infinity;\n  for (let i = 0; i < ps.length; i++) {\n    const s = abs(ps[i].x - width / 2) + (grains[i].radius < 30 ? 500 : 0);\n    if (s < score) { best = i; score = s; }\n  }\n  return best;\n}\nfunction waveOverlay(ps) {\n  const edit = window.dorinLens?.tool === 'stretch';\n  const i = edit ? (wavePicked ?? waveDefault(ps)) : waveNearest(ps, 20);\n  push();\n  textFont('sans-serif'); textSize(13);\n  noStroke(); fill(182, 234, 226);\n  text('전진하는 감김  ·  ' + (edit ? '전체 입자 규칙 / 적용 전 미리보기' : '한 입자의 현재 운동'), 22, 30);\n  if (i === null) { text('청록 나선 입자에 포인터를 대보세요.', 22, 51); pop(); return; }\n  const { g, p, period, crest, q } = waveSample(i, ps, edit);\n  const start = edit ? crest - period / 2 : elapsed - period / 2;\n  stroke(119, 211, 195, 65); strokeWeight(1);\n  drawingContext.setLineDash([3, 6]); line(0, height/2, width, height/2); drawingContext.setLineDash([]);\n  let prev;\n  for (let j = 0; j <= 100; j++) {\n    const t = start + period * j / 100;\n    const next = corkscrewDrift(g, t);\n    stroke(122, 236, 219, t < elapsed ? 110 : 215); strokeWeight(1.5);\n    if (prev && abs(next.x - prev.x) < width / 2) line(prev.x, prev.y, next.x, next.y);\n    prev = next;\n  }\n  noFill(); stroke(183, 255, 237); strokeWeight(1); circle(p.x, p.y, 19);\n  const tipAngle = p.heading - atan2(0.23 * TWO_PI * 1.12, 0.23 - 1);\n  push(); translate(p.x + cos(tipAngle)*p.size*0.23, p.y + sin(tipAngle)*p.size*0.23); rotate(p.heading);\n  stroke(224, 255, 246); strokeWeight(1.5); line(0,0,33,0); line(33,0,26,-4); line(33,0,26,4); pop();\n  noStroke(); fill(182, 234, 226);\n  text('청록 나선 입자 #' + (i+1) + '   ·   한 바퀴 ' + period.toFixed(1) + '초   ·   전진 ' + round(77 * waveAdvance * period) + ' px   ·   높이 ' + round(waveHeight * g.radius) + ' px', 22, 51);\n  if (edit) {\n    const hover = !!waveDrag || dist(mouseX,mouseY,q.x,q.y) < 18;\n    waveFocus(hover);\n    stroke(255, 208, 134, 200); strokeWeight(1); noFill();\n    line(q.x, q.y, q.x, height/2);\n    fill(hover ? '#ffd086' : '#162a2d'); circle(q.x, q.y, 15);\n    noStroke(); fill(255, 220, 166); text('마루 ↔ ↕', constrain(q.x+12, 8, width-76), q.y-11);\n  } else waveFocus(false);\n  pop();\n}\nfunction wavePress() {\n  if (!window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch' || mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return;\n  const ps = grains.map(g => corkscrewDrift(g, elapsed));\n  const i = wavePicked ?? waveDefault(ps);\n  const s = waveSample(i, ps, true);\n  if (dist(mouseX,mouseY,s.q.x,s.q.y) < 18) {\n    wavePicked = i;\n    waveDrag = {x:mouseX, y:mouseY, crest:s.crest, h:waveHeight, a:waveAdvance, radius:s.g.radius, period:s.period};\n    waveFocus(true);\n    return false;\n  }\n  const near = waveNearest(ps, 22);\n  if (near !== null) { wavePicked = near; return false; }\n}\nfunction waveMove() {\n  if (!waveDrag || !window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch') return;\n  const d = waveDrag;\n  waveHeight = constrain(d.h - (mouseY - d.y) / max(12,d.radius), 0.2, 3.4);\n  waveSetAdvance(constrain(d.a + (mouseX - d.x) / (77 * d.period * 0.5), 0.55, 1.9));\n  return false;\n}\nfunction waveRelease() { if (waveDrag) { waveDrag = null; waveFocus(false); return false; } }\nfunction mousePressed() { return wavePress(); }\nfunction mouseDragged() { return waveMove(); }\nfunction mouseReleased() { return waveRelease(); }\nfunction touchStarted() { return wavePress(); }\nfunction touchMoved() { return waveMove(); }\nfunction touchEnded() { return waveRelease(); }\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'한 입자의 자취', hint:'입자에 포인터를 대고 한 바퀴의 자취와 순간 방향을 살펴보세요.', node_ids:['corkscrew_drift','teal_grain']},\n    {id:'stretch', name:'굴곡 늘이기', hint:'입자를 눌러 고른 뒤 마루를 위아래나 좌우로 끌어 모든 입자의 너울을 바꿔보세요.', node_ids:['corkscrew_drift']}\n  ]);\n  const lens = window.dorinLens;\n  if (lens) {\n    lens.capture = () => ({height:+waveHeight.toFixed(3), advance:+waveAdvance.toFixed(3), grain:wavePicked});\n    lens.restore = s => {\n      if (!s) return;\n      waveSetAdvance(Number.isFinite(s.advance) ? constrain(s.advance, 0.55, 1.9) : 1);\n      waveHeight = Number.isFinite(s.height) ? constrain(s.height, 0.2, 3.4) : 1;\n      wavePicked = Number.isInteger(s.grain) && grains[s.grain] ? s.grain : null;\n    };\n  }\n  for (const event of ['dorinlens:tool','dorinlens:overlay','blur','touchcancel']) window.addEventListener(event, () => { waveDrag = null; waveFocus(false); });\n}\n\n// [corkscrew_drift] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77 * waveAdvance;\n  const depth = g.radius * c / 62;\n  const vx = speed - 0.19 * g.radius * g.omega * s;\n  const vy = waveHeight * g.radius * g.omega * c;\n  return {\n    x: waveWrap(g.offset + waveOrigin + speed * (t - waveEpoch)) - 48 + 0.19 * g.radius * c,\n    y: height / 2 + waveHeight * g.radius * s,\n    heading: atan2(vy, vx),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain] 청록 나선 입자\nfunction tealGrain(p) {\n  const sweep = TWO_PI * 1.12;\n  const inner = 0.23;\n  // Align the tangent at the inner tip with the instantaneous velocity.\n  const end = p.heading - atan2(inner * sweep, inner - 1);\n  const shade = (p.depth + 1) / 2;\n  let px, py;\n  strokeCap(ROUND);\n  for (let j = 0; j <= 24; j++) {\n    const u = j / 24;\n    const a = end - sweep * (1 - u);\n    const r = p.size * lerp(1, inner, u);\n    const x = p.x + cos(a) * r;\n    const y = p.y + sin(a) * r;\n    if (j > 0) {\n      const light = u * u;\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\n      line(px, py, x, y);\n    }\n    px = x;\n    py = y;\n  }\n  noStroke();\n  fill(143, 255, 231, 202 + 53 * shade);\n  circle(px, py, 1.5 + p.size * 0.14);\n}\n\nfunction draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) waveOverlay(projected);\n}",
+          "editOptions": {
+            "id": "kpcagfoq5u7",
+            "vars": {
+              "prompt": "나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘",
+              "structure": {
+                "title": "나선의 행로",
+                "concept": "청록색 나선 입자만 화면 중앙의 넓고 낮은 띠를 따라 왼쪽에서 오른쪽으로 흐른다. 서로 다른 회전 위상 덕분에 띠 안에서는 입자가 계속 자리를 바꾸지만, 전체 흐름은 한 방향으로 이어진다.",
+                "entities": [
+                  {
+                    "id": "teal_grain",
+                    "name": "청록 나선 입자",
+                    "kind": "primitive",
+                    "description": "오른쪽으로 향하는 흐름의 최소 단위. 나선의 밝은 끝이 각 입자의 진행 방향을 가리킨다.",
+                    "appearance": "먹빛 바탕 위에 밝은 끝점을 가진 작은 청록색 나선이다. 열린 곡선이 바깥쪽에서 안쪽으로 한 바퀴 남짓 감긴다.",
+                    "members": []
+                  }
+                ],
+                "behaviors": [
+                  {
+                    "id": "corkscrew_drift",
+                    "name": "전진하는 감김",
+                    "tags": [
+                      "temporal",
+                      "spatial"
+                    ],
+                    "description": "나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.",
+                    "mechanism": "입자는 각자 어긋난 위상으로 띠의 축 둘레를 돌면서, 축을 따라 일정한 속도로 전진한다. 회전 궤도를 옆에서 비스듬히 본 것처럼 그려 중심 위치는 좌우로 흔들고 크기는 깊이에 따라 조금씩 바꾼다. 밝은 끝은 순간 이동 방향을 향하며, 화면 밖으로 나간 입자는 반대편 화면 밖에서 다시 들어온다.",
+                    "targets": [
+                      "teal_grain"
+                    ]
+                  }
+                ]
+              },
+              "concern": "물결치는 모양으로 움직이도록 바꿔줘",
+              "card": {
+                "title": "입자마다 다른 너울",
+                "summary": "입자의 굴곡을 보고, 너비와 높이를 늘여보세요.",
+                "node_ids": [
+                  "corkscrew_drift"
+                ],
+                "new_nodes": [],
+                "new_links": [],
+                "inspect": {
+                  "name": "한 입자의 자취",
+                  "shows": "입자에 손을 대면 현재 움직임 규칙으로 계산한 한 바퀴의 자취와 밝은 끝이 향하는 순간 방향을 겹쳐 보여줘요."
+                },
+                "tools": [
+                  {
+                    "name": "굴곡 늘이기",
+                    "gesture": "드러난 자취의 마루를 위아래나 좌우로 끌어요.",
+                    "effect": "입자마다 다른 박자는 살리면서, 전체의 흔들림 폭과 한 번 흔들리는 동안 나아가는 거리를 바꿔요.",
+                    "node_ids": [
+                      "corkscrew_drift"
+                    ]
+                  }
+                ]
+              },
+              "code": "const grains = [];\nlet elapsed = 0;\n\nlet waveHeight = 1, waveAdvance = 1, waveOrigin = 0, waveEpoch = 0;\nlet wavePicked = null, waveDrag = null, waveFocused = false;\n\nfunction waveWrap(x) { return ((x % 896) + 896) % 896; }\nfunction waveSetAdvance(value) {\n  waveOrigin = waveWrap(waveOrigin + 77 * waveAdvance * (elapsed - waveEpoch));\n  waveEpoch = elapsed;\n  waveAdvance = value;\n}\nfunction waveFocus(on) {\n  if (on === waveFocused) return;\n  waveFocused = on;\n  window.dorinLens?.focus(on ? ['corkscrew_drift'] : []);\n}\nfunction waveNearest(ps, reach) {\n  let found = null;\n  for (let i = 0; i < ps.length; i++) {\n    const p = ps[i];\n    if (p.x < 0 || p.x > width) continue;\n    const d = dist(mouseX, mouseY, p.x, p.y);\n    if (d < reach) { found = i; reach = d; }\n  }\n  return found;\n}\nfunction waveSample(i, ps, edit) {\n  const g = grains[i], p = ps[i], period = TWO_PI / g.omega;\n  let dt = (3 * PI / 2 - g.phase) / g.omega - elapsed;\n  dt -= period * Math.round(dt / period);\n  let crest = elapsed + dt;\n  if (edit && !waveDrag) {\n    const options = [crest, crest + period, crest - period];\n    const onCanvas = options.find(t => { const q = corkscrewDrift(g,t); return q.x > 18 && q.x < width - 18; });\n    if (onCanvas !== undefined) crest = onCanvas;\n  }\n  if (waveDrag) crest = waveDrag.crest;\n  return {g, p, period, crest, q:corkscrewDrift(g, crest)};\n}\nfunction waveDefault(ps) {\n  let best = 0, score = Infinity;\n  for (let i = 0; i < ps.length; i++) {\n    const s = abs(ps[i].x - width / 2) + (grains[i].radius < 30 ? 500 : 0);\n    if (s < score) { best = i; score = s; }\n  }\n  return best;\n}\nfunction waveOverlay(ps) {\n  const edit = window.dorinLens?.tool === 'stretch';\n  const i = edit ? (wavePicked ?? waveDefault(ps)) : waveNearest(ps, 20);\n  push();\n  textFont('sans-serif'); textSize(13);\n  noStroke(); fill(182, 234, 226);\n  text('전진하는 감김  ·  ' + (edit ? '전체 입자 규칙 / 적용 전 미리보기' : '한 입자의 현재 운동'), 22, 30);\n  if (i === null) { text('청록 나선 입자에 포인터를 대보세요.', 22, 51); pop(); return; }\n  const { g, p, period, crest, q } = waveSample(i, ps, edit);\n  const start = edit ? crest - period / 2 : elapsed - period / 2;\n  stroke(119, 211, 195, 65); strokeWeight(1);\n  drawingContext.setLineDash([3, 6]); line(0, height/2, width, height/2); drawingContext.setLineDash([]);\n  let prev;\n  for (let j = 0; j <= 100; j++) {\n    const t = start + period * j / 100;\n    const next = corkscrewDrift(g, t);\n    stroke(122, 236, 219, t < elapsed ? 110 : 215); strokeWeight(1.5);\n    if (prev && abs(next.x - prev.x) < width / 2) line(prev.x, prev.y, next.x, next.y);\n    prev = next;\n  }\n  noFill(); stroke(183, 255, 237); strokeWeight(1); circle(p.x, p.y, 19);\n  const tipAngle = p.heading - atan2(0.23 * TWO_PI * 1.12, 0.23 - 1);\n  push(); translate(p.x + cos(tipAngle)*p.size*0.23, p.y + sin(tipAngle)*p.size*0.23); rotate(p.heading);\n  stroke(224, 255, 246); strokeWeight(1.5); line(0,0,33,0); line(33,0,26,-4); line(33,0,26,4); pop();\n  noStroke(); fill(182, 234, 226);\n  text('청록 나선 입자 #' + (i+1) + '   ·   한 바퀴 ' + period.toFixed(1) + '초   ·   전진 ' + round(77 * waveAdvance * period) + ' px   ·   높이 ' + round(waveHeight * g.radius) + ' px', 22, 51);\n  if (edit) {\n    const hover = !!waveDrag || dist(mouseX,mouseY,q.x,q.y) < 18;\n    waveFocus(hover);\n    stroke(255, 208, 134, 200); strokeWeight(1); noFill();\n    line(q.x, q.y, q.x, height/2);\n    fill(hover ? '#ffd086' : '#162a2d'); circle(q.x, q.y, 15);\n    noStroke(); fill(255, 220, 166); text('마루 ↔ ↕', constrain(q.x+12, 8, width-76), q.y-11);\n  } else waveFocus(false);\n  pop();\n}\nfunction wavePress() {\n  if (!window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch' || mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return;\n  const ps = grains.map(g => corkscrewDrift(g, elapsed));\n  const i = wavePicked ?? waveDefault(ps);\n  const s = waveSample(i, ps, true);\n  if (dist(mouseX,mouseY,s.q.x,s.q.y) < 18) {\n    wavePicked = i;\n    waveDrag = {x:mouseX, y:mouseY, crest:s.crest, h:waveHeight, a:waveAdvance, radius:s.g.radius, period:s.period};\n    waveFocus(true);\n    return false;\n  }\n  const near = waveNearest(ps, 22);\n  if (near !== null) { wavePicked = near; return false; }\n}\nfunction waveMove() {\n  if (!waveDrag || !window.dorinLens?.overlay || window.dorinLens?.tool !== 'stretch') return;\n  const d = waveDrag;\n  waveHeight = constrain(d.h - (mouseY - d.y) / max(12,d.radius), 0.2, 3.4);\n  waveSetAdvance(constrain(d.a + (mouseX - d.x) / (77 * d.period * 0.5), 0.55, 1.9));\n  return false;\n}\nfunction waveRelease() { if (waveDrag) { waveDrag = null; waveFocus(false); return false; } }\nfunction mousePressed() { return wavePress(); }\nfunction mouseDragged() { return waveMove(); }\nfunction mouseReleased() { return waveRelease(); }\nfunction touchStarted() { return wavePress(); }\nfunction touchMoved() { return waveMove(); }\nfunction touchEnded() { return waveRelease(); }\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(27);\n  for (let i = 0; i < 220; i++) {\n    grains.push({\n      offset: (i + random()) * 896 / 220,\n      phase: random(TWO_PI),\n      radius: 62 * sqrt(random()),\n      omega: random(0.85, 1.65),\n      size: random(3, 7)\n    });\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'한 입자의 자취', hint:'입자에 포인터를 대고 한 바퀴의 자취와 순간 방향을 살펴보세요.', node_ids:['corkscrew_drift','teal_grain']},\n    {id:'stretch', name:'굴곡 늘이기', hint:'입자를 눌러 고른 뒤 마루를 위아래나 좌우로 끌어 모든 입자의 너울을 바꿔보세요.', node_ids:['corkscrew_drift']}\n  ]);\n  const lens = window.dorinLens;\n  if (lens) {\n    lens.capture = () => ({height:+waveHeight.toFixed(3), advance:+waveAdvance.toFixed(3), grain:wavePicked});\n    lens.restore = s => {\n      if (!s) return;\n      waveSetAdvance(Number.isFinite(s.advance) ? constrain(s.advance, 0.55, 1.9) : 1);\n      waveHeight = Number.isFinite(s.height) ? constrain(s.height, 0.2, 3.4) : 1;\n      wavePicked = Number.isInteger(s.grain) && grains[s.grain] ? s.grain : null;\n    };\n  }\n  for (const event of ['dorinlens:tool','dorinlens:overlay','blur','touchcancel']) window.addEventListener(event, () => { waveDrag = null; waveFocus(false); });\n}\n\n// [corkscrew_drift] 전진하는 감김\nfunction corkscrewDrift(g, t) {\n  const a = g.phase + g.omega * t;\n  const s = sin(a), c = cos(a);\n  const speed = 77 * waveAdvance;\n  const depth = g.radius * c / 62;\n  const vx = speed - 0.19 * g.radius * g.omega * s;\n  const vy = waveHeight * g.radius * g.omega * c;\n  return {\n    x: waveWrap(g.offset + waveOrigin + speed * (t - waveEpoch)) - 48 + 0.19 * g.radius * c,\n    y: height / 2 + waveHeight * g.radius * s,\n    heading: atan2(vy, vx),\n    depth,\n    size: g.size * (1 + 0.14 * depth)\n  };\n}\n\n// [teal_grain] 청록 나선 입자\nfunction tealGrain(p) {\n  const sweep = TWO_PI * 1.12;\n  const inner = 0.23;\n  // Align the tangent at the inner tip with the instantaneous velocity.\n  const end = p.heading - atan2(inner * sweep, inner - 1);\n  const shade = (p.depth + 1) / 2;\n  let px, py;\n  strokeCap(ROUND);\n  for (let j = 0; j <= 24; j++) {\n    const u = j / 24;\n    const a = end - sweep * (1 - u);\n    const r = p.size * lerp(1, inner, u);\n    const x = p.x + cos(a) * r;\n    const y = p.y + sin(a) * r;\n    if (j > 0) {\n      const light = u * u;\n      stroke(lerp(15, 77, light), lerp(117, 224, light), lerp(111, 204, light), 100 + 75 * shade + 65 * light);\n      strokeWeight(0.65 + 0.4 * light + 0.18 * shade);\n      line(px, py, x, y);\n    }\n    px = x;\n    py = y;\n  }\n  noStroke();\n  fill(143, 255, 231, 202 + 53 * shade);\n  circle(px, py, 1.5 + p.size * 0.14);\n}\n\nfunction draw() {\n  elapsed += min(deltaTime, 50) / 1000;\n  background(8, 13, 16);\n  const projected = grains.map(g => corkscrewDrift(g, elapsed));\n  for (const p of projected.slice().sort((a, b) => a.depth - b.depth)) tealGrain(p);\n  if (window.dorinLens?.overlay) waveOverlay(projected);\n}",
+              "tools": [
+                {
+                  "id": "inspect",
+                  "name": "한 입자의 자취",
+                  "hint": "입자에 포인터를 대고 한 바퀴의 자취와 순간 방향을 살펴보세요."
+                },
+                {
+                  "id": "stretch",
+                  "name": "굴곡 늘이기",
+                  "hint": "입자를 눌러 고른 뒤 마루를 위아래나 좌우로 끌어 모든 입자의 너울을 바꿔보세요."
+                }
+              ],
+              "selected_tool": "굴곡 늘이기 (id: stretch)",
+              "state": "{\"height\":3.4,\"advance\":1.355,\"grain\":39}",
+              "request": "폭이 가득 차도록 넓었으면 좋겠어"
+            },
+            "options": [
+              {
+                "name": "화면을 채우는 띠",
+                "summary": "띠의 위아래를 화면 끝까지 넓혀요.",
+                "change": "‘굴곡 늘이기’에 실제 입자 규칙으로 계산한 전체 너울의 위아래 경계와 손잡이를 표시하고, 어느 쪽을 끌어도 중심을 기준으로 양쪽이 함께 넓어져 화면 끝까지 닿게 한다. 기존 높이 3.4 제한을 화면 크기에 맞춘 한계로 바꾸고, 입자별 위상과 현재 전진 속도를 유지한 채 전체 입자에 즉시 미리 적용한다.",
+                "thumbnail": "<svg viewBox=\"0 0 160 100\"><path fill=\"#080d10\" d=\"M0 0h160v100H0z\"/><path fill=\"#103336\" d=\"M0 8h160v84H0z\"/><path d=\"M0 8h160M0 92h160M0 50h160\" stroke=\"#65cbbd\" stroke-dasharray=\"4 4\"/><path d=\"M3 55C26 55 30 13 54 13S85 87 111 87 139 43 157 43\" fill=\"none\" stroke=\"#80ead7\" stroke-width=\"2\"/><path d=\"M80 36V12m-4 5 4-5 4 5m-4 47v24m-4-5 4 5 4-5\" fill=\"none\" stroke=\"#ffd086\" stroke-width=\"2\"/></svg>"
+              },
+              {
+                "name": "가로로 긴 물결",
+                "summary": "한 번의 너울을 좌우 끝까지 펼쳐요.",
+                "change": "‘굴곡 늘이기’의 가로 조작을 한 바퀴의 전진 거리를 보여 주는 양끝 손잡이로 바꾸고, 간격을 벌리면 선택 입자의 한 바퀴 전진 거리가 화면 너비에 닿을 때까지 전체 입자의 회전 주기를 같은 비율로 늘린다. 화면 경계를 넘는 자취는 실제 래핑 위치에서 나눠 표시하고, 편집 순간의 위상과 현재 띠 높이·전진 속도를 유지한다.",
+                "thumbnail": "<svg viewBox=\"0 0 160 100\"><path fill=\"#080d10\" d=\"M0 0h160v100H0z\"/><path d=\"M0 51h160\" stroke=\"#306864\" stroke-dasharray=\"4 4\"/><path d=\"M8 51C31 51 30 24 46 24S71 51 80 51 101 78 116 78 139 51 152 51\" fill=\"none\" stroke=\"#80ead7\" stroke-width=\"2\"/><path d=\"M8 51v38h144V51\" fill=\"none\" stroke=\"#ffd086\" stroke-dasharray=\"3 3\"/><path d=\"M30 89H8l6-5m-6 5 6 5m116-5h22l-6-5m6 5-6 5\" fill=\"none\" stroke=\"#ffd086\" stroke-width=\"2\"/></svg>"
+              }
+            ],
+            "suggested": 0,
+            "picked": null
+          }
+        }
+      },
+      "active": 0
+    }
+  }
+}

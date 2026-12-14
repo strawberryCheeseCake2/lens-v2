@@ -14,6 +14,9 @@ const TASKS = {
   generate: { system: 'generate.system.md', user: 'generate.user.md', schema: 'generate.schema.json' },
   repair: { system: 'repair.system.md', user: 'repair.user.md', schema: 'repair.schema.json' },
   check: { system: 'check.system.md', user: 'check.user.md', schema: 'check.schema.json' },
+  // Completes a material the artist added with only a name or a short description (Autocomplete with AI in the Inspector).
+  entity_design: { system: 'entity_design.system.md', user: 'material_design.user.md', schema: 'entity_design.schema.json', effort: 'low' },
+  behavior_design: { system: 'behavior_design.system.md', user: 'material_design.user.md', schema: 'behavior_design.schema.json', effort: 'low' },
   // Lens: cards for a concern, the lens program for one card, its repair, and applying it back to the nodes.
   lens_ideas: { system: 'lens_ideas.system.md', user: 'lens_ideas.user.md', schema: 'lens_ideas.schema.json' },
   // lens_build returns declaration-level edits; the server assembles the full program into `code`.

@@ -1,0 +1,1050 @@
+{
+  "task": "plan",
+  "timestamp": "2026-12-13T10:47:27.114Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘",
+    "preset_count": "2"
+  },
+  "system": "You design procedural artworks that will be rendered with p5.js. You do not write the final artwork here. You design its semantic structure: what exists in it and what happens to it, so that a person can read, edit, recombine, and approve the design before it is generated.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## Palette and presets\n\nThe design has two layers.\n\n**Palette**: every material (entity or behavior) designed for this artwork, plus the alternatives between them. A material's content in the palette is its default; materials carry no links, because links belong to presets.\n\n**Alternatives**: each alternative says that the materials in `replaces` can be replaced by the materials in `with`, and `description` says what that change does to the piece. Either side may hold any number of entities and behaviors, mixed: one material for one, several for one, an entity for a behavior, and so on. An alternative with an empty `replaces` is an addition: its `with` materials can be added to a preset without removing anything. `links` lists the links to make when the alternative is applied (`target`: behavior `from` acts on entity `to`; `member`: entity `from` belongs to collection `to`); they may point at materials outside the alternative and are made wherever both ends are in the preset. With empty `links`, the links of the replaced materials are carried over to the incoming materials of the same type.\n\n**Preset**: one complete, coherent artwork structure built from the palette. It lists the entities it uses (with each collection's `members`) and the behaviors it uses (with each behavior's `targets`). Links in a preset only point at entities in that same preset. Each listed material may carry an `override`: the fields that differ from the palette default in this preset only; a null field keeps the default.\n\n## How to design\n\n- Design from scratch for this prompt. There is no catalog of allowed entity kinds or behavior kinds. Name every material in the vocabulary of the prompt's own world, and define it precisely enough that a programmer could implement it without guessing.\n- Interpret the prompt. Ask what it is about: its subject, its mood, the forces or relationships it implies. Let that interpretation decide what exists and how it behaves. A computational technique is a means to express the interpretation; never let a familiar technique stand in for the design.\n- Compose exactly 2 presets. Each one is a different reading of the prompt, complete on its own. Presets may share materials; they differ where their readings differ.\n- Give the palette real alternatives. For each material the presets use, offer between 0 and 3 alternatives that replace it, alone or together with other materials: as many as are worth offering, and none when no alternative would mean something. An alternative may replace any combination of materials with any other combination, crossing between entities and behaviors when that is the better way to express the idea. An alternative changes what the piece says or how it feels, not just a number. A person browsing the palette should find options that steer the artwork somewhere the presets did not go. Additions (alternatives with an empty `replaces`) and materials that stand on their own in the palette are welcome when they are worth offering.\n- Each material must earn its place: it carries meaning, and removing it would change the piece. Use as many as the design needs, while keeping each preset's graph readable by a person.\n- Write each material's palette content for the reading where it matters most. When a preset needs a material to look, mean, or behave differently, put exactly the fields that differ in that preset's `override`, specific to that preset, and give an overriding `thumbnail_code` if the default thumbnail no longer shows it.\n- Write `appearance` (entities) simply: one to three short sentences in plain language that say what it looks like (shape, color, size, how many) with only the details that define its character. Leave fine-tuning to the implementer. It must still be specific to this entity: vague words like \"organic\" or \"dynamic\" are not an appearance.\n- Write `mechanism` (behaviors) simply: one to three short sentences in plain language that state the rule at its core, what changes in response to what, and only the numbers that define its character. Leave fine-tuning to the implementer. It must still be specific to this behavior: vague words like \"organic\" or \"dynamic\" are not a mechanism.\n- `concept` (top level) states the overall interpretation in two to four sentences. Each preset's `concept` states that preset's reading and how its structure carries it.\n\n## Thumbnail sketches\n\nEvery node carries `thumbnail_code`: a tiny, self-contained p5.js 1.11 sketch in global mode that shows what the node is at a glance, like an icon that moves.\n\n- Define `setup()` and call `createCanvas(160, 160)` in it. Define `draw()` if the thumbnail moves.\n- No external assets, no DOM elements, no `loadX` calls, no libraries other than p5.\n- Keep it simple and readable: roughly 10 to 40 lines.\n- An entity thumbnail draws the thing itself, as it will look in the artwork, isolated on a plain background.\n- A behavior thumbnail shows the change it causes, acting on simple stand-ins for its targets. If the behavior is temporal, animate it. If it responds to the user, simulate the input (for example a cursor that moves on its own) so the response is visible without anyone touching it.\n- Use colors that belong to this artwork, so the thumbnails read as parts of one piece.\n- Return code only, as a string: no Markdown fences, no `<script>` tags.\n",
+  "user": "Design the structure for this artwork:\n\n나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘\n",
+  "duration_ms": 32509,
+  "usage": {
+    "input_tokens": 2474,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 2471,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 2471,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 2736,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 5210
+  },
+  "response_id": "resp_0009f8e313b68980006b1e77c02d5087d0b9c1e3c8a3f9e275",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0009f8e313b68980006b1e77c02d5087d0b9c1e3c8a3f9e275",
+    "object": "response",
+    "created_at": 1797158848,
+    "completed_at": 1797158879,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_0009f8e313b68980006b1e77c11fd487d09980f1996be41a00",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"title\": \"나선의 행로\",\n  \"concept\": \"입자는 제자리에서 맴도는 대신, 회전할 때마다 한 방향으로 조금씩 나아간다. 첫 번째 구성에서는 모든 입자가 같은 방향으로 흘러가고, 두 번째 구성에서는 반대 방향의 두 흐름이 중앙에서 서로를 통과한다.\",\n  \"palette\": {\n    \"entities\": [\n      {\n        \"id\": \"teal_grain\",\n        \"name\": \"청록 나선 입자\",\n        \"kind\": \"primitive\",\n        \"description\": \"오른쪽으로 향하는 흐름의 최소 단위. 나선의 밝은 끝이 각 입자의 진행 방향을 가리킨다.\",\n        \"appearance\": \"먹빛 바탕 위에 밝은 끝점을 가진 작은 청록색 나선이다. 열린 곡선이 바깥쪽에서 안쪽으로 한 바퀴 남짓 감긴다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background('#101820');\\n  noFill();\\n  stroke('#63e5d3');\\n  strokeWeight(2);\\n  beginShape();\\n  for (let i = 0; i <= 48; i++) {\\n    let a = i * TWO_PI * 1.2 / 48;\\n    let r = lerp(27, 4, i / 48);\\n    vertex(80 + r*cos(a), 80 + r*sin(a));\\n  }\\n  endShape();\\n  noStroke();\\n  fill('#cefff4');\\n  circle(107, 80, 6);\\n}\"\n      },\n      {\n        \"id\": \"amber_grain\",\n        \"name\": \"호박 나선 입자\",\n        \"kind\": \"primitive\",\n        \"description\": \"왼쪽으로 향하는 입자. 같은 나선 형태를 공유하지만 청록 입자와 반대 방향으로 감긴다.\",\n        \"appearance\": \"먹빛 바탕 위에 밝은 끝점을 가진 작은 호박색 나선이다. 청록 나선을 좌우로 뒤집은 모양이다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background('#101820');\\n  noFill();\\n  stroke('#ffc077');\\n  strokeWeight(2);\\n  beginShape();\\n  for (let i = 0; i <= 48; i++) {\\n    let a = i * TWO_PI * 1.2 / 48;\\n    let r = lerp(27, 4, i / 48);\\n    vertex(80 - r*cos(a), 80 + r*sin(a));\\n  }\\n  endShape();\\n  noStroke();\\n  fill('#fff1d3');\\n  circle(53, 80, 6);\\n}\"\n      },\n      {\n        \"id\": \"crossing\",\n        \"name\": \"교차 수로\",\n        \"kind\": \"collection\",\n        \"description\": \"반대 방향으로 움직이는 두 입자 무리가 중앙의 한 지점을 공유한다. 그곳에서 어느 쪽도 상대를 밀어내거나 방향을 양보하지 않는다.\",\n        \"appearance\": \"청록색 띠와 호박색 띠가 서로 다른 대각선을 따라 화면 중앙에서 X자로 겹친다. 수로의 외곽선은 없고 입자만 보인다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background('#101820');\\n  noStroke();\\n  for (let side of [-1, 1]) {\\n    fill(side === 1 ? '#63e5d3' : '#ffc077');\\n    for (let i = -5; i <= 5; i++) {\\n      let x = 80 + i*11;\\n      let y = 80 + side*i*7;\\n      circle(x, y, 5);\\n      circle(x + side*4, y + 5, 2);\\n    }\\n  }\\n}\"\n      }\n    ],\n    \"behaviors\": [\n      {\n        \"id\": \"corkscrew_drift\",\n        \"name\": \"전진하는 감김\",\n        \"tags\": [\"temporal\", \"spatial\"],\n        \"description\": \"나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.\",\n        \"mechanism\": \"입자는 각자 어긋난 위상으로 띠의 축 둘레를 돌면서, 축을 따라 일정한 속도로 전진한다. 회전 궤도를 옆에서 비스듬히 본 것처럼 그려 중심 위치는 좌우로 흔들고 크기는 깊이에 따라 조금씩 바꾼다. 밝은 끝은 순간 이동 방향을 향하며, 화면 밖으로 나간 입자는 반대편 화면 밖에서 다시 들어온다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  noStroke();\\n}\\nfunction draw() {\\n  background('#101820');\\n  let t = millis()/1000;\\n  for (let i = 0; i < 11; i++) {\\n    let x = (i*17 + t*34)%188 - 14;\\n    let a = x*0.09 + i*0.27;\\n    let y = 80 + 18*sin(a);\\n    fill('#63e5d3');\\n    circle(x, y, 5 + 2*cos(a));\\n    fill('#cefff4');\\n    circle(x+4, y+3*cos(a), 2);\\n  }\\n}\"\n      },\n      {\n        \"id\": \"pass_through\",\n        \"name\": \"서로를 통과하기\",\n        \"tags\": [\"temporal\", \"spatial\", \"stylistic\"],\n        \"description\": \"교차점은 입자가 쌓이는 곳이 아니라 두 방향이 잠깐 동시에 보이는 곳이다.\",\n        \"mechanism\": \"청록 입자는 왼쪽 위에서 오른쪽 아래로, 호박 입자는 오른쪽 위에서 왼쪽 아래로 흐르도록 두 전진 축을 화면 중앙에서 교차시킨다. 중앙 부근에서는 입자를 조금 투명하게 겹쳐 그리고, 거리나 충돌에 따라 속도나 궤도를 바꾸지 않는다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  noStroke();\\n}\\nfunction draw() {\\n  background('#101820');\\n  let t = millis()/1000;\\n  for (let d of [1, -1]) {\\n    for (let i = 0; i < 8; i++) {\\n      let s = ((t*36+i*24)%192)-96;\\n      let x = 80+d*s;\\n      let y = 80+s*0.67;\\n      let c = color(d === 1 ? '#63e5d3' : '#ffc077');\\n      c.setAlpha(abs(s)<19 ? 150 : 255);\\n      fill(c);\\n      circle(x, y, 7);\\n    }\\n  }\\n}\"\n      },\n      {\n        \"id\": \"pulse_release\",\n        \"name\": \"파동처럼 풀려나기\",\n        \"tags\": [\"temporal\", \"spatial\"],\n        \"description\": \"꾸준한 흐름을 짧은 방출과 쉼이 반복되는 리듬으로 바꾼다. 아무 입자도 지나가지 않는 간격이 다음 무리의 도착을 예고한다.\",\n        \"mechanism\": \"각 흐름의 입구에서 한 묶음을 짧은 간격으로 내보낸 뒤, 다음 묶음이 나올 때까지 더 길게 쉰다. 나온 입자는 지정된 축을 따라 일정한 속도로 회전하며 전진하고, 출구에서 사라진다. 나선의 밝은 끝은 이동 방향을 향한다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  noStroke();\\n}\\nfunction draw() {\\n  background('#101820');\\n  let t = millis()/1000;\\n  for (let i = 0; i < 6; i++) {\\n    let age = (t+4-i*0.11)%4;\\n    let x = -8+age*76;\\n    let a = age*10+i*0.4;\\n    if (x > 168) continue;\\n    fill('#63e5d3');\\n    circle(x, 80+12*sin(a), 5+2*cos(a));\\n  }\\n}\"\n      }\n    ],\n    \"alternatives\": [\n      {\n        \"id\": \"flow_to_bursts\",\n        \"description\": \"끊임없이 이어지는 흐름을 띄엄띄엄 지나가는 입자 무리로 바꾼다. 교차 수로에서는 두 무리가 중앙에 함께 도착하도록 양쪽 방출 박자를 맞춘다.\",\n        \"replaces\": [\"corkscrew_drift\"],\n        \"with\": [\"pulse_release\"],\n        \"links\": []\n      }\n    ]\n  },\n  \"presets\": [\n    {\n      \"id\": \"one_current\",\n      \"name\": \"한 방향의 물결\",\n      \"concept\": \"청록색 나선 입자만 화면 중앙의 넓고 낮은 띠를 따라 왼쪽에서 오른쪽으로 흐른다. 서로 다른 회전 위상 덕분에 띠 안에서는 입자가 계속 자리를 바꾸지만, 전체 흐름은 한 방향으로 이어진다.\",\n      \"entities\": [\n        {\n          \"id\": \"teal_grain\",\n          \"members\": [],\n          \"override\": {\n            \"name\": null,\n            \"kind\": null,\n            \"description\": null,\n            \"appearance\": null,\n            \"thumbnail_code\": null\n          }\n        }\n      ],\n      \"behaviors\": [\n        {\n          \"id\": \"corkscrew_drift\",\n          \"targets\": [\"teal_grain\"],\n          \"override\": {\n            \"name\": null,\n            \"tags\": null,\n            \"description\": null,\n            \"mechanism\": null,\n            \"thumbnail_code\": null\n          }\n        }\n      ]\n    },\n    {\n      \"id\": \"opposed_currents\",\n      \"name\": \"엇갈리는 물결\",\n      \"concept\": \"청록 입자와 호박 입자가 각각 반대쪽을 향해 회전하며 전진한다. 두 흐름은 중앙에서 잠깐 겹치지만 섞여 다른 색이 되거나 한쪽으로 쓸려가지 않고, 각자의 방향을 유지한 채 화면을 빠져나간다.\",\n      \"entities\": [\n        {\n          \"id\": \"teal_grain\",\n          \"members\": [],\n          \"override\": {\n            \"name\": null,\n            \"kind\": null,\n            \"description\": null,\n            \"appearance\": null,\n            \"thumbnail_code\": null\n          }\n        },\n        {\n          \"id\": \"amber_grain\",\n          \"members\": [],\n          \"override\": {\n            \"name\": null,\n            \"kind\": null,\n            \"description\": null,\n            \"appearance\": null,\n            \"thumbnail_code\": null\n          }\n        },\n        {\n          \"id\": \"crossing\",\n          \"members\": [\"teal_grain\", \"amber_grain\"],\n          \"override\": {\n            \"name\": null,\n            \"kind\": null,\n            \"description\": null,\n            \"appearance\": null,\n            \"thumbnail_code\": null\n          }\n        }\n      ],\n      \"behaviors\": [\n        {\n          \"id\": \"corkscrew_drift\",\n          \"targets\": [\"teal_grain\", \"amber_grain\"],\n          \"override\": {\n            \"name\": null,\n            \"tags\": null,\n            \"description\": null,\n            \"mechanism\": null,\n            \"thumbnail_code\": null\n          }\n        },\n        {\n          \"id\": \"pass_through\",\n          \"targets\": [\"crossing\", \"teal_grain\", \"amber_grain\"],\n          \"override\": {\n            \"name\": null,\n            \"tags\": null,\n            \"description\": null,\n            \"mechanism\": null,\n            \"thumbnail_code\": null\n          }\n        }\n      ]\n    }\n  ]\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "plan",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "concept",
+            "palette",
+            "presets"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "concept": {
+              "type": "string"
+            },
+            "palette": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "entities",
+                "behaviors",
+                "alternatives"
+              ],
+              "properties": {
+                "entities": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name",
+                      "kind",
+                      "description",
+                      "appearance",
+                      "thumbnail_code"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "primitive",
+                          "collection"
+                        ]
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What this entity is and what it means in the piece."
+                      },
+                      "appearance": {
+                        "type": "string",
+                        "description": "What it looks like, in one to three plain sentences."
+                      },
+                      "thumbnail_code": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "behaviors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name",
+                      "tags",
+                      "description",
+                      "mechanism",
+                      "thumbnail_code"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "temporal",
+                            "spatial",
+                            "stylistic",
+                            "user-interaction"
+                          ]
+                        }
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What this behavior does and what it means in the piece."
+                      },
+                      "mechanism": {
+                        "type": "string",
+                        "description": "How it works, in one to three plain sentences."
+                      },
+                      "thumbnail_code": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "alternatives": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "description",
+                      "replaces",
+                      "with",
+                      "links"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What this replacement changes in the piece."
+                      },
+                      "replaces": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Palette material ids (entities and/or behaviors) taken out. Empty for an addition."
+                      },
+                      "with": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Palette material ids (entities and/or behaviors) put in."
+                      },
+                      "links": {
+                        "type": "array",
+                        "description": "Links to make when this alternative is applied. Empty = carry over the links of the replaced materials.",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "kind",
+                            "from",
+                            "to"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "target",
+                                "member"
+                              ],
+                              "description": "target: behavior `from` acts on entity `to`. member: entity `from` is a member of collection `to`."
+                            },
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "presets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "name",
+                  "concept",
+                  "entities",
+                  "behaviors"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "concept": {
+                    "type": "string"
+                  },
+                  "entities": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "members",
+                        "override"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Palette entity id."
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Entity ids in this preset; empty unless a collection."
+                        },
+                        "override": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "name",
+                            "kind",
+                            "description",
+                            "appearance",
+                            "thumbnail_code"
+                          ],
+                          "description": "Fields that differ from the palette default in this preset; null keeps the default.",
+                          "properties": {
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "kind": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "primitive",
+                                "collection",
+                                null
+                              ]
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "appearance": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "thumbnail_code": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "behaviors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "targets",
+                        "override"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Palette behavior id."
+                        },
+                        "targets": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Entity ids in this preset."
+                        },
+                        "override": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "name",
+                            "tags",
+                            "description",
+                            "mechanism",
+                            "thumbnail_code"
+                          ],
+                          "description": "Fields that differ from the palette default in this preset; null keeps the default.",
+                          "properties": {
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "tags": {
+                              "type": [
+                                "array",
+                                "null"
+                              ],
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "temporal",
+                                  "spatial",
+                                  "stylistic",
+                                  "user-interaction"
+                                ]
+                              }
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "mechanism": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "thumbnail_code": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 2474,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2471,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 2471,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 2736,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 5210
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "title": "나선의 행로",
+    "concept": "입자는 제자리에서 맴도는 대신, 회전할 때마다 한 방향으로 조금씩 나아간다. 첫 번째 구성에서는 모든 입자가 같은 방향으로 흘러가고, 두 번째 구성에서는 반대 방향의 두 흐름이 중앙에서 서로를 통과한다.",
+    "palette": {
+      "entities": [
+        {
+          "id": "teal_grain",
+          "name": "청록 나선 입자",
+          "kind": "primitive",
+          "description": "오른쪽으로 향하는 흐름의 최소 단위. 나선의 밝은 끝이 각 입자의 진행 방향을 가리킨다.",
+          "appearance": "먹빛 바탕 위에 밝은 끝점을 가진 작은 청록색 나선이다. 열린 곡선이 바깥쪽에서 안쪽으로 한 바퀴 남짓 감긴다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101820');\n  noFill();\n  stroke('#63e5d3');\n  strokeWeight(2);\n  beginShape();\n  for (let i = 0; i <= 48; i++) {\n    let a = i * TWO_PI * 1.2 / 48;\n    let r = lerp(27, 4, i / 48);\n    vertex(80 + r*cos(a), 80 + r*sin(a));\n  }\n  endShape();\n  noStroke();\n  fill('#cefff4');\n  circle(107, 80, 6);\n}"
+        },
+        {
+          "id": "amber_grain",
+          "name": "호박 나선 입자",
+          "kind": "primitive",
+          "description": "왼쪽으로 향하는 입자. 같은 나선 형태를 공유하지만 청록 입자와 반대 방향으로 감긴다.",
+          "appearance": "먹빛 바탕 위에 밝은 끝점을 가진 작은 호박색 나선이다. 청록 나선을 좌우로 뒤집은 모양이다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101820');\n  noFill();\n  stroke('#ffc077');\n  strokeWeight(2);\n  beginShape();\n  for (let i = 0; i <= 48; i++) {\n    let a = i * TWO_PI * 1.2 / 48;\n    let r = lerp(27, 4, i / 48);\n    vertex(80 - r*cos(a), 80 + r*sin(a));\n  }\n  endShape();\n  noStroke();\n  fill('#fff1d3');\n  circle(53, 80, 6);\n}"
+        },
+        {
+          "id": "crossing",
+          "name": "교차 수로",
+          "kind": "collection",
+          "description": "반대 방향으로 움직이는 두 입자 무리가 중앙의 한 지점을 공유한다. 그곳에서 어느 쪽도 상대를 밀어내거나 방향을 양보하지 않는다.",
+          "appearance": "청록색 띠와 호박색 띠가 서로 다른 대각선을 따라 화면 중앙에서 X자로 겹친다. 수로의 외곽선은 없고 입자만 보인다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101820');\n  noStroke();\n  for (let side of [-1, 1]) {\n    fill(side === 1 ? '#63e5d3' : '#ffc077');\n    for (let i = -5; i <= 5; i++) {\n      let x = 80 + i*11;\n      let y = 80 + side*i*7;\n      circle(x, y, 5);\n      circle(x + side*4, y + 5, 2);\n    }\n  }\n}"
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "corkscrew_drift",
+          "name": "전진하는 감김",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "나선의 모양을 입자의 이동에도 반복한다. 입자가 흔들리는 순간에도 앞으로 가는 흐름은 끊기지 않는다.",
+          "mechanism": "입자는 각자 어긋난 위상으로 띠의 축 둘레를 돌면서, 축을 따라 일정한 속도로 전진한다. 회전 궤도를 옆에서 비스듬히 본 것처럼 그려 중심 위치는 좌우로 흔들고 크기는 깊이에 따라 조금씩 바꾼다. 밝은 끝은 순간 이동 방향을 향하며, 화면 밖으로 나간 입자는 반대편 화면 밖에서 다시 들어온다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101820');\n  let t = millis()/1000;\n  for (let i = 0; i < 11; i++) {\n    let x = (i*17 + t*34)%188 - 14;\n    let a = x*0.09 + i*0.27;\n    let y = 80 + 18*sin(a);\n    fill('#63e5d3');\n    circle(x, y, 5 + 2*cos(a));\n    fill('#cefff4');\n    circle(x+4, y+3*cos(a), 2);\n  }\n}"
+        },
+        {
+          "id": "pass_through",
+          "name": "서로를 통과하기",
+          "tags": [
+            "temporal",
+            "spatial",
+            "stylistic"
+          ],
+          "description": "교차점은 입자가 쌓이는 곳이 아니라 두 방향이 잠깐 동시에 보이는 곳이다.",
+          "mechanism": "청록 입자는 왼쪽 위에서 오른쪽 아래로, 호박 입자는 오른쪽 위에서 왼쪽 아래로 흐르도록 두 전진 축을 화면 중앙에서 교차시킨다. 중앙 부근에서는 입자를 조금 투명하게 겹쳐 그리고, 거리나 충돌에 따라 속도나 궤도를 바꾸지 않는다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101820');\n  let t = millis()/1000;\n  for (let d of [1, -1]) {\n    for (let i = 0; i < 8; i++) {\n      let s = ((t*36+i*24)%192)-96;\n      let x = 80+d*s;\n      let y = 80+s*0.67;\n      let c = color(d === 1 ? '#63e5d3' : '#ffc077');\n      c.setAlpha(abs(s)<19 ? 150 : 255);\n      fill(c);\n      circle(x, y, 7);\n    }\n  }\n}"
+        },
+        {
+          "id": "pulse_release",
+          "name": "파동처럼 풀려나기",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "꾸준한 흐름을 짧은 방출과 쉼이 반복되는 리듬으로 바꾼다. 아무 입자도 지나가지 않는 간격이 다음 무리의 도착을 예고한다.",
+          "mechanism": "각 흐름의 입구에서 한 묶음을 짧은 간격으로 내보낸 뒤, 다음 묶음이 나올 때까지 더 길게 쉰다. 나온 입자는 지정된 축을 따라 일정한 속도로 회전하며 전진하고, 출구에서 사라진다. 나선의 밝은 끝은 이동 방향을 향한다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101820');\n  let t = millis()/1000;\n  for (let i = 0; i < 6; i++) {\n    let age = (t+4-i*0.11)%4;\n    let x = -8+age*76;\n    let a = age*10+i*0.4;\n    if (x > 168) continue;\n    fill('#63e5d3');\n    circle(x, 80+12*sin(a), 5+2*cos(a));\n  }\n}"
+        }
+      ],
+      "alternatives": [
+        {
+          "id": "flow_to_bursts",
+          "description": "끊임없이 이어지는 흐름을 띄엄띄엄 지나가는 입자 무리로 바꾼다. 교차 수로에서는 두 무리가 중앙에 함께 도착하도록 양쪽 방출 박자를 맞춘다.",
+          "replaces": [
+            "corkscrew_drift"
+          ],
+          "with": [
+            "pulse_release"
+          ],
+          "links": []
+        }
+      ]
+    },
+    "presets": [
+      {
+        "id": "one_current",
+        "name": "한 방향의 물결",
+        "concept": "청록색 나선 입자만 화면 중앙의 넓고 낮은 띠를 따라 왼쪽에서 오른쪽으로 흐른다. 서로 다른 회전 위상 덕분에 띠 안에서는 입자가 계속 자리를 바꾸지만, 전체 흐름은 한 방향으로 이어진다.",
+        "entities": [
+          {
+            "id": "teal_grain",
+            "members": [],
+            "override": {
+              "name": null,
+              "kind": null,
+              "description": null,
+              "appearance": null,
+              "thumbnail_code": null
+            }
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "corkscrew_drift",
+            "targets": [
+              "teal_grain"
+            ],
+            "override": {
+              "name": null,
+              "tags": null,
+              "description": null,
+              "mechanism": null,
+              "thumbnail_code": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "opposed_currents",
+        "name": "엇갈리는 물결",
+        "concept": "청록 입자와 호박 입자가 각각 반대쪽을 향해 회전하며 전진한다. 두 흐름은 중앙에서 잠깐 겹치지만 섞여 다른 색이 되거나 한쪽으로 쓸려가지 않고, 각자의 방향을 유지한 채 화면을 빠져나간다.",
+        "entities": [
+          {
+            "id": "teal_grain",
+            "members": [],
+            "override": {
+              "name": null,
+              "kind": null,
+              "description": null,
+              "appearance": null,
+              "thumbnail_code": null
+            }
+          },
+          {
+            "id": "amber_grain",
+            "members": [],
+            "override": {
+              "name": null,
+              "kind": null,
+              "description": null,
+              "appearance": null,
+              "thumbnail_code": null
+            }
+          },
+          {
+            "id": "crossing",
+            "members": [
+              "teal_grain",
+              "amber_grain"
+            ],
+            "override": {
+              "name": null,
+              "kind": null,
+              "description": null,
+              "appearance": null,
+              "thumbnail_code": null
+            }
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "corkscrew_drift",
+            "targets": [
+              "teal_grain",
+              "amber_grain"
+            ],
+            "override": {
+              "name": null,
+              "tags": null,
+              "description": null,
+              "mechanism": null,
+              "thumbnail_code": null
+            }
+          },
+          {
+            "id": "pass_through",
+            "targets": [
+              "crossing",
+              "teal_grain",
+              "amber_grain"
+            ],
+            "override": {
+              "name": null,
+              "tags": null,
+              "description": null,
+              "mechanism": null,
+              "thumbnail_code": null
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "app_meta": {
+    "label": "Design structure"
+  },
+  "app_state": {
+    "prompt": "나선형 입자가 방향성을 가지고  움직이는 애니메이션 만들어줘",
+    "plan": {
+      "title": "물결이 놓아주는 것들",
+      "concept": "입자를 반짝이는 점이 아니라, 보이지 않는 물의 움직임을 잠시 드러내는 부유물로 해석한다. 하나의 장면에서는 입자들이 서로 다른 속도로 흘러가고, 다른 장면에서는 한곳에 모였다가 다시 풀려난다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "silt",
+            "name": "부유 알갱이",
+            "kind": "primitive",
+            "description": "보이지 않는 흐름을 눈으로 따라갈 수 있게 하는 작은 표식이다.",
+            "appearance": "짙은 남청색 바탕에 작은 청록빛 원이 수백 개 떠 있다. 대부분은 흐릿하고 일부만 옅은 민트색으로 빛난다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1925');\n  randomSeed(16);\n  noStroke();\n  for (let i = 0; i < 180; i++) {\n    const bright = random() < 0.12;\n    fill(bright ? '#bcebd7' : '#356c73');\n    circle(random(12, 148), random(12, 148), random(1, 3.4));\n  }\n}"
+          },
+          {
+            "id": "shoal",
+            "name": "부유층",
+            "kind": "collection",
+            "description": "알갱이 하나로는 볼 수 없는 밀도와 윤곽을 가진 무리다. 모이고 풀리는 움직임을 하나의 덩어리로 읽게 한다.",
+            "appearance": "청록빛 알갱이 수백 개가 가운데가 조밀하고 가장자리가 성긴 구름을 이룬다. 구름을 두르는 테두리는 없다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1925');\n  randomSeed(9);\n  noStroke();\n  for (let i = 0; i < 260; i++) {\n    const x = randomGaussian();\n    const y = randomGaussian();\n    fill(i % 9 === 0 ? '#bcebd7' : '#356c73');\n    circle(80 + 21 * x, 80 + 12 * y + 5 * x, random(1, 3));\n  }\n}"
+          },
+          {
+            "id": "husks",
+            "name": "얇은 껍질",
+            "kind": "primitive",
+            "description": "점 대신 앞뒤가 있는 부유물이다. 이동하는 위치뿐 아니라 물이 향하는 방향까지 보여 준다.",
+            "appearance": "청록색으로 가늘게 휘어진 조각이 수백 개 흩어져 있다. 조각마다 한쪽 끝이 반대쪽보다 밝다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1925');\n  randomSeed(12);\n  noFill();\n  for (let i = 0; i < 100; i++) {\n    push();\n    translate(random(8, 152), random(8, 152));\n    rotate(random(TWO_PI));\n    stroke('#47878a');\n    quadraticVertex;\n    arc(0, 0, 8, 5, PI, TWO_PI);\n    stroke('#bcebd7');\n    point(4, 0);\n    pop();\n  }\n}"
+          },
+          {
+            "id": "silt_fork",
+            "name": "부유 알갱이 (1)",
+            "kind": "primitive",
+            "description": "보이지 않는 흐름을 눈으로 따라갈 수 있게 하는 작은 표식이다.",
+            "appearance": "짙은 남청색 바탕에 은은한 빛무리를 두른 작은 원이 수백 개 떠 있다. 알갱이마다 색과 밝기가 달라지고, 일부는 더 크고 밝다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background(7, 21, 40);\n  randomSeed(24);\n  noStroke();\n  const tones = ['#318d9f', '#3dbcb5', '#70c6d2', '#b8f4d9'];\n  for (let i = 0; i < 260; i++) {\n    const x = random(width), y = random(height);\n    const bright = random() < 0.08;\n    const d = bright ? random(2.1, 3.4) : random(0.7, 1.8);\n    const c = color(bright ? random(tones.slice(1)) : random(tones));\n    const a = bright ? random(165, 235) : random(32, 108);\n    for (let ring = 4; ring >= 2; ring--) {\n      c.setAlpha(a * (5 - ring) * 0.035);\n      fill(c);\n      circle(x, y, d * ring);\n    }\n    c.setAlpha(a);\n    fill(c);\n    circle(x, y, d);\n  }\n}",
+            "forked_from": "silt",
+            "lenses": [
+              {
+                "concern": "색깔이 알록달록 반짝였으면 좋겠어",
+                "card": {
+                  "title": "저마다 다른 반짝임",
+                  "summary": "빛의 박자를 그려 알갱이마다 엇갈리게 반짝여요.",
+                  "node_ids": [],
+                  "new_nodes": [
+                    {
+                      "type": "behavior",
+                      "id": "silt_twinkle",
+                      "name": "엇박자 반짝임",
+                      "summary": "알갱이마다 어긋나는 색과 밝기의 박자"
+                    }
+                  ],
+                  "new_links": [
+                    {
+                      "kind": "target",
+                      "from": "silt_twinkle",
+                      "to": "silt"
+                    }
+                  ],
+                  "inspect": {
+                    "name": "빛의 박자",
+                    "shows": "찍은 알갱이 곁에 실제 밝기 기록과 현재 색을 띄워, 기존의 가장자리 흐림과 미리보기의 반짝임을 구분해 보여줘요."
+                  },
+                  "tools": [
+                    {
+                      "name": "반짝임 그리기",
+                      "gesture": "알갱이 곁의 점선 띠에 밝기가 오르내리는 모양을 그려요.",
+                      "effect": "모든 알갱이가 그 밝기 모양을 서로 다른 순간에 되풀이해 번갈아 반짝여요.",
+                      "node_ids": [
+                        "silt_twinkle"
+                      ]
+                    },
+                    {
+                      "name": "박자에 색 놓기",
+                      "gesture": "빛의 곡선 위에 색점을 놓고 옆으로 밀어요.",
+                      "effect": "반짝임의 어느 순간에 어떤 색을 띨지 바꿔요.",
+                      "node_ids": [
+                        "silt_twinkle"
+                      ]
+                    }
+                  ],
+                  "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#061222\"/><g fill=\"#52c9bb\"><circle cx=\"20\" cy=\"35\" r=\"2\"/><circle cx=\"63\" cy=\"23\" r=\"2\"/><circle cx=\"131\" cy=\"31\" r=\"2\"/></g><circle cx=\"99\" cy=\"33\" r=\"12\" fill=\"#d5a2ff\" opacity=\".22\"/><circle cx=\"99\" cy=\"33\" r=\"4\" fill=\"#d5a2ff\"/><path d=\"M99 42v12M18 80h124\" stroke=\"#52c9bb\" opacity=\".55\" stroke-dasharray=\"3 4\"/><path d=\"M18 78Q42 78 49 74T62 59T74 77Q94 80 101 69T112 54T127 78H143\" fill=\"none\" stroke=\"#d5a2ff\" stroke-width=\"2\"/><circle cx=\"62\" cy=\"59\" r=\"3\" fill=\"#ffd689\"/><circle cx=\"112\" cy=\"54\" r=\"3\" fill=\"#f49fcc\"/></svg>"
+                },
+                "program": {
+                  "explanation": "알갱이를 찍으면 가장자리 때문에 어두워지는 정도와 저마다 다른 박자로 반짝이는 후보의 밝기 기록을 나란히 볼 수 있어요. 알갱이 곁의 띠에 밝기 곡선을 그리고, 팔레트에서 고른 색을 곡선에 놓아 옆으로 밀면 모든 알갱이가 같은 빛의 악보를 서로 다른 순간에 연주해요. 편집 결과는 화면에서 바로 미리 볼 수 있고, 적용하기 전에는 원본을 바꾸지 않아요.",
+                  "edits": [
+                    {
+                      "target": "setup",
+                      "code": "function setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n  twSetup(canvas.elt);\n}"
+                    },
+                    {
+                      "target": "draw",
+                      "code": "function draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  const layer = !!window.dorinLens?.overlay;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    if (i === twSelected) {\n      const phase = twPhase(i);\n      const a = p.opacity * edge;\n      p.twLive = { phase, a, b: a * twLevel(phase), rgb: twColor(phase) };\n      twHistory.push(p.twLive);\n      if (twHistory.length > 150) twHistory.shift();\n    }\n    if (twEdited) twPaint(p, edge, i);\n    else p.display(edge);\n  }\n  if (layer) twOverlay();\n}"
+                    }
+                  ],
+                  "added_code": "// [silt_twinkle] 엇박자 반짝임\nconst twDefault = Array.from({length: 64}, (_, i) => 0.17 + 0.83 * Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (i / 64 - 0.31)), 7));\nconst twPalette = [[111,250,215],[251,153,224],[255,216,125],[137,183,255],[201,154,255],[248,128,113]];\nconst twDefaultStops = [{x:0,c:0},{x:.27,c:1},{x:.53,c:2},{x:.78,c:3}];\nlet twCurve = twDefault.slice(), twStops = twDefaultStops.map(s => ({...s}));\nlet twEdited = false, twSelected = 0, twHistory = [], twBrush = 1, twDrag = null;\nfunction twPhase(i) { return (flowTime / 2.8 + i * 0.61803398875) % 1; }\nfunction twLevel(x) {\n  const j = x * 64, k = Math.floor(j);\n  return lerp(twCurve[k % 64], twCurve[(k + 1) % 64], j - k);\n}\nfunction twColor(x) {\n  if (twStops.length === 1) return twPalette[twStops[0].c];\n  let j = twStops.findIndex(s => s.x > x);\n  if (j < 0) j = 0;\n  const b = twStops[j], a = twStops[(j + twStops.length - 1) % twStops.length];\n  const span = (b.x - a.x + 1) % 1;\n  const f = span > 0 ? ((x - a.x + 1) % 1) / span : 0;\n  return twPalette[a.c].map((v,k) => lerp(v, twPalette[b.c][k], f));\n}\nfunction twPaint(p, edge, i, ghost = false) {\n  if (edge <= 0) return;\n  const t = twPhase(i), rgb = twColor(t), a = edge * p.opacity * twLevel(t);\n  noStroke();\n  fill(...rgb, a * (ghost ? .35 : .24));\n  circle(p.x, p.y, p.diameter * (ghost ? 4.5 : 2.9));\n  fill(...rgb, a * (ghost ? .65 : 1));\n  circle(p.x, p.y, p.diameter);\n}\nfunction twBox() {\n  if (twDrag) return twDrag.box;\n  const p = silt[twSelected];\n  return {x:constrain(p.x + (p.x > width / 2 ? -326 : 20), 8, width - 314), y:constrain(p.y - 78, 8, height - 178), w:304,h:168};\n}\nfunction twGraph(b) { return {x:b.x+12,y:b.y+55,w:280,h:72}; }\nfunction twOverlay() {\n  const tool = window.dorinLens?.tool || 'inspect', p = silt[twSelected], l = p.twLive;\n  if (!l) return;\n  push();\n  if (!twEdited) for (let i = 0; i < silt.length; i++) {\n    const q = silt[i], f = constrain(min(q.x,width-q.x,q.y,height-q.y)/86,0,1);\n    twPaint(q, f*f*(3-2*f), i, true);\n  }\n  const b = twBox(), g = twGraph(b);\n  stroke(122,161,175,170); strokeWeight(1); noFill();\n  line(p.x,p.y,b.x+b.w/2,b.y+18); circle(p.x,p.y,13);\n  fill(9,23,42,248); stroke(106,145,163); rect(b.x,b.y,b.w,b.h,9);\n  noStroke(); fill(219,237,242); textSize(11); textAlign(LEFT,BASELINE);\n  text('silt · 알갱이 '+(twSelected+1)+'   /   silt_twinkle · '+(twEdited?'미리보기':'후보'),b.x+12,b.y+18);\n  if (tool === 'inspect') {\n    fill(153,210,214); text('river_drift · 가장자리 '+round(l.a)+'  /  반짝임 포함 '+round(l.b),b.x+12,b.y+40);\n    for (let k=0;k<2;k++) {\n      noFill(); stroke(k ? color(240,174,224) : color(111,200,197));\n      drawingContext.setLineDash(k ? [3,3] : []);\n      beginShape(); twHistory.forEach((v,i)=>vertex(g.x+g.w*(i+150-twHistory.length)/149,g.y+g.h-g.h*(k?v.b:v.a)/255)); endShape();\n    }\n    drawingContext.setLineDash([]); noStroke();\n    fill(p.mint ? color(188,255,224) : color(82,201,187)); circle(b.x+18,b.y+148,9);\n    fill(...l.rgb); circle(b.x+31,b.y+148,9);\n    fill(201,222,233); text('기존 색 / 후보 색   ·   최근 프레임 → 현재',b.x+44,b.y+152);\n  } else {\n    noStroke(); fill(174,202,216); text(tool==='curve'?'모든 알갱이 · 밝기 모양을 그리세요':'모든 알갱이 · 색 선택 → 띠에 놓고 밀기',b.x+12,b.y+40);\n    stroke(84,115,137); noFill(); drawingContext.setLineDash([3,4]); rect(g.x,g.y,g.w,g.h);\n    stroke(245,210,238); beginShape();\n    for(let i=0;i<=128;i++) vertex(g.x+g.w*i/128,g.y+g.h*(1-twLevel(i/128)));\n    endShape(); drawingContext.setLineDash([]);\n    const px=g.x+l.phase*g.w;\n    stroke(...l.rgb); line(px,g.y,px,g.y+g.h); noStroke(); fill(...l.rgb); circle(px,g.y+g.h*(1-twLevel(l.phase)),6);\n    if(tool==='colors') {\n      for(const s of twStops) {\n        const x=g.x+s.x*g.w,y=g.y+g.h*(1-twLevel(s.x));\n        stroke(...twPalette[s.c]); line(x,y,x,g.y+g.h); fill(...twPalette[s.c]); circle(x,y,10); noStroke();\n      }\n      twPalette.forEach((rgb,i)=>{ if(i===twBrush) stroke(255); else noStroke(); fill(...rgb); circle(b.x+22+i*26,b.y+148,15); });\n      noStroke(); fill(201,222,233); text('↻ 2.8초',b.x+226,b.y+152);\n    } else { fill(201,222,233); text('한 바퀴 2.8초 · 세로선은 이 알갱이의 현재 박자',b.x+12,b.y+152); }\n  }\n  pop();\n}\nfunction twWrite(g,x,y) {\n  const n = constrain(round((x-g.x)/g.w*64),0,64), v=constrain(1-(y-g.y)/g.h,0,1);\n  const a=twDrag.last;\n  if(a && a.n!==n) {\n    const step=Math.sign(n-a.n);\n    for(let k=a.n;k!==n;k+=step) twCurve[k%64]=lerp(a.v,v,(k-a.n)/(n-a.n));\n  }\n  twCurve[n%64]=v; twDrag.last={n,v}; twEdited=true;\n}\nfunction twSetup(canvas) {\n  const app = window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'빛의 박자',hint:'알갱이를 찍어 기존의 가장자리 흐림과 후보의 밝기 기록을 비교하세요.',node_ids:['silt','river_drift','silt_twinkle']},\n    {id:'curve',name:'반짝임 그리기',hint:'점선 띠에 밝기의 오르내림을 그리거나, 띠 밖에서 다른 알갱이를 찍으세요.',node_ids:['silt_twinkle']},\n    {id:'colors',name:'박자에 색 놓기',hint:'아래 색을 고르고 띠에 찍은 뒤 색점을 옆으로 미세요.',node_ids:['silt_twinkle']}\n  ]);\n  if (!app) return;\n  const compact = v=>Math.round(v*1000)/1000;\n  app.capture=()=>({brightness:twCurve.map(compact),colors:twStops.map(s=>({x:compact(s.x),c:s.c})),twinkle:twEdited});\n  app.restore=s=>{\n    if (!s) return;\n    twCurve=(s.brightness?.length===64?s.brightness:twDefault).slice();\n    twStops=(s.colors?.length?s.colors:twDefaultStops).map(v=>({...v})).sort((a,b)=>a.x-b.x);\n    twEdited=!!s.twinkle; twHistory=[]; twDrag=null;\n  };\n  const end=()=>{twDrag=null; window.dorinLens?.focus([]);};\n  window.addEventListener('dorinlens:tool',end);\n  window.addEventListener('dorinlens:overlay',end);\n  canvas.style.touchAction='none';\n  const pos=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*width/r.width,(e.clientY-r.top)*height/r.height];};\n  const inside=(x,y,b)=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;\n  const phase=(g,x)=>constrain(round((x-g.x)/g.w*1000)/1000,0,.999);\n  const sort=()=>twStops.sort((a,b)=>a.x-b.x);\n  canvas.addEventListener('pointerdown',e=>{\n    if(!window.dorinLens?.overlay || e.button!==0 || twDrag) return;\n    const [x,y]=pos(e), box=twBox(), g=twGraph(box), tool=window.dorinLens?.tool||'inspect';\n    if(!inside(x,y,box)) {\n      let d=26*26, index=twSelected;\n      silt.forEach((p,i)=>{const q=(p.x-x)**2+(p.y-y)**2;if(q<d){d=q;index=i;}});\n      if(index!==twSelected){twSelected=index;twHistory=[];}\n      return;\n    }\n    if(tool==='colors'&&abs(y-(box.y+148))<=10){\n      const i=round((x-box.x-22)/26);\n      if(i>=0&&i<twPalette.length&&abs(x-box.x-22-i*26)<=10){twBrush=i;window.dorinLens?.focus(['silt_twinkle']);}\n      return;\n    }\n    if(tool==='inspect'||!inside(x,y,g))return;\n    twDrag={box,id:e.pointerId,tool};\n    if(tool==='curve') twWrite(g,x,y);\n    else {\n      let best=10, stop=null;\n      for(const s of twStops){const d=abs(g.x+s.x*g.w-x);if(d<best){best=d;stop=s;}}\n      if(!stop){\n        if(twStops.length<24){stop={x:phase(g,x),c:twBrush};twStops.push(stop);sort();twEdited=true;}\n        else {end();return;}\n      }\n      twDrag.stop=stop;\n    }\n    canvas.setPointerCapture(e.pointerId);\n    window.dorinLens?.focus(['silt_twinkle']);\n  });\n  canvas.addEventListener('pointermove',e=>{\n    if(!window.dorinLens?.overlay)return;\n    const [x,y]=pos(e), b=twBox(), g=twGraph(b), tool=window.dorinLens?.tool||'inspect';\n    if(twDrag&&e.pointerId===twDrag.id){\n      if(twDrag.tool==='curve')twWrite(g,x,y);\n      else {const u=phase(g,x);if(!twStops.some(s=>s!==twDrag.stop&&s.x===u)&&u!==twDrag.stop.x){twDrag.stop.x=u;sort();twEdited=true;}}\n    }\n    const overPalette=tool==='colors'&&y>=b.y+138&&y<=b.y+158&&x>=b.x+12&&x<=b.x+162;\n    window.dorinLens?.focus(twDrag||(tool!=='inspect'&&(inside(x,y,g)||overPalette))?['silt_twinkle']:[]);\n  });\n  for(const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type,e=>{if(twDrag?.id===e.pointerId)end();});\n  canvas.addEventListener('pointerleave',()=>{if(!twDrag)window.dorinLens?.focus([]);});\n}",
+                  "code": "let silt = [];\nconst margin = 32;\n\n// [silt_twinkle] 엇박자 반짝임\nconst twDefault = Array.from({length: 64}, (_, i) => 0.17 + 0.83 * Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (i / 64 - 0.31)), 7));\nconst twPalette = [[111,250,215],[251,153,224],[255,216,125],[137,183,255],[201,154,255],[248,128,113]];\nconst twDefaultStops = [{x:0,c:0},{x:.27,c:1},{x:.53,c:2},{x:.78,c:3}];\nlet twCurve = twDefault.slice(), twStops = twDefaultStops.map(s => ({...s}));\nlet twEdited = false, twSelected = 0, twHistory = [], twBrush = 1, twDrag = null;\nfunction twPhase(i) { return (flowTime / 2.8 + i * 0.61803398875) % 1; }\nfunction twLevel(x) {\n  const j = x * 64, k = Math.floor(j);\n  return lerp(twCurve[k % 64], twCurve[(k + 1) % 64], j - k);\n}\nfunction twColor(x) {\n  if (twStops.length === 1) return twPalette[twStops[0].c];\n  let j = twStops.findIndex(s => s.x > x);\n  if (j < 0) j = 0;\n  const b = twStops[j], a = twStops[(j + twStops.length - 1) % twStops.length];\n  const span = (b.x - a.x + 1) % 1;\n  const f = span > 0 ? ((x - a.x + 1) % 1) / span : 0;\n  return twPalette[a.c].map((v,k) => lerp(v, twPalette[b.c][k], f));\n}\nfunction twPaint(p, edge, i, ghost = false) {\n  if (edge <= 0) return;\n  const t = twPhase(i), rgb = twColor(t), a = edge * p.opacity * twLevel(t);\n  noStroke();\n  fill(...rgb, a * (ghost ? .35 : .24));\n  circle(p.x, p.y, p.diameter * (ghost ? 4.5 : 2.9));\n  fill(...rgb, a * (ghost ? .65 : 1));\n  circle(p.x, p.y, p.diameter);\n}\nfunction twBox() {\n  if (twDrag) return twDrag.box;\n  const p = silt[twSelected];\n  return {x:constrain(p.x + (p.x > width / 2 ? -326 : 20), 8, width - 314), y:constrain(p.y - 78, 8, height - 178), w:304,h:168};\n}\nfunction twGraph(b) { return {x:b.x+12,y:b.y+55,w:280,h:72}; }\nfunction twOverlay() {\n  const tool = window.dorinLens?.tool || 'inspect', p = silt[twSelected], l = p.twLive;\n  if (!l) return;\n  push();\n  if (!twEdited) for (let i = 0; i < silt.length; i++) {\n    const q = silt[i], f = constrain(min(q.x,width-q.x,q.y,height-q.y)/86,0,1);\n    twPaint(q, f*f*(3-2*f), i, true);\n  }\n  const b = twBox(), g = twGraph(b);\n  stroke(122,161,175,170); strokeWeight(1); noFill();\n  line(p.x,p.y,b.x+b.w/2,b.y+18); circle(p.x,p.y,13);\n  fill(9,23,42,248); stroke(106,145,163); rect(b.x,b.y,b.w,b.h,9);\n  noStroke(); fill(219,237,242); textSize(11); textAlign(LEFT,BASELINE);\n  text('silt · 알갱이 '+(twSelected+1)+'   /   silt_twinkle · '+(twEdited?'미리보기':'후보'),b.x+12,b.y+18);\n  if (tool === 'inspect') {\n    fill(153,210,214); text('river_drift · 가장자리 '+round(l.a)+'  /  반짝임 포함 '+round(l.b),b.x+12,b.y+40);\n    for (let k=0;k<2;k++) {\n      noFill(); stroke(k ? color(240,174,224) : color(111,200,197));\n      drawingContext.setLineDash(k ? [3,3] : []);\n      beginShape(); twHistory.forEach((v,i)=>vertex(g.x+g.w*(i+150-twHistory.length)/149,g.y+g.h-g.h*(k?v.b:v.a)/255)); endShape();\n    }\n    drawingContext.setLineDash([]); noStroke();\n    fill(p.mint ? color(188,255,224) : color(82,201,187)); circle(b.x+18,b.y+148,9);\n    fill(...l.rgb); circle(b.x+31,b.y+148,9);\n    fill(201,222,233); text('기존 색 / 후보 색   ·   최근 프레임 → 현재',b.x+44,b.y+152);\n  } else {\n    noStroke(); fill(174,202,216); text(tool==='curve'?'모든 알갱이 · 밝기 모양을 그리세요':'모든 알갱이 · 색 선택 → 띠에 놓고 밀기',b.x+12,b.y+40);\n    stroke(84,115,137); noFill(); drawingContext.setLineDash([3,4]); rect(g.x,g.y,g.w,g.h);\n    stroke(245,210,238); beginShape();\n    for(let i=0;i<=128;i++) vertex(g.x+g.w*i/128,g.y+g.h*(1-twLevel(i/128)));\n    endShape(); drawingContext.setLineDash([]);\n    const px=g.x+l.phase*g.w;\n    stroke(...l.rgb); line(px,g.y,px,g.y+g.h); noStroke(); fill(...l.rgb); circle(px,g.y+g.h*(1-twLevel(l.phase)),6);\n    if(tool==='colors') {\n      for(const s of twStops) {\n        const x=g.x+s.x*g.w,y=g.y+g.h*(1-twLevel(s.x));\n        stroke(...twPalette[s.c]); line(x,y,x,g.y+g.h); fill(...twPalette[s.c]); circle(x,y,10); noStroke();\n      }\n      twPalette.forEach((rgb,i)=>{ if(i===twBrush) stroke(255); else noStroke(); fill(...rgb); circle(b.x+22+i*26,b.y+148,15); });\n      noStroke(); fill(201,222,233); text('↻ 2.8초',b.x+226,b.y+152);\n    } else { fill(201,222,233); text('한 바퀴 2.8초 · 세로선은 이 알갱이의 현재 박자',b.x+12,b.y+152); }\n  }\n  pop();\n}\nfunction twWrite(g,x,y) {\n  const n = constrain(round((x-g.x)/g.w*64),0,64), v=constrain(1-(y-g.y)/g.h,0,1);\n  const a=twDrag.last;\n  if(a && a.n!==n) {\n    const step=Math.sign(n-a.n);\n    for(let k=a.n;k!==n;k+=step) twCurve[k%64]=lerp(a.v,v,(k-a.n)/(n-a.n));\n  }\n  twCurve[n%64]=v; twDrag.last={n,v}; twEdited=true;\n}\nfunction twSetup(canvas) {\n  const app = window.dorinLens;\n  app?.setTools([\n    {id:'inspect',name:'빛의 박자',hint:'알갱이를 찍어 기존의 가장자리 흐림과 후보의 밝기 기록을 비교하세요.',node_ids:['silt','river_drift','silt_twinkle']},\n    {id:'curve',name:'반짝임 그리기',hint:'점선 띠에 밝기의 오르내림을 그리거나, 띠 밖에서 다른 알갱이를 찍으세요.',node_ids:['silt_twinkle']},\n    {id:'colors',name:'박자에 색 놓기',hint:'아래 색을 고르고 띠에 찍은 뒤 색점을 옆으로 미세요.',node_ids:['silt_twinkle']}\n  ]);\n  if (!app) return;\n  const compact = v=>Math.round(v*1000)/1000;\n  app.capture=()=>({brightness:twCurve.map(compact),colors:twStops.map(s=>({x:compact(s.x),c:s.c})),twinkle:twEdited});\n  app.restore=s=>{\n    if (!s) return;\n    twCurve=(s.brightness?.length===64?s.brightness:twDefault).slice();\n    twStops=(s.colors?.length?s.colors:twDefaultStops).map(v=>({...v})).sort((a,b)=>a.x-b.x);\n    twEdited=!!s.twinkle; twHistory=[]; twDrag=null;\n  };\n  const end=()=>{twDrag=null; window.dorinLens?.focus([]);};\n  window.addEventListener('dorinlens:tool',end);\n  window.addEventListener('dorinlens:overlay',end);\n  canvas.style.touchAction='none';\n  const pos=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*width/r.width,(e.clientY-r.top)*height/r.height];};\n  const inside=(x,y,b)=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;\n  const phase=(g,x)=>constrain(round((x-g.x)/g.w*1000)/1000,0,.999);\n  const sort=()=>twStops.sort((a,b)=>a.x-b.x);\n  canvas.addEventListener('pointerdown',e=>{\n    if(!window.dorinLens?.overlay || e.button!==0 || twDrag) return;\n    const [x,y]=pos(e), box=twBox(), g=twGraph(box), tool=window.dorinLens?.tool||'inspect';\n    if(!inside(x,y,box)) {\n      let d=26*26, index=twSelected;\n      silt.forEach((p,i)=>{const q=(p.x-x)**2+(p.y-y)**2;if(q<d){d=q;index=i;}});\n      if(index!==twSelected){twSelected=index;twHistory=[];}\n      return;\n    }\n    if(tool==='colors'&&abs(y-(box.y+148))<=10){\n      const i=round((x-box.x-22)/26);\n      if(i>=0&&i<twPalette.length&&abs(x-box.x-22-i*26)<=10){twBrush=i;window.dorinLens?.focus(['silt_twinkle']);}\n      return;\n    }\n    if(tool==='inspect'||!inside(x,y,g))return;\n    twDrag={box,id:e.pointerId,tool};\n    if(tool==='curve') twWrite(g,x,y);\n    else {\n      let best=10, stop=null;\n      for(const s of twStops){const d=abs(g.x+s.x*g.w-x);if(d<best){best=d;stop=s;}}\n      if(!stop){\n        if(twStops.length<24){stop={x:phase(g,x),c:twBrush};twStops.push(stop);sort();twEdited=true;}\n        else {end();return;}\n      }\n      twDrag.stop=stop;\n    }\n    canvas.setPointerCapture(e.pointerId);\n    window.dorinLens?.focus(['silt_twinkle']);\n  });\n  canvas.addEventListener('pointermove',e=>{\n    if(!window.dorinLens?.overlay)return;\n    const [x,y]=pos(e), b=twBox(), g=twGraph(b), tool=window.dorinLens?.tool||'inspect';\n    if(twDrag&&e.pointerId===twDrag.id){\n      if(twDrag.tool==='curve')twWrite(g,x,y);\n      else {const u=phase(g,x);if(!twStops.some(s=>s!==twDrag.stop&&s.x===u)&&u!==twDrag.stop.x){twDrag.stop.x=u;sort();twEdited=true;}}\n    }\n    const overPalette=tool==='colors'&&y>=b.y+138&&y<=b.y+158&&x>=b.x+12&&x<=b.x+162;\n    window.dorinLens?.focus(twDrag||(tool!=='inspect'&&(inside(x,y,g)||overPalette))?['silt_twinkle']:[]);\n  });\n  for(const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type,e=>{if(twDrag?.id===e.pointerId)end();});\n  canvas.addEventListener('pointerleave',()=>{if(!twDrag)window.dorinLens?.focus([]);});\n}\n\n// [silt_fork] 부유 알갱이\nclass Silt {\n  constructor() {\n    this.x = random(-margin, width + margin);\n    this.y = random(-margin, height + margin);\n    this.mint = random() < 0.09;\n    this.diameter = this.mint ? random(1.8, 3.4) : random(0.8, 2.6);\n    this.opacity = this.mint ? random(155, 225) : random(25, 96);\n  }\n\n  display(edge) {\n    if (edge <= 0) return;\n    if (this.mint) {\n      fill(117, 244, 204, this.opacity * edge * 0.12);\n      circle(this.x, this.y, this.diameter * 3.2);\n      fill(188, 255, 224, this.opacity * edge);\n    } else {\n      fill(64, 179, 174, this.opacity * edge * 0.23);\n      circle(this.x, this.y, this.diameter * 2.1);\n      fill(82, 201, 187, this.opacity * edge);\n    }\n    circle(this.x, this.y, this.diameter);\n  }\n}\n\n// [river_drift] 굽이치는 물살\nfunction riverDrift(p, t, dt) {\n  const x = p.x * 0.004;\n  const y = p.y * 0.005;\n  const current = noise(x + 11, y + 19, t * 0.15);\n  const bend = noise(x * 0.8 + 41, y + 73, t * 0.12);\n  p.x += (44 + 82 * (current - 0.5)) * dt;\n  p.y += 125 * (bend - 0.5) * dt;\n\n  if (p.x > width + margin) p.x -= width + 2 * margin;\n  if (p.x < -margin) p.x += width + 2 * margin;\n  if (p.y > height + margin) p.y -= height + 2 * margin;\n  if (p.y < -margin) p.y += height + 2 * margin;\n\n  const distance = min(p.x, width - p.x, p.y, height - p.y);\n  const f = constrain(distance / 86, 0, 1);\n  return f * f * (3 - 2 * f);\n}\n\nlet flowTime = 0;\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n  twSetup(canvas.elt);\n}\n\nfunction draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  const layer = !!window.dorinLens?.overlay;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    if (i === twSelected) {\n      const phase = twPhase(i);\n      const a = p.opacity * edge;\n      p.twLive = { phase, a, b: a * twLevel(phase), rgb: twColor(phase) };\n      twHistory.push(p.twLive);\n      if (twHistory.length > 150) twHistory.shift();\n    }\n    if (twEdited) twPaint(p, edge, i);\n    else p.display(edge);\n  }\n  if (layer) twOverlay();\n}"
+                },
+                "state": "{\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}],\"twinkle\":true}",
+                "saved_at": "2026-12-13T09:33:39.431Z",
+                "id_map": {
+                  "silt": "silt_fork"
+                }
+              }
+            ]
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "river_drift",
+            "name": "굽이치는 물살",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "알갱이들이 한 방향으로 건너가되, 이웃한 알갱이끼리만 잠시 같은 길을 탄다.",
+            "mechanism": "오른쪽으로 미는 기본 속도에 위치와 시간에 따라 부드럽게 변하는 방향과 속도를 더한다. 알갱이가 화면 밖으로 나가면 반대쪽 바깥에서 다시 들어오게 하고, 가장자리에서는 서서히 밝아지거나 어두워지게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#0b1925');\n  const t = millis() / 1000;\n  for (let i = 0; i < 145; i++) {\n    const lane = i % 9;\n    const x = (i * 47 + t * (15 + lane)) % 180 - 10;\n    const y = 22 + lane * 14 + 11 * sin(x / 30 + lane * 0.3 - t * 0.45);\n    fill(i % 8 === 0 ? '#bcebd7' : '#356c73');\n    circle(x, y, i % 8 === 0 ? 3 : 2);\n  }\n}"
+          },
+          {
+            "id": "shoal_breath",
+            "name": "부유층의 호흡",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "무리 전체가 한 번의 느린 호흡처럼 조밀해졌다가 풀어진다. 흩어지는 동안에도 알갱이들은 조금씩 중심을 돌아 서로의 자리를 바꾼다.",
+            "mechanism": "부유층의 중심을 화면 가운데 근처에서 천천히 움직이고, 중심에서 각 알갱이까지의 거리를 늘렸다 줄인다. 중심을 도는 속도는 알갱이마다 조금씩 다르게 하되, 팽창했을 때도 무리 전체가 화면 안에 남게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#0b1925');\n  const t = millis() / 1000;\n  const breath = 0.67 + 0.29 * sin(t * 1.15);\n  for (let i = 0; i < 200; i++) {\n    const r = 58 * pow((i + 1) / 200, 1.2) * breath;\n    const a = i * 2.4 + t * (0.18 + (i % 19) * 0.02);\n    fill(i % 11 === 0 ? '#bcebd7' : '#356c73');\n    circle(80 + 6 * sin(t * 0.5) + r * cos(a), 80 + 0.72 * r * sin(a), 2.5);\n  }\n}"
+          },
+          {
+            "id": "face_current",
+            "name": "물살을 향하는 끝",
+            "tags": [
+              "spatial",
+              "temporal"
+            ],
+            "description": "껍질의 밝은 끝이 흐름의 방향을 가리켜, 물살이 꺾이는 곳을 드러낸다.",
+            "mechanism": "각 껍질의 직전 위치와 현재 위치로 이동 방향을 구하고, 밝은 끝이 그 방향을 향하도록 서서히 돌린다. 이동이 거의 없거나 화면 반대편으로 재진입한 경우에는 직전 각도를 유지한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noFill();\n}\nfunction draw() {\n  background('#0b1925');\n  const t = millis() / 1000;\n  for (let i = 0; i < 7; i++) {\n    const a = t + i * TWO_PI / 7;\n    push();\n    translate(80 + 45 * cos(a), 80 + 45 * sin(a));\n    rotate(a + HALF_PI);\n    stroke('#47878a');\n    arc(0, 0, 20, 10, PI, TWO_PI);\n    stroke('#bcebd7');\n    circle(10, 0, 3);\n    pop();\n  }\n}"
+          },
+          {
+            "id": "silt_twinkle",
+            "name": "엇박자 반짝임",
+            "description": "알갱이마다 어긋나는 색과 밝기의 박자.",
+            "thumbnail_code": "const grains = [];\nconst wave = [.135,.194,.095,.095,.095,.091,.082,.082,.082,.082,.082,.082,.082,.082,.085,.089,.095,.123,.144,.144,.154,.192,.236,.275,.316,.379,.419,.484,.6,.651,.723,.782,.821,.864,.88,.88,.88,.852,.804,.761,.71,.672,.592,.558,.48,.444,.394,.344,.314,.283,.249,.217,.202,.189,.167,.161,.146,.14,.135,.135,.135,.135,.135,.135];\nconst stops = [0, .138, .27, .606, .78, 1];\nlet hues;\n\nfunction setup() {\n  createCanvas(160, 160);\n  noStroke();\n  randomSeed(29);\n  hues = ['#398f9e', '#639bbb', '#44b9ad', '#b1f6d8', '#73cdd5', '#398f9e'].map(h => color(h));\n  for (let i = 0; i < 230; i++) {\n    const x = random(width), y = random(height);\n    const edge = constrain(min(x, y, width - x, height - y) / 18, 0, 1);\n    grains.push({x, y, phase: random(), d: 1 + 3.8 * pow(random(), 4),\n      opacity: random(.42, 1) * edge * edge * (3 - 2 * edge)});\n  }\n}\n\nfunction draw() {\n  background('#071525');\n  const time = millis() / 2800;\n  for (const g of grains) {\n    const p = (time + g.phase) % 1;\n    const w = p * (wave.length - 1), j = floor(w);\n    const a = 255 * g.opacity * lerp(wave[j], wave[j + 1], w - j);\n    let k = 0;\n    while (p >= stops[k + 1]) k++;\n    const c = lerpColor(hues[k], hues[k + 1], (p - stops[k]) / (stops[k + 1] - stops[k]));\n    fill(red(c), green(c), blue(c), a * .10);\n    circle(g.x, g.y, g.d * 3);\n    fill(red(c), green(c), blue(c), a * .20);\n    circle(g.x, g.y, g.d * 1.8);\n    fill(red(c), green(c), blue(c), a);\n    circle(g.x, g.y, g.d);\n  }\n}",
+            "artist_data": "{\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}]}",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "mechanism": "알갱이마다 다른 지점에서 시작해 그린 밝기 곡선을 2.8초마다 되풀이한다. 배치한 색점 사이를 부드럽게 잇고, 곡선의 밝기를 알갱이의 기본 불투명도와 가장자리 흐림에 곱한다."
+          },
+          {
+            "id": "silt_twinkle_fork",
+            "name": "엇박자 반짝임 (1)",
+            "description": "알갱이마다 어긋나는 색과 밝기의 박자.",
+            "thumbnail_code": "let grains = [], tones;\nconst pulse = [.135,.194,.095,.095,.095,.091,.082,.082,.082,.082,.082,.082,.082,.082,.085,.089,.095,.123,.144,.144,.154,.192,.236,.275,.316,.379,.419,.484,.6,.651,.723,.782,.821,.864,.88,.88,.88,.852,.804,.761,.71,.672,.592,.558,.48,.444,.394,.344,.314,.283,.249,.217,.202,.189,.167,.161,.146,.14,.135,.135,.135,.135,.135,.135];\nconst halo = [.829,.88,.94,.991,1,1,1,1,.982,1,1,.948,.887,.832,.773,.704,.631,.55,.439,.315,.206,.096,.048,0,0,0,0,0,0,0,0,.048];\nconst stops = [0,.138,.27,.606,.78,1];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(23);\n  tones = ['#328998','#477eb1','#35c9b6','#b4f9d4','#638fc7','#328998'].map(c => color(c));\n  for (let i = 0; i < 240; i++) {\n    grains.push({x:random(160), y:random(160), d:1+3.8*pow(random(),4), phase:random(), opacity:random(.4,1)});\n  }\n  noStroke();\n}\nfunction draw() {\n  background('#081627');\n  for (const g of grains) {\n    const p = (millis()/2800 + g.phase)%1;\n    const u = p*(pulse.length-1), j = floor(u);\n    const edge = smoothEdge(min(g.x,g.y,160-g.x,160-g.y)/16);\n    const a = lerp(pulse[j],pulse[j+1],u-j)*g.opacity*edge;\n    const k = stops.findIndex(s => s > p)-1;\n    const c = lerpColor(tones[k],tones[k+1],smoothEdge((p-stops[k])/(stops[k+1]-stops[k])));\n    const r = g.d*5.188/2;\n    const glow = drawingContext.createRadialGradient(g.x,g.y,0,g.x,g.y,r);\n    halo.forEach((v,i) => glow.addColorStop(i/31,`rgba(${round(red(c))},${round(green(c))},${round(blue(c))},${v*a*.32})`));\n    drawingContext.fillStyle = glow;\n    drawingContext.fillRect(g.x-r,g.y-r,2*r,2*r);\n    c.setAlpha(255*a);\n    fill(c);\n    circle(g.x,g.y,g.d);\n  }\n}\nfunction smoothEdge(x) {\n  x = constrain(x,0,1);\n  return x*x*(3-2*x);\n}",
+            "artist_data": "{\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}],\"halo_width\":5.188,\"halo_profile\":[0.829,0.88,0.94,0.991,1,1,1,1,0.982,1,1,0.948,0.887,0.832,0.773,0.704,0.631,0.55,0.439,0.315,0.206,0.096,0.048,0,0,0,0,0,0,0,0,0.048]}",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "mechanism": "알갱이마다 다른 지점에서 시작해 밝기 곡선을 2.8초마다 되풀이하고, 배치한 색점 사이를 부드럽게 잇는다. 곡선의 밝기에 기본 불투명도와 화면 가장자리의 흐림을 곱한다. 후광은 알갱이 지름의 약 5.2배로 펼쳐지며, 중심에서 바깥까지 그린 32개 밝기 값 사이를 이어 불투명도를 정한다.",
+            "forked_from": "silt_twinkle",
+            "lenses": [
+              {
+                "concern": "반짝이는 후광 크기랑 밝기 조절하고 싶어",
+                "card": {
+                  "title": "가장자리가 녹는 빛 · 모든 빛의 단면",
+                  "summary": "빛결을 그려 모든 후광의 번짐을 바꿔요.",
+                  "node_ids": [
+                    "silt_twinkle_fork"
+                  ],
+                  "new_nodes": [],
+                  "new_links": [],
+                  "inspect": {
+                    "name": "공통 빛결",
+                    "shows": "현재 쓰이는 32개 밝기 값과 그 사이를 잇는 선을 펼치고, 짚은 거리에 해당하는 고리를 대표 알갱이들에 표시해요."
+                  },
+                  "tools": [
+                    {
+                      "name": "빛결 다시 그리기",
+                      "gesture": "중심에서 바깥까지 이어지는 단면 위에 새 빛결을 손으로 그려요.",
+                      "effect": "그린 선을 모든 후광의 공통 단면으로 미리 입히되, 번짐 폭과 반짝임 박자는 그대로 둬요.",
+                      "node_ids": [
+                        "silt_twinkle_fork"
+                      ]
+                    }
+                  ],
+                  "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" rx=\"10\" fill=\"#061222\"/><g fill=\"#6ffad7\"><circle cx=\"27\" cy=\"25\" r=\"9\" opacity=\".25\"/><circle cx=\"27\" cy=\"25\" r=\"2\"/><circle cx=\"78\" cy=\"22\" r=\"12\" opacity=\".3\"/><circle cx=\"78\" cy=\"22\" r=\"2\"/><circle cx=\"132\" cy=\"30\" r=\"8\" opacity=\".2\"/><circle cx=\"132\" cy=\"30\" r=\"2\"/></g><path d=\"M17 88V49M17 88H145\" fill=\"none\" stroke=\"#526b87\"/><path d=\"M19 75H39Q53 75 62 55H87Q109 58 141 85\" fill=\"none\" stroke=\"#6ffad7\" stroke-width=\"2\"/><circle cx=\"104\" cy=\"61\" r=\"4\" fill=\"#ffd87d\"/></svg>"
+                },
+                "program": {
+                  "explanation": "‘빛결 다시 그리기’에서 알갱이를 톡 짚으면 확대경이 그 알갱이를 따라가며, 실제 색과 반짝임으로 후광과 중심점을 크게 보여줘요. 단면을 짚거나 그릴 때 금빛 고리가 같은 거리를 표시하고, 그린 빛결은 폭과 박자를 유지한 채 모든 후광에 즉시 미리 적용돼요.",
+                  "edits": [
+                    {
+                      "target": "haloWidth",
+                      "code": "let haloWidth = 5.188, haloProfile = [0.8,0.851,0.919,0.967,1,1,1,1,1,1,0.966,0.91,0.843,0.824,0.861,0.921,0.957,0.926,0.79,0.668,0.53,0.396,0.276,0.119,0.075,0.019,0,0,0,0.004,0.159,0.511], haloPick = -1, haloAlpha = 0;"
+                    },
+                    {
+                      "target": "setup",
+                      "code": "function setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n  haloSetup(canvas.elt);\n  haloLoupeSetup(canvas.elt);\n}"
+                    },
+                    {
+                      "target": "draw",
+                      "code": "function draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    twPaint(p, edge, i);\n  }\n  if (window.dorinLens?.overlay) {\n    haloOverlay();\n    if (haloTool() === 'draw_light') haloLoupe();\n  }\n}"
+                    }
+                  ],
+                  "added_code": "// [silt_twinkle] 후광 확대경\nfunction haloLoupeSetup(el) {\n  window.dorinLens?.setTools?.([\n    {id:'inspect',name:'공통 빛결',hint:'단면을 짚어 여러 알갱이에서 같은 상대 거리의 고리를 찾으세요.',node_ids:['silt_twinkle']},\n    {id:'draw_light',name:'빛결 다시 그리기',hint:'알갱이를 톡 짚어 확대하고, 단면 위에 그려 모든 후광을 바꿔 보세요.',node_ids:['silt_twinkle']}\n  ]);\n  el.addEventListener('pointerdown',e=>{\n    if (!window.dorinLens?.overlay || haloTool()!=='draw_light' || haloDrag) return;\n    const b=el.getBoundingClientRect();\n    const x=(e.clientX-b.left)*width/b.width,y=(e.clientY-b.top)*height/b.height;\n    if(y>=582 || (haloPick>=0 && x>=494 && x<=784 && y>=16 && y<=306)) return;\n    let best=-1, distance=e.pointerType==='touch'?28:18;\n    for(let i=0;i<silt.length;i++){\n      const p=silt[i], d=Math.hypot(p.x-x,p.y-y);\n      if(p.x>0&&p.x<width&&p.y>0&&p.y<582&&d<distance){best=i;distance=d;}\n    }\n    if(best>=0){haloPick=best;haloFocus(true);}\n  });\n}\n\nfunction haloLoupe() {\n  const p=silt[haloPick];\n  if(!p)return;\n  const x=639,y=165,r=106, zoom=r/(p.diameter*haloWidth/2);\n  const q=haloPointer,b=haloBox;\n  const probe=q&&(haloInGraph(q)||haloDrag)?constrain((q.x-b.x)/b.w,0,1):null;\n  const rgb=twColor(twPhase(haloPick));\n  push();\n  if(p.x>=0&&p.x<=width&&p.y>=0&&p.y<582){\n    noFill();stroke(113,242,216,210);strokeWeight(1);\n    circle(p.x,p.y,2*(p.diameter*haloWidth/2+5));\n  }\n  noStroke();fill(9,25,43);rect(494,16,290,290,14);\n  fill(188,239,234);textSize(14);text('후광 확대경 · silt_twinkle',510,41);\n  fill(6,18,34);rect(522,52,234,226,8);\n  haloRender(drawingContext,x,y,r,rgb,haloAlpha);\n  fill(...rgb,haloAlpha);circle(x,y,p.diameter*zoom);\n  noFill();strokeWeight(1);stroke(113,242,216,140);\n  drawingContext.setLineDash([3,4]);circle(x,y,2*r);drawingContext.setLineDash([]);\n  if(probe!==null){\n    stroke(255,215,147,220);\n    if(probe===0){point(x,y);}else{circle(x,y,2*r*probe);}\n  }\n  noStroke();fill(172,201,218);textSize(11);\n  text(probe===null?'단면을 짚으면 같은 거리에 금빛 고리가 떠요.':'금빛 고리: 단면에서 짚은 거리 '+Math.round(100*probe)+'%',510,294);\n  pop();\n}",
+                  "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"silt_twinkle_fork\": {\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}]},\n};\n\nlet silt = [];\nconst margin = 32;\n\n// [silt_twinkle_fork] 엇박자 반짝임\n// [silt_twinkle_fork] 엇박자 반짝임\nconst twCurve = ARTIST_DATA.silt_twinkle_fork.brightness;\nconst twPalette = [[111,250,215],[251,153,224],[255,216,125],[137,183,255],[201,154,255],[248,128,113]];\nconst twStops = ARTIST_DATA.silt_twinkle_fork.colors;\n\n\n// [silt_twinkle_fork] 후광 단면과 번짐 폭\nlet haloWidth = 5.188, haloProfile = [0.8,0.851,0.919,0.967,1,1,1,1,1,1,0.966,0.91,0.843,0.824,0.861,0.921,0.957,0.926,0.79,0.668,0.53,0.396,0.276,0.119,0.075,0.019,0,0,0,0.004,0.159,0.511], haloPick = -1, haloAlpha = 0;\nlet haloDrag = null, haloPointer = null, haloFocused = false;\nconst haloBox = {x:48,y:646,w:704,h:104};\nconst haloN = 32;\n// [silt_twinkle_fork] 후광 확대경\nfunction haloLoupeSetup(el) {\n  window.dorinLens?.setTools?.([\n    {id:'inspect',name:'공통 빛결',hint:'단면을 짚어 여러 알갱이에서 같은 상대 거리의 고리를 찾으세요.',node_ids:['silt_twinkle']},\n    {id:'draw_light',name:'빛결 다시 그리기',hint:'알갱이를 톡 짚어 확대하고, 단면 위에 그려 모든 후광을 바꿔 보세요.',node_ids:['silt_twinkle']}\n  ]);\n  el.addEventListener('pointerdown',e=>{\n    if (!window.dorinLens?.overlay || haloTool()!=='draw_light' || haloDrag) return;\n    const b=el.getBoundingClientRect();\n    const x=(e.clientX-b.left)*width/b.width,y=(e.clientY-b.top)*height/b.height;\n    if(y>=582 || (haloPick>=0 && x>=494 && x<=784 && y>=16 && y<=306)) return;\n    let best=-1, distance=e.pointerType==='touch'?28:18;\n    for(let i=0;i<silt.length;i++){\n      const p=silt[i], d=Math.hypot(p.x-x,p.y-y);\n      if(p.x>0&&p.x<width&&p.y>0&&p.y<582&&d<distance){best=i;distance=d;}\n    }\n    if(best>=0){haloPick=best;haloFocus(true);}\n  });\n}\n\nfunction haloLoupe() {\n  const p=silt[haloPick];\n  if(!p)return;\n  const x=639,y=165,r=106, zoom=r/(p.diameter*haloWidth/2);\n  const q=haloPointer,b=haloBox;\n  const probe=q&&(haloInGraph(q)||haloDrag)?constrain((q.x-b.x)/b.w,0,1):null;\n  const rgb=twColor(twPhase(haloPick));\n  push();\n  if(p.x>=0&&p.x<=width&&p.y>=0&&p.y<582){\n    noFill();stroke(113,242,216,210);strokeWeight(1);\n    circle(p.x,p.y,2*(p.diameter*haloWidth/2+5));\n  }\n  noStroke();fill(9,25,43);rect(494,16,290,290,14);\n  fill(188,239,234);textSize(14);text('후광 확대경 · silt_twinkle',510,41);\n  fill(6,18,34);rect(522,52,234,226,8);\n  haloRender(drawingContext,x,y,r,rgb,haloAlpha);\n  fill(...rgb,haloAlpha);circle(x,y,p.diameter*zoom);\n  noFill();strokeWeight(1);stroke(113,242,216,140);\n  drawingContext.setLineDash([3,4]);circle(x,y,2*r);drawingContext.setLineDash([]);\n  if(probe!==null){\n    stroke(255,215,147,220);\n    if(probe===0){point(x,y);}else{circle(x,y,2*r*probe);}\n  }\n  noStroke();fill(172,201,218);textSize(11);\n  text(probe===null?'단면을 짚으면 같은 거리에 금빛 고리가 떠요.':'금빛 고리: 단면에서 짚은 거리 '+Math.round(100*probe)+'%',510,294);\n  pop();\n}\n\nfunction haloRender(ctx,x,y,r,rgb,a) {\n  if (a <= 0 || r <= 0) return;\n  const rgba = v => `rgba(${rgb.join(',')},${a*v/255})`;\n  if (haloProfile) {\n    const g = ctx.createRadialGradient(x,y,0,x,y,r);\n    for(let j=0;j<haloN;j++) g.addColorStop(j/(haloN-1),rgba(haloProfile[j]));\n    ctx.fillStyle=g;\n  } else ctx.fillStyle=rgba(.24);\n  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();\n}\nfunction haloTool() { return window.dorinLens?.tool || 'inspect'; }\nfunction haloSetup(el) {\n  const api=window.dorinLens;\n  if (!api) return;\n  api.setTools?.([\n    {id:'inspect',name:'공통 빛결',hint:'단면을 짚어 여러 알갱이에서 같은 상대 거리의 고리를 찾으세요.',node_ids:['silt_twinkle']},\n    {id:'draw_light',name:'빛결 다시 그리기',hint:'단면 위에 손으로 그리세요. 위로 그릴수록 그 거리의 빛이 진해져요.',node_ids:['silt_twinkle']}\n  ]);\n  const round=v=>Math.round(v*1000)/1000;\n  api.capture=()=>({halo_width:round(haloWidth),halo_profile:haloProfile?.map(round) ?? null});\n  api.restore=s=>{\n    if(Number.isFinite(s?.halo_width)) haloWidth=s.halo_width;\n    if(s?.halo_profile===null) haloProfile=null;\n    else if(Array.isArray(s?.halo_profile)&&s.halo_profile.length===haloN&&s.halo_profile.every(Number.isFinite)) haloProfile=s.halo_profile.slice();\n  };\n  el.style.touchAction='none';\n  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height};};\n  const clear=()=>{const id=haloDrag?.id;haloDrag=null;haloPointer=null;haloFocus(false);if(id!==undefined&&el.hasPointerCapture(id))el.releasePointerCapture(id);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.addEventListener('pointerdown',e=>{\n    if(!window.dorinLens?.overlay||haloDrag) return;\n    const q=haloPointer=point(e);\n    if(haloTool()!=='draw_light'||!haloInGraph(q)) return;\n    haloDrag={id:e.pointerId,last:null};\n    el.setPointerCapture(e.pointerId);haloStroke(q);haloFocus(true);\n  });\n  el.addEventListener('pointermove',e=>{\n    if(!window.dorinLens?.overlay||(haloDrag&&haloDrag.id!==e.pointerId))return;\n    const q=haloPointer=point(e);\n    if(haloDrag)haloStroke(q);\n    haloFocus(haloTool()==='draw_light'&&(!!haloDrag||haloInGraph(q)));\n  });\n  el.addEventListener('pointerup',e=>{\n    if(haloDrag?.id!==e.pointerId)return;\n    haloPointer=point(e);haloStroke(haloPointer);haloDrag=null;haloFocus(haloInGraph(haloPointer));\n  });\n  el.addEventListener('pointercancel',clear);\n  el.addEventListener('lostpointercapture',e=>{if(haloDrag?.id===e.pointerId)clear();});\n  el.addEventListener('pointerleave',()=>{if(!haloDrag)clear();});\n}\nfunction haloFocus(on) {\n  if(on===haloFocused) return;\n  haloFocused=on; window.dorinLens?.focus?.(on?['silt_twinkle']:[]);\n}\nfunction haloInGraph(q) {\n  const b=haloBox; return q && q.x>=b.x && q.x<=b.x+b.w && q.y>=b.y && q.y<=b.y+b.h;\n}\n\n\nfunction haloStroke(q) {\n  const b=haloBox;\n  const j=Math.round(constrain((q.x-b.x)/b.w,0,1)*(haloN-1));\n  const v=constrain(1-(q.y-b.y)/b.h,0,1);\n  if(!haloProfile) haloProfile=Array(haloN).fill(.24);\n  const prev=haloDrag.last;\n  if(prev && j!==prev.j) {\n    for(let k=Math.min(j,prev.j);k<=Math.max(j,prev.j);k++) haloProfile[k]=lerp(prev.v,v,(k-prev.j)/(j-prev.j));\n  } else haloProfile[j]=v;\n  haloDrag.last={j,v};\n}\nfunction haloOverlay() {\n  const b=haloBox, q=haloPointer, editing=haloTool()==='draw_light';\n  const probe=haloInGraph(q)||haloDrag ? constrain((q.x-b.x)/b.w,0,1) : null;\n  const vals=haloProfile||Array(haloN).fill(.24);\n  const yAt=v=>b.y+b.h*(1-v);\n  push();\n  if(probe!==null){\n    const zones=[{x:190,y:173},{x:595,y:173},{x:190,y:434},{x:595,y:434}];\n    for(const z of zones){\n      let best=null, cost=Infinity;\n      for(const p of silt){\n        if(Math.abs(p.x-z.x)>155||Math.abs(p.y-z.y)>104)continue;\n        const score=Math.hypot(p.x-z.x,p.y-z.y)-22*p.diameter;\n        if(score<cost){best=p;cost=score;}\n      }\n      if(!best)continue;\n      const r=best.diameter*haloWidth/2;\n      noFill();strokeWeight(1);stroke(113,242,216,150);\n      drawingContext.setLineDash([2,3]);circle(best.x,best.y,2*r);drawingContext.setLineDash([]);\n      stroke(255,215,147);\n      if(probe===0){point(best.x,best.y);}else{circle(best.x,best.y,2*r*probe);}\n      line(best.x+r+3,best.y,best.x+r+11,best.y);\n      noStroke();fill(255,215,147);textSize(11);text(Math.round(probe*100)+'%',best.x+r+14,best.y+4);\n    }\n  }\n  noStroke();fill(9,25,43,247);rect(16,582,768,202,14);\n  fill(188,239,234);textSize(15);text('공통 빛결  /  엇박자 반짝임 · silt_twinkle',32,609);\n  fill(163,191,210);textSize(11);\n  text(editing?'단면 위에 그리기 · 모든 후광에 미리 적용 · 폭과 박자는 유지':'후광에 곱하는 밝기 비율 · 점 32개 · 위 100% / 아래 0%',48,630);\n  if(probe!==null){textAlign(RIGHT);text('점선: 후광 끝   /   금빛: 짚은 거리',752,630);textAlign(LEFT);}\n  noFill();stroke(62,91,113);strokeWeight(1);rect(b.x,b.y,b.w,b.h);\n  stroke(43,68,88);line(b.x,yAt(.5),b.x+b.w,yAt(.5));\n  stroke(113,242,216);strokeWeight(1.6);beginShape();\n  for(let j=0;j<haloN;j++)vertex(b.x+b.w*j/(haloN-1),yAt(vals[j]));\n  endShape();noStroke();fill(113,242,216);\n  for(let j=0;j<haloN;j++)circle(b.x+b.w*j/(haloN-1),yAt(vals[j]),4);\n  if(probe!==null){\n    const f=probe*(haloN-1),k=Math.floor(f),v=lerp(vals[k],vals[Math.min(k+1,haloN-1)],f-k),x=b.x+probe*b.w;\n    stroke(255,215,147,165);strokeWeight(1);line(x,b.y,x,b.y+b.h);\n    noStroke();fill(255,215,147);circle(x,yAt(v),7);\n    textAlign(CENTER);text('거리 '+(100*probe).toFixed(0)+'%  ·  밝기 비율 '+(100*v).toFixed(1)+'%',400,770);textAlign(LEFT);\n  }\n  noStroke();fill(172,201,218);text('중심',b.x,770);textAlign(RIGHT);text('후광 끝',b.x+b.w,770);\n  pop();\n}\n\nfunction twPhase(i) { return (flowTime / 2.8 + i * 0.61803398875) % 1; }\nfunction twLevel(x) {\n  const j = x * 64, k = Math.floor(j);\n  return lerp(twCurve[k % 64], twCurve[(k + 1) % 64], j - k);\n}\nfunction twColor(x) {\n  if (twStops.length === 1) return twPalette[twStops[0].c];\n  let j = twStops.findIndex(s => s.x > x);\n  if (j < 0) j = 0;\n  const b = twStops[j], a = twStops[(j + twStops.length - 1) % twStops.length];\n  const span = (b.x - a.x + 1) % 1;\n  const f = span > 0 ? ((x - a.x + 1) % 1) / span : 0;\n  return twPalette[a.c].map((v,k) => lerp(v, twPalette[b.c][k], f));\n}\nfunction twPaint(p, edge, i) {\n  const t = twPhase(i), a = edge * p.opacity * twLevel(t);\n  if (i === haloPick) haloAlpha = a;\n  if (edge <= 0) return;\n  const rgb = twColor(t);\n  haloRender(drawingContext, p.x, p.y, p.diameter * haloWidth / 2, rgb, a);\n  noStroke();\n  fill(...rgb, a);\n  circle(p.x, p.y, p.diameter);\n}\n\n\n\n\n\n\n// [silt_fork] 부유 알갱이\n// [silt_fork] 부유 알갱이\nclass Silt {\n  constructor() {\n    this.x = random(-margin, width + margin);\n    this.y = random(-margin, height + margin);\n    const bright = random() < 0.09;\n    this.diameter = bright ? random(1.8, 3.4) : random(0.8, 2.6);\n    this.opacity = bright ? random(155, 225) : random(25, 96);\n  }\n}\n\n// [river_drift] 굽이치는 물살\nfunction riverDrift(p, t, dt) {\n  const x = p.x * 0.004;\n  const y = p.y * 0.005;\n  const current = noise(x + 11, y + 19, t * 0.15);\n  const bend = noise(x * 0.8 + 41, y + 73, t * 0.12);\n  p.x += (44 + 82 * (current - 0.5)) * dt;\n  p.y += 125 * (bend - 0.5) * dt;\n\n  if (p.x > width + margin) p.x -= width + 2 * margin;\n  if (p.x < -margin) p.x += width + 2 * margin;\n  if (p.y > height + margin) p.y -= height + 2 * margin;\n  if (p.y < -margin) p.y += height + 2 * margin;\n\n  const distance = min(p.x, width - p.x, p.y, height - p.y);\n  const f = constrain(distance / 86, 0, 1);\n  return f * f * (3 - 2 * f);\n}\n\nlet flowTime = 0;\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n  haloSetup(canvas.elt);\n  haloLoupeSetup(canvas.elt);\n}\n\nfunction draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    twPaint(p, edge, i);\n  }\n  if (window.dorinLens?.overlay) {\n    haloOverlay();\n    if (haloTool() === 'draw_light') haloLoupe();\n  }\n}"
+                },
+                "state": "{\"halo_width\":5.188,\"halo_profile\":[0.829,0.88,0.94,0.991,1,1,1,1,0.982,1,1,0.948,0.887,0.832,0.773,0.704,0.631,0.55,0.439,0.315,0.206,0.096,0.048,0,0,0,0,0,0,0,0,0.048]}",
+                "saved_at": "2026-12-13T09:42:37.828Z",
+                "id_map": {
+                  "silt_twinkle": "silt_twinkle_fork"
+                }
+              }
+            ]
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "read_the_current",
+            "description": "점이 흘러가는 풍경을, 껍질의 밝은 끝으로 물살의 방향까지 읽을 수 있는 풍경으로 바꾼다. 두 프리셋 모두에서 기존 움직임은 그대로 유지한다.",
+            "replaces": [
+              "silt"
+            ],
+            "with": [
+              "husks",
+              "face_current"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "river_drift",
+                "to": "husks"
+              },
+              {
+                "kind": "member",
+                "from": "husks",
+                "to": "shoal"
+              },
+              {
+                "kind": "target",
+                "from": "face_current",
+                "to": "husks"
+              }
+            ]
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "crossing",
+          "name": "흘러가는 물",
+          "concept": "물이 화면 밖에서도 계속된다고 느껴지는 장면이다. 알갱이들은 같은 쪽으로 건너가지만, 물살의 굽이마다 조금씩 다른 속도로 나아가고 가장자리에서 조용히 사라진다.",
+          "entities": [
+            {
+              "id": "silt_fork",
+              "members": [],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "river_drift",
+              "targets": [
+                "silt_fork"
+              ],
+              "override": {}
+            },
+            {
+              "id": "silt_twinkle_fork",
+              "targets": [
+                "silt_fork"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "breathing_pool",
+          "name": "숨 쉬는 웅덩이",
+          "concept": "흐름은 멀리 가는 대신 한곳에 머물며 무리의 윤곽을 바꾼다. 부유층이 느리게 퍼졌다가 다시 모이는 동안, 알갱이들은 서로의 자리를 바꾸므로 같은 모양으로 돌아오지 않는다.",
+          "entities": [
+            {
+              "id": "silt",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "shoal",
+              "members": [
+                "silt"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "shoal_breath",
+              "targets": [
+                "shoal"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "crossing",
+    "outputs": {
+      "crossing": {
+        "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"silt_twinkle_fork\": {\"brightness\":[0.135,0.194,0.095,0.095,0.095,0.091,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.082,0.085,0.089,0.095,0.123,0.144,0.144,0.154,0.192,0.236,0.275,0.316,0.379,0.419,0.484,0.6,0.651,0.723,0.782,0.821,0.864,0.88,0.88,0.88,0.852,0.804,0.761,0.71,0.672,0.592,0.558,0.48,0.444,0.394,0.344,0.314,0.283,0.249,0.217,0.202,0.189,0.167,0.161,0.146,0.14,0.135,0.135,0.135,0.135,0.135,0.135],\"colors\":[{\"x\":0,\"c\":0},{\"x\":0.138,\"c\":5},{\"x\":0.27,\"c\":1},{\"x\":0.606,\"c\":2},{\"x\":0.78,\"c\":3}],\"halo_width\":5.188,\"halo_profile\":[0.829,0.88,0.94,0.991,1,1,1,1,0.982,1,1,0.948,0.887,0.832,0.773,0.704,0.631,0.55,0.439,0.315,0.206,0.096,0.048,0,0,0,0,0,0,0,0,0.048]},\n};\n\nlet silt = [];\nconst margin = 32;\n\n// [silt_twinkle_fork] 엇박자 반짝임\n// [silt_twinkle_fork] 엇박자 반짝임\nconst twCurve = ARTIST_DATA.silt_twinkle_fork.brightness;\nconst twPalette = [[111,250,215],[251,153,224],[255,216,125],[137,183,255],[201,154,255],[248,128,113]];\nconst twStops = ARTIST_DATA.silt_twinkle_fork.colors;\n\n\n// [silt_twinkle_fork] 후광 단면과 번짐 폭\nconst haloWidth = ARTIST_DATA.silt_twinkle_fork.halo_width, haloProfile = ARTIST_DATA.silt_twinkle_fork.halo_profile;\n\n\nconst haloN = 32;\n// [silt_twinkle_fork] 후광 확대경\n\n\n\n\nfunction haloRender(ctx,x,y,r,rgb,a) {\n  if (a <= 0 || r <= 0) return;\n  const rgba = v => `rgba(${rgb.join(',')},${a*v/255})`;\n  if (haloProfile) {\n    const g = ctx.createRadialGradient(x,y,0,x,y,r);\n    for(let j=0;j<haloN;j++) g.addColorStop(j/(haloN-1),rgba(haloProfile[j]));\n    ctx.fillStyle=g;\n  } else ctx.fillStyle=rgba(.24);\n  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();\n}\n\n\n\n\n\n\n\n\n\nfunction twPhase(i) { return (flowTime / 2.8 + i * 0.61803398875) % 1; }\nfunction twLevel(x) {\n  const j = x * 64, k = Math.floor(j);\n  return lerp(twCurve[k % 64], twCurve[(k + 1) % 64], j - k);\n}\nfunction twColor(x) {\n  if (twStops.length === 1) return twPalette[twStops[0].c];\n  let j = twStops.findIndex(s => s.x > x);\n  if (j < 0) j = 0;\n  const b = twStops[j], a = twStops[(j + twStops.length - 1) % twStops.length];\n  const span = (b.x - a.x + 1) % 1;\n  const f = span > 0 ? ((x - a.x + 1) % 1) / span : 0;\n  return twPalette[a.c].map((v,k) => lerp(v, twPalette[b.c][k], f));\n}\nfunction twPaint(p, edge, i) {\n  const t = twPhase(i), a = edge * p.opacity * twLevel(t);\n  if (edge <= 0) return;\n  const rgb = twColor(t);\n  haloRender(drawingContext, p.x, p.y, p.diameter * haloWidth / 2, rgb, a);\n  noStroke();\n  fill(...rgb, a);\n  circle(p.x, p.y, p.diameter);\n}\n\n\n\n\n\n\n// [silt_fork] 부유 알갱이\n// [silt_fork] 부유 알갱이\nclass Silt {\n  constructor() {\n    this.x = random(-margin, width + margin);\n    this.y = random(-margin, height + margin);\n    const bright = random() < 0.09;\n    this.diameter = bright ? random(1.8, 3.4) : random(0.8, 2.6);\n    this.opacity = bright ? random(155, 225) : random(25, 96);\n  }\n}\n\n// [river_drift] 굽이치는 물살\nfunction riverDrift(p, t, dt) {\n  const x = p.x * 0.004;\n  const y = p.y * 0.005;\n  const current = noise(x + 11, y + 19, t * 0.15);\n  const bend = noise(x * 0.8 + 41, y + 73, t * 0.12);\n  p.x += (44 + 82 * (current - 0.5)) * dt;\n  p.y += 125 * (bend - 0.5) * dt;\n\n  if (p.x > width + margin) p.x -= width + 2 * margin;\n  if (p.x < -margin) p.x += width + 2 * margin;\n  if (p.y > height + margin) p.y -= height + 2 * margin;\n  if (p.y < -margin) p.y += height + 2 * margin;\n\n  const distance = min(p.x, width - p.x, p.y, height - p.y);\n  const f = constrain(distance / 86, 0, 1);\n  return f * f * (3 - 2 * f);\n}\n\nlet flowTime = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n}\n\nfunction draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  for (let i = 0; i < silt.length; i++) {\n    const p = silt[i];\n    const edge = riverDrift(p, flowTime, dt);\n    twPaint(p, edge, i);\n  }\n}",
+        "notes": "손으로 그린 빛결을 모든 알갱이의 후광에 적용했어요. 후광의 폭과 기존 반짝임 박자, 색 변화, 물살은 그대로 유지했어요."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "crossing": {
+        "river_drift": {
+          "x": -39.73125884016973,
+          "y": -119.94342291371994
+        },
+        "silt": {
+          "x": 330,
+          "y": 0
+        },
+        "silt_fork": {
+          "x": 330,
+          "y": 0
+        },
+        "silt_twinkle": {
+          "x": -47.18325215066014,
+          "y": 239.65846528204708
+        },
+        "silt_twinkle_fork": {
+          "x": -47.18325215066014,
+          "y": 239.65846528204708
+        }
+      },
+      "breathing_pool": {
+        "shoal_breath": {
+          "x": 0,
+          "y": 0
+        },
+        "silt": {
+          "x": 330,
+          "y": 0
+        },
+        "shoal": {
+          "x": 660,
+          "y": 0
+        }
+      }
+    },
+    "lens": null
+  }
+}

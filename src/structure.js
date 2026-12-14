@@ -3,26 +3,38 @@
 //   palette materials hold default content (no links).
 //   alternative = { id, description, replaces: [materialId], with: [materialId], links: [{ kind, from, to }] }
 //     (any types, any counts; empty `replaces` = an addition; empty `links` = carry the replaced materials' links over)
-//   preset = { id, name, concept, entities: [{ id, members, override }], behaviors: [{ id, targets, override }] }
-//     override = the content fields that differ from the palette default in this preset only.
+//   preset = { id, name, concept, entities: [{ id, members }], behaviors: [{ id, targets }] }
+//     A preset only assembles palette materials (which ones, how they link); it never changes their content.
+//   canvas = { id: 'canvas', name, concept, from, entities, behaviors }: what the artist is working on, shaped like a preset.
+//     Loading a preset copies its assembly onto the canvas (from = that preset's id); editing the canvas never changes a preset.
+//     The output, the lens, the conflict check and undo belong to the canvas.
 
 export const TAGS = ['temporal', 'spatial', 'stylistic', 'user-interaction'];
 export const PRESET_COUNT = 2;
 
-export const OVERRIDABLE = {
-  entity: ['name', 'kind', 'description', 'appearance', 'artist_data', 'thumbnail_code'],
-  behavior: ['name', 'tags', 'description', 'mechanism', 'artist_data', 'thumbnail_code'],
-};
+export const CANVAS = 'canvas';
 
 export function emptyPlan() {
-  return { title: '', concept: '', palette: { entities: [], behaviors: [], alternatives: [] }, presets: [] };
+  return { title: '', concept: '', palette: { entities: [], behaviors: [], alternatives: [] }, presets: [], canvas: canvasFrom(null) };
 }
 
-// Keeps only overridable fields that are set (not null/undefined).
-export function cleanOverride(type, override) {
-  const out = {};
-  for (const k of OVERRIDABLE[type]) if (override && override[k] != null) out[k] = override[k];
-  return out;
+// The canvas with a preset's assembly on it (an empty canvas for null).
+export function canvasFrom(preset) {
+  return {
+    id: CANVAS,
+    name: 'Canvas',
+    concept: preset?.concept || '',
+    from: preset?.id || null,
+    entities: structuredClone(preset?.entities || []),
+    behaviors: structuredClone(preset?.behaviors || []),
+  };
+}
+
+// Same materials and links (order aside): whether the canvas still shows its preset as loaded.
+export function sameAssembly(a, b) {
+  if (!a || !b) return false;
+  const key = (x) => JSON.stringify([[...x.entities.map((e) => `${e.id}<${[...e.members].sort()}`)].sort(), [...x.behaviors.map((v) => `${v.id}>${[...v.targets].sort()}`)].sort()]);
+  return key(a) === key(b);
 }
 
 function uniqueIdMaker(seen = new Set()) {
@@ -66,18 +78,16 @@ export function normalizePlan(raw) {
       entities: pe.map((e) => ({
         id: e.id,
         members: [...new Set(e.members || [])].filter((m) => inPreset.has(m) && m !== e.id),
-        override: cleanOverride('entity', e.override),
       })),
       behaviors: dedupe((p.behaviors || []).filter((b) => bIds.has(b.id))).map((b) => ({
         id: b.id,
         targets: [...new Set(b.targets || [])].filter((t) => inPreset.has(t)),
-        override: cleanOverride('behavior', b.override),
       })),
     };
   });
-  for (const e of entities) if (presets.some((p) => p.entities.some((x) => x.id === e.id && x.members.length && !x.override.kind))) e.kind = 'collection';
+  for (const e of entities) if (presets.some((p) => p.entities.some((x) => x.id === e.id && x.members.length))) e.kind = 'collection';
   if (!presets.length) presets.push(blankPreset([]));
-  return { title: raw.title || '', concept: raw.concept || '', palette: { entities, behaviors, alternatives }, presets };
+  return { title: raw.title || '', concept: raw.concept || '', palette: { entities, behaviors, alternatives }, presets, canvas: canvasFrom(presets[0]) };
 }
 
 function dedupe(list) {
@@ -104,7 +114,7 @@ export function presetHas(preset, id) {
   return !!preset && (preset.entities.some((e) => e.id === id) || preset.behaviors.some((b) => b.id === id));
 }
 
-// A preset joined with palette content (overrides applied): { title, concept, entities: [...material, members], behaviors: [...material, targets] }.
+// The canvas or a preset joined with palette content: { title, concept, entities: [...material, members], behaviors: [...material, targets] }.
 export function resolvePreset(plan, preset) {
   if (!preset) return { title: plan.title, concept: plan.concept, entities: [], behaviors: [] };
   const eMap = new Map(plan.palette.entities.map((e) => [e.id, e]));
@@ -112,8 +122,8 @@ export function resolvePreset(plan, preset) {
   return {
     title: plan.title,
     concept: preset.concept || plan.concept,
-    entities: preset.entities.filter((e) => eMap.has(e.id)).map((e) => ({ ...eMap.get(e.id), ...e.override, members: e.members })),
-    behaviors: preset.behaviors.filter((b) => bMap.has(b.id)).map((b) => ({ ...bMap.get(b.id), ...b.override, targets: b.targets })),
+    entities: preset.entities.filter((e) => eMap.has(e.id)).map((e) => ({ ...eMap.get(e.id), members: e.members })),
+    behaviors: preset.behaviors.filter((b) => bMap.has(b.id)).map((b) => ({ ...bMap.get(b.id), targets: b.targets })),
   };
 }
 
@@ -172,9 +182,9 @@ export function applyAlternative(plan, preset, alt) {
 }
 
 // A fork's saved lenses (program code) are for the artist to reopen, not for the model.
-const stripThumb = ({ thumbnail_code, lens, lenses, ...rest }) => rest;
+const stripThumb = ({ thumbnail_code, lenses, ...rest }) => rest;
 
-// What the model sees for generate/repair: the active preset as one graph (overrides applied), without thumbnail code.
+// What the model sees for generate/repair/check and the lens: the canvas as one graph, without thumbnail code.
 export function structureForLLM(resolved) {
   return { title: resolved.title, concept: resolved.concept, entities: resolved.entities.map(stripThumb), behaviors: resolved.behaviors.map(stripThumb) };
 }
@@ -189,11 +199,8 @@ export function designForLLM(plan) {
       behaviors: plan.palette.behaviors.map(stripThumb),
       alternatives: plan.palette.alternatives,
     },
-    presets: plan.presets.map((p) => ({
-      ...p,
-      entities: p.entities.map((e) => ({ ...e, override: stripThumb(e.override) })),
-      behaviors: p.behaviors.map((b) => ({ ...b, override: stripThumb(b.override) })),
-    })),
+    presets: plan.presets,
+    canvas: plan.canvas,
   };
 }
 
@@ -208,19 +215,19 @@ export function newMaterialId(plan, prefix) {
   return `${prefix}_${i}`;
 }
 
-// Every link that any preset makes, as [kind, from, to]: ['t', behavior, entity] or ['m', member, collection].
+// Every link that the canvas or any preset makes, as [kind, from, to]: ['t', behavior, entity] or ['m', member, collection].
 export function allLinks(plan) {
-  return plan.presets.flatMap(presetLinks);
+  return [plan.canvas, ...plan.presets].filter(Boolean).flatMap(presetLinks);
 }
 
-// Adds a material to a preset, carrying over links other presets made between it and materials already there.
+// Adds a material to the canvas (or a preset), carrying over links made elsewhere between it and materials already there.
 export function addToPreset(plan, preset, id) {
   const found = findMaterial(plan, id);
   if (!found || presetHas(preset, id)) return preset;
   let next =
     found.type === 'entity'
-      ? { ...preset, entities: [...preset.entities, { id, members: [], override: {} }] }
-      : { ...preset, behaviors: [...preset.behaviors, { id, targets: [], override: {} }] };
+      ? { ...preset, entities: [...preset.entities, { id, members: [] }] }
+      : { ...preset, behaviors: [...preset.behaviors, { id, targets: [] }] };
   for (const [kind, from, to] of allLinks(plan)) {
     if (from !== id && to !== id) continue;
     if (!presetHas(next, from) || !presetHas(next, to)) continue;

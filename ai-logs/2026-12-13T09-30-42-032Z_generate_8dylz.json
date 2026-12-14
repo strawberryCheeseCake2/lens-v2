@@ -1,0 +1,430 @@
+{
+  "task": "generate",
+  "timestamp": "2026-12-13T09:30:31.451Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "물결이 놓아주는 것들",
+      "concept": "물이 화면 밖에서도 계속된다고 느껴지는 장면이다. 알갱이들은 같은 쪽으로 건너가지만, 물살의 굽이마다 조금씩 다른 속도로 나아가고 가장자리에서 조용히 사라진다.",
+      "entities": [
+        {
+          "id": "silt",
+          "name": "부유 알갱이",
+          "kind": "primitive",
+          "description": "보이지 않는 흐름을 눈으로 따라갈 수 있게 하는 작은 표식이다.",
+          "appearance": "짙은 남청색 바탕에 작은 청록빛 원이 수백 개 떠 있다. 대부분은 흐릿하고 일부만 옅은 민트색으로 빛난다.",
+          "members": []
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "river_drift",
+          "name": "굽이치는 물살",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "알갱이들이 한 방향으로 건너가되, 이웃한 알갱이끼리만 잠시 같은 길을 탄다.",
+          "mechanism": "오른쪽으로 미는 기본 속도에 위치와 시간에 따라 부드럽게 변하는 방향과 속도를 더한다. 알갱이가 화면 밖으로 나가면 반대쪽 바깥에서 다시 들어오게 하고, 가장자리에서는 서서히 밝아지거나 어두워지게 한다.",
+          "targets": [
+            "silt"
+          ]
+        }
+      ]
+    },
+    "width": "800",
+    "height": "800"
+  },
+  "system": "You write procedural artworks in p5.js 1.11 from an approved semantic structure.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## How to write the sketch\n\n- The structure is the specification, and the user has reviewed and possibly edited it. Every entity must exist in the artwork as described in its `appearance`. Every behavior must be implemented as described in its `mechanism`, acting on exactly its `targets`. Do not replace a described behavior with a simpler or more generic one.\n- A node may carry `artist_data`: JSON text with values the artist set by hand (painted regions, drawn curves, demonstrated paths, chosen values; coordinates normalized 0–1 to the canvas). Embed it as data in that node's code and use it as its `appearance` or `mechanism` says, exactly, not an approximation of it.\n- Where the structure is silent, make the choices that best serve the artwork's `concept`. You decide everything at the code level: data structures, algorithms, rendering, composition, timing. Use whatever p5.js offers that the piece needs.\n- Make the code mirror the structure so a person can trace each node into the sketch: give each entity and each behavior its own clearly separated code (a class, a function, or a block) and mark it with a comment that starts with its id in square brackets, e.g. `// [entity_id] Name`.\n- Write global-mode p5.js: define `setup()` and `draw()` (and input handlers such as `mousePressed()` when a behavior needs them). Call `createCanvas(800, 800)` in `setup()`.\n- The sketch must be self-contained: no external assets, no `loadX` calls, no libraries other than p5, no DOM elements outside the canvas.\n- It must run without errors and stay responsive: keep per-frame work bounded.\n- Return code only in `code`, as a string: no Markdown fences, no `<script>` tags. Put anything the user should know (how to interact, choices you made where the structure was silent) in `notes`.\n",
+  "user": "Artwork prompt:\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n\nApproved structure:\n{\n  \"title\": \"물결이 놓아주는 것들\",\n  \"concept\": \"물이 화면 밖에서도 계속된다고 느껴지는 장면이다. 알갱이들은 같은 쪽으로 건너가지만, 물살의 굽이마다 조금씩 다른 속도로 나아가고 가장자리에서 조용히 사라진다.\",\n  \"entities\": [\n    {\n      \"id\": \"silt\",\n      \"name\": \"부유 알갱이\",\n      \"kind\": \"primitive\",\n      \"description\": \"보이지 않는 흐름을 눈으로 따라갈 수 있게 하는 작은 표식이다.\",\n      \"appearance\": \"짙은 남청색 바탕에 작은 청록빛 원이 수백 개 떠 있다. 대부분은 흐릿하고 일부만 옅은 민트색으로 빛난다.\",\n      \"members\": []\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"river_drift\",\n      \"name\": \"굽이치는 물살\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"알갱이들이 한 방향으로 건너가되, 이웃한 알갱이끼리만 잠시 같은 길을 탄다.\",\n      \"mechanism\": \"오른쪽으로 미는 기본 속도에 위치와 시간에 따라 부드럽게 변하는 방향과 속도를 더한다. 알갱이가 화면 밖으로 나가면 반대쪽 바깥에서 다시 들어오게 하고, 가장자리에서는 서서히 밝아지거나 어두워지게 한다.\",\n      \"targets\": [\n        \"silt\"\n      ]\n    }\n  ]\n}\n\nCanvas size: 800 x 800\n\nWrite the complete p5.js sketch.\n",
+  "duration_ms": 10581,
+  "usage": {
+    "input_tokens": 1162,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1159,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 1159,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 809,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 1971
+  },
+  "response_id": "resp_0f8ce562dadeca95006b1e65b7d1d887d0a7e9c586f3451a52",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0f8ce562dadeca95006b1e65b7d1d887d0a7e9c586f3451a52",
+    "object": "response",
+    "created_at": 1797154232,
+    "completed_at": 1797154241,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_0f8ce562dadeca95006b1e65b8ae0087d09dade878320a75fd",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"code\": \"let silt = [];\\nconst margin = 32;\\n\\n// [silt] 부유 알갱이\\nclass Silt {\\n  constructor() {\\n    this.x = random(-margin, width + margin);\\n    this.y = random(-margin, height + margin);\\n    this.mint = random() < 0.09;\\n    this.diameter = this.mint ? random(1.8, 3.4) : random(0.8, 2.6);\\n    this.opacity = this.mint ? random(155, 225) : random(25, 96);\\n  }\\n\\n  display(edge) {\\n    if (edge <= 0) return;\\n    if (this.mint) {\\n      fill(117, 244, 204, this.opacity * edge * 0.12);\\n      circle(this.x, this.y, this.diameter * 3.2);\\n      fill(188, 255, 224, this.opacity * edge);\\n    } else {\\n      fill(64, 179, 174, this.opacity * edge * 0.23);\\n      circle(this.x, this.y, this.diameter * 2.1);\\n      fill(82, 201, 187, this.opacity * edge);\\n    }\\n    circle(this.x, this.y, this.diameter);\\n  }\\n}\\n\\n// [river_drift] 굽이치는 물살\\nfunction riverDrift(p, t, dt) {\\n  const x = p.x * 0.004;\\n  const y = p.y * 0.005;\\n  const current = noise(x + 11, y + 19, t * 0.15);\\n  const bend = noise(x * 0.8 + 41, y + 73, t * 0.12);\\n  p.x += (44 + 82 * (current - 0.5)) * dt;\\n  p.y += 125 * (bend - 0.5) * dt;\\n\\n  if (p.x > width + margin) p.x -= width + 2 * margin;\\n  if (p.x < -margin) p.x += width + 2 * margin;\\n  if (p.y > height + margin) p.y -= height + 2 * margin;\\n  if (p.y < -margin) p.y += height + 2 * margin;\\n\\n  const distance = min(p.x, width - p.x, p.y, height - p.y);\\n  const f = constrain(distance / 86, 0, 1);\\n  return f * f * (3 - 2 * f);\\n}\\n\\nlet flowTime = 0;\\n\\nfunction setup() {\\n  createCanvas(800, 800);\\n  pixelDensity(1);\\n  noStroke();\\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\\n}\\n\\nfunction draw() {\\n  background(6, 18, 34);\\n  const dt = min(deltaTime * 0.001, 0.04);\\n  flowTime += dt;\\n  for (const p of silt) {\\n    const edge = riverDrift(p, flowTime, dt);\\n    p.display(edge);\\n  }\\n}\",\n  \"notes\": \"940개의 알갱이가 오른쪽으로 흐릅니다. 가까운 알갱이들은 비슷한 물살을 타고, 가장자리에서 서서히 사라졌다가 반대편에서 다시 나타납니다. 별도 조작 없이 재생됩니다.\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "generate",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "notes"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 1162,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 1159,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 1159,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 809,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 1971
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "code": "let silt = [];\nconst margin = 32;\n\n// [silt] 부유 알갱이\nclass Silt {\n  constructor() {\n    this.x = random(-margin, width + margin);\n    this.y = random(-margin, height + margin);\n    this.mint = random() < 0.09;\n    this.diameter = this.mint ? random(1.8, 3.4) : random(0.8, 2.6);\n    this.opacity = this.mint ? random(155, 225) : random(25, 96);\n  }\n\n  display(edge) {\n    if (edge <= 0) return;\n    if (this.mint) {\n      fill(117, 244, 204, this.opacity * edge * 0.12);\n      circle(this.x, this.y, this.diameter * 3.2);\n      fill(188, 255, 224, this.opacity * edge);\n    } else {\n      fill(64, 179, 174, this.opacity * edge * 0.23);\n      circle(this.x, this.y, this.diameter * 2.1);\n      fill(82, 201, 187, this.opacity * edge);\n    }\n    circle(this.x, this.y, this.diameter);\n  }\n}\n\n// [river_drift] 굽이치는 물살\nfunction riverDrift(p, t, dt) {\n  const x = p.x * 0.004;\n  const y = p.y * 0.005;\n  const current = noise(x + 11, y + 19, t * 0.15);\n  const bend = noise(x * 0.8 + 41, y + 73, t * 0.12);\n  p.x += (44 + 82 * (current - 0.5)) * dt;\n  p.y += 125 * (bend - 0.5) * dt;\n\n  if (p.x > width + margin) p.x -= width + 2 * margin;\n  if (p.x < -margin) p.x += width + 2 * margin;\n  if (p.y > height + margin) p.y -= height + 2 * margin;\n  if (p.y < -margin) p.y += height + 2 * margin;\n\n  const distance = min(p.x, width - p.x, p.y, height - p.y);\n  const f = constrain(distance / 86, 0, 1);\n  return f * f * (3 - 2 * f);\n}\n\nlet flowTime = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 940; i++) silt.push(new Silt());\n}\n\nfunction draw() {\n  background(6, 18, 34);\n  const dt = min(deltaTime * 0.001, 0.04);\n  flowTime += dt;\n  for (const p of silt) {\n    const edge = riverDrift(p, flowTime, dt);\n    p.display(edge);\n  }\n}",
+    "notes": "940개의 알갱이가 오른쪽으로 흐릅니다. 가까운 알갱이들은 비슷한 물살을 타고, 가장자리에서 서서히 사라졌다가 반대편에서 다시 나타납니다. 별도 조작 없이 재생됩니다."
+  },
+  "app_meta": {
+    "label": "Generate: 흘러가는 물",
+    "presetId": "crossing"
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "물결이 놓아주는 것들",
+      "concept": "입자를 반짝이는 점이 아니라, 보이지 않는 물의 움직임을 잠시 드러내는 부유물로 해석한다. 하나의 장면에서는 입자들이 서로 다른 속도로 흘러가고, 다른 장면에서는 한곳에 모였다가 다시 풀려난다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "silt",
+            "name": "부유 알갱이",
+            "kind": "primitive",
+            "description": "보이지 않는 흐름을 눈으로 따라갈 수 있게 하는 작은 표식이다.",
+            "appearance": "짙은 남청색 바탕에 작은 청록빛 원이 수백 개 떠 있다. 대부분은 흐릿하고 일부만 옅은 민트색으로 빛난다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1925');\n  randomSeed(16);\n  noStroke();\n  for (let i = 0; i < 180; i++) {\n    const bright = random() < 0.12;\n    fill(bright ? '#bcebd7' : '#356c73');\n    circle(random(12, 148), random(12, 148), random(1, 3.4));\n  }\n}"
+          },
+          {
+            "id": "shoal",
+            "name": "부유층",
+            "kind": "collection",
+            "description": "알갱이 하나로는 볼 수 없는 밀도와 윤곽을 가진 무리다. 모이고 풀리는 움직임을 하나의 덩어리로 읽게 한다.",
+            "appearance": "청록빛 알갱이 수백 개가 가운데가 조밀하고 가장자리가 성긴 구름을 이룬다. 구름을 두르는 테두리는 없다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1925');\n  randomSeed(9);\n  noStroke();\n  for (let i = 0; i < 260; i++) {\n    const x = randomGaussian();\n    const y = randomGaussian();\n    fill(i % 9 === 0 ? '#bcebd7' : '#356c73');\n    circle(80 + 21 * x, 80 + 12 * y + 5 * x, random(1, 3));\n  }\n}"
+          },
+          {
+            "id": "husks",
+            "name": "얇은 껍질",
+            "kind": "primitive",
+            "description": "점 대신 앞뒤가 있는 부유물이다. 이동하는 위치뿐 아니라 물이 향하는 방향까지 보여 준다.",
+            "appearance": "청록색으로 가늘게 휘어진 조각이 수백 개 흩어져 있다. 조각마다 한쪽 끝이 반대쪽보다 밝다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1925');\n  randomSeed(12);\n  noFill();\n  for (let i = 0; i < 100; i++) {\n    push();\n    translate(random(8, 152), random(8, 152));\n    rotate(random(TWO_PI));\n    stroke('#47878a');\n    quadraticVertex;\n    arc(0, 0, 8, 5, PI, TWO_PI);\n    stroke('#bcebd7');\n    point(4, 0);\n    pop();\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "river_drift",
+            "name": "굽이치는 물살",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "알갱이들이 한 방향으로 건너가되, 이웃한 알갱이끼리만 잠시 같은 길을 탄다.",
+            "mechanism": "오른쪽으로 미는 기본 속도에 위치와 시간에 따라 부드럽게 변하는 방향과 속도를 더한다. 알갱이가 화면 밖으로 나가면 반대쪽 바깥에서 다시 들어오게 하고, 가장자리에서는 서서히 밝아지거나 어두워지게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#0b1925');\n  const t = millis() / 1000;\n  for (let i = 0; i < 145; i++) {\n    const lane = i % 9;\n    const x = (i * 47 + t * (15 + lane)) % 180 - 10;\n    const y = 22 + lane * 14 + 11 * sin(x / 30 + lane * 0.3 - t * 0.45);\n    fill(i % 8 === 0 ? '#bcebd7' : '#356c73');\n    circle(x, y, i % 8 === 0 ? 3 : 2);\n  }\n}"
+          },
+          {
+            "id": "shoal_breath",
+            "name": "부유층의 호흡",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "무리 전체가 한 번의 느린 호흡처럼 조밀해졌다가 풀어진다. 흩어지는 동안에도 알갱이들은 조금씩 중심을 돌아 서로의 자리를 바꾼다.",
+            "mechanism": "부유층의 중심을 화면 가운데 근처에서 천천히 움직이고, 중심에서 각 알갱이까지의 거리를 늘렸다 줄인다. 중심을 도는 속도는 알갱이마다 조금씩 다르게 하되, 팽창했을 때도 무리 전체가 화면 안에 남게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#0b1925');\n  const t = millis() / 1000;\n  const breath = 0.67 + 0.29 * sin(t * 1.15);\n  for (let i = 0; i < 200; i++) {\n    const r = 58 * pow((i + 1) / 200, 1.2) * breath;\n    const a = i * 2.4 + t * (0.18 + (i % 19) * 0.02);\n    fill(i % 11 === 0 ? '#bcebd7' : '#356c73');\n    circle(80 + 6 * sin(t * 0.5) + r * cos(a), 80 + 0.72 * r * sin(a), 2.5);\n  }\n}"
+          },
+          {
+            "id": "face_current",
+            "name": "물살을 향하는 끝",
+            "tags": [
+              "spatial",
+              "temporal"
+            ],
+            "description": "껍질의 밝은 끝이 흐름의 방향을 가리켜, 물살이 꺾이는 곳을 드러낸다.",
+            "mechanism": "각 껍질의 직전 위치와 현재 위치로 이동 방향을 구하고, 밝은 끝이 그 방향을 향하도록 서서히 돌린다. 이동이 거의 없거나 화면 반대편으로 재진입한 경우에는 직전 각도를 유지한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noFill();\n}\nfunction draw() {\n  background('#0b1925');\n  const t = millis() / 1000;\n  for (let i = 0; i < 7; i++) {\n    const a = t + i * TWO_PI / 7;\n    push();\n    translate(80 + 45 * cos(a), 80 + 45 * sin(a));\n    rotate(a + HALF_PI);\n    stroke('#47878a');\n    arc(0, 0, 20, 10, PI, TWO_PI);\n    stroke('#bcebd7');\n    circle(10, 0, 3);\n    pop();\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "read_the_current",
+            "description": "점이 흘러가는 풍경을, 껍질의 밝은 끝으로 물살의 방향까지 읽을 수 있는 풍경으로 바꾼다. 두 프리셋 모두에서 기존 움직임은 그대로 유지한다.",
+            "replaces": [
+              "silt"
+            ],
+            "with": [
+              "husks",
+              "face_current"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "river_drift",
+                "to": "husks"
+              },
+              {
+                "kind": "member",
+                "from": "husks",
+                "to": "shoal"
+              },
+              {
+                "kind": "target",
+                "from": "face_current",
+                "to": "husks"
+              }
+            ]
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "crossing",
+          "name": "흘러가는 물",
+          "concept": "물이 화면 밖에서도 계속된다고 느껴지는 장면이다. 알갱이들은 같은 쪽으로 건너가지만, 물살의 굽이마다 조금씩 다른 속도로 나아가고 가장자리에서 조용히 사라진다.",
+          "entities": [
+            {
+              "id": "silt",
+              "members": [],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "river_drift",
+              "targets": [
+                "silt"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "breathing_pool",
+          "name": "숨 쉬는 웅덩이",
+          "concept": "흐름은 멀리 가는 대신 한곳에 머물며 무리의 윤곽을 바꾼다. 부유층이 느리게 퍼졌다가 다시 모이는 동안, 알갱이들은 서로의 자리를 바꾸므로 같은 모양으로 돌아오지 않는다.",
+          "entities": [
+            {
+              "id": "silt",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "shoal",
+              "members": [
+                "silt"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "shoal_breath",
+              "targets": [
+                "shoal"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "crossing",
+    "outputs": {},
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "crossing": {
+        "river_drift": {
+          "x": 0,
+          "y": 0
+        },
+        "silt": {
+          "x": 330,
+          "y": 0
+        }
+      },
+      "breathing_pool": {
+        "shoal_breath": {
+          "x": 0,
+          "y": 0
+        },
+        "silt": {
+          "x": 330,
+          "y": 0
+        },
+        "shoal": {
+          "x": 660,
+          "y": 0
+        }
+      }
+    },
+    "lens": {
+      "presetId": "flowing_channels",
+      "concern": "파티클 크기를 좀 키워볼까",
+      "annotation": null,
+      "analysis": "",
+      "cards": [
+        {
+          "title": "점은 그대로, 빛은 넓게",
+          "summary": "점의 테두리와 빛무리의 테두리를 따로 보고, 바깥 테두리만 당겨 점을 굵게 만들지 않고도 반짝임을 넓힙니다.",
+          "node_ids": [
+            "grain_shimmer_fork"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "inspect": {
+            "name": "점과 빛무리",
+            "shows": "알갱이를 가리키면 현재 점과 빛무리의 실제 테두리를 겹쳐 그리고, 동시에 밝기 띠에서 그 알갱이가 지금 지나고 있는 순간과 빛무리가 켜지는 경계를 짚어 줍니다."
+          },
+          "tools": [
+            {
+              "name": "빛무리 펼치기",
+              "gesture": "반짝이는 점을 찍어 따라가는 바깥 고리를 띄우고, 고리 가장자리를 바깥으로 당깁니다.",
+              "effect": "모든 알갱이의 빛무리 반경을 함께 늘립니다. 점 자체의 지름과 빛무리가 켜지는 순간은 그대로라 밝은 순간에만 넓게 번집니다.",
+              "node_ids": [
+                "grain_shimmer_fork"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#081626\"/><path d=\"M7 74Q49 68 78 50T153 27\" fill=\"none\" stroke=\"#29666e\"/><circle cx=\"78\" cy=\"50\" r=\"30\" fill=\"#be97ff\" opacity=\".17\"/><circle cx=\"78\" cy=\"50\" r=\"30\" fill=\"none\" stroke=\"#be97ff\" stroke-dasharray=\"3 3\"/><circle cx=\"78\" cy=\"50\" r=\"15\" fill=\"none\" stroke=\"#be97ff\"/><circle cx=\"78\" cy=\"50\" r=\"4\" fill=\"#be97ff\"/><path d=\"M93 50h23l-5-4m5 4-5 4\" fill=\"none\" stroke=\"#ffcd74\"/><circle cx=\"30\" cy=\"68\" r=\"2\" fill=\"#6cf1d5\"/><circle cx=\"136\" cy=\"30\" r=\"3\" fill=\"#ff84c4\"/></svg>"
+        }
+      ],
+      "built": {
+        "0": {
+          "explanation": "「점과 빛무리」에서 알갱이를 가리키면 실제 점과 빛무리의 테두리가 따로 보이고, 밝기 띠에서 지금 어느 순간을 지나며 어디서 빛무리가 켜지는지 확인할 수 있어요. 「빛무리 펼치기」에서 점을 찍고 바깥 고리를 당기면 모든 알갱이의 빛무리만 넓어집니다. 점의 크기와 빛무리가 켜지는 순간은 그대로이며, Apply 전에는 미리보기입니다.",
+          "edits": [
+            {
+              "target": "shimmerPaint",
+              "code": "function shimmerPaint(ctx,g) {\n  const s = shimmerSample(shimmerNow(g)), a = shimmerAlpha(g,s);\n  if (s[0] > glowThreshold) {\n    ctx.fillStyle = shimmerColor(s,0.21*a);\n    ctx.beginPath(); ctx.arc(g.x,g.y,glowRadius(g,s),0,TWO_PI); ctx.fill();\n  }\n  ctx.fillStyle = shimmerColor(s,a);\n  ctx.beginPath(); ctx.arc(g.x,g.y,g.diameter*0.5,0,TWO_PI); ctx.fill();\n}"
+            },
+            {
+              "target": "setup",
+              "code": "function setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  waterGround = drawingContext.createRadialGradient(382, 389, 30, 400, 400, 575);\n  waterGround.addColorStop(0, '#0c2134');\n  waterGround.addColorStop(0.53, '#081626');\n  waterGround.addColorStop(1, '#030914');\n  loadPaintedFlow();\n  braid = new Braid();\n  flowTime = -MEMORY_SECONDS;\n  for (let i = 0; i < MEMORY_STEPS; i++) stepWater();\n  shimmerSetup();\n  glowSetup(canvas.elt);\n}"
+            },
+            {
+              "target": "draw",
+              "code": "function draw() {\n  accumulator += Math.min(deltaTime / 1000, 0.1);\n  while (accumulator >= STEP) {\n    stepWater();\n    accumulator -= STEP;\n  }\n  const ctx = drawingContext;\n  ctx.fillStyle = waterGround;\n  ctx.fillRect(0, 0, width, height);\n  waterMemory(ctx, braid.grains);\n  braid.paint(ctx);\n  if (window.dorinLens?.overlay) glowOverlay(ctx);\n}"
+            }
+          ],
+          "added_code": "// [grain_shimmer] 저마다의 반짝임\nconst glowThreshold = 0.42;\nlet glowSpread = 1, glowPicked = -1, glowDrag = null;\nlet glowPointer = null, glowFocused = false;\nfunction glowRadius(g,s,spread=glowSpread) {\n  return g.diameter*(0.85+s[0]*0.85)*spread;\n}\nfunction glowEditing() { return window.dorinLens?.tool === 'spread'; }\nfunction glowHit(p) {\n  if (!p || p.y >= 690) return -1;\n  let best = -1, dist = 15;\n  braid.grains.forEach((g,i) => {\n    if (g.x<0 || g.x>width || g.y<0 || g.y>height) return;\n    const d = Math.hypot(p.x-g.x,p.y-g.y);\n    if(d<dist) { best=i; dist=d; }\n  });\n  return best;\n}\nfunction glowHandle(g) {\n  const s = shimmerSample(shimmerNow(g));\n  const q = s[0]>glowThreshold ? s : [glowThreshold];\n  const r = 14+2*glowRadius(g,q);\n  const side = g.x>width/2 ? -1 : 1;\n  return {r,side,x:g.x+side*r,y:g.y};\n}\nfunction glowOnHandle(p,g) {\n  if (!p || !g || p.y>=690) return false;\n  const h=glowHandle(g);\n  return Math.hypot(p.x-h.x,p.y-h.y)<=12 || Math.abs(Math.hypot(p.x-g.x,p.y-g.y)-h.r)<=5;\n}\nfunction glowFocus(active) {\n  if (active===glowFocused) return;\n  glowFocused=active;\n  window.dorinLens?.focus(active ? ['grain_shimmer'] : []);\n}\nfunction glowSetup(el) {\n  const app=window.dorinLens;\n  if (!app) return;\n  window.dorinLens?.setTools([\n    {id:'inspect',name:'점과 빛무리',hint:'알갱이를 가리켜 실제 테두리와 밝기 띠의 현재 위치를 보세요.',node_ids:['grain_fork','grain_shimmer']},\n    {id:'spread',name:'빛무리 펼치기',hint:'점을 찍고 따라오는 바깥 고리를 당겨 모든 빛무리를 펼치세요.',node_ids:['grain_shimmer']}\n  ]);\n  app.capture=()=>({haloSpread:Math.round(glowSpread*1000)/1000,haloSample:glowPicked});\n  app.restore=s=>{\n    glowSpread=Number.isFinite(s?.haloSpread)?shimmerClamp(s.haloSpread,0.6,4):1;\n    glowPicked=Number.isInteger(s?.haloSample)&&s.haloSample>=0&&s.haloSample<braid.grains.length?s.haloSample:-1;\n    glowDrag=null;\n  };\n  el.style.touchAction='none';\n  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height};};\n  const clear=()=>{glowDrag=null; glowFocus(false);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.addEventListener('pointermove',e=>{\n    glowPointer=point(e);\n    if (!glowDrag || e.pointerId!==glowDrag.id || !window.dorinLens?.overlay || !glowEditing()) return;\n    const d=glowDrag;\n    const pull=(glowPointer.x-d.x)*d.ux+(glowPointer.y-d.y)*d.uy;\n    glowSpread=shimmerClamp(d.spread+pull/d.scale,0.6,4);\n  });\n  el.addEventListener('pointerleave',()=>{glowPointer=null; if(!glowDrag) glowFocus(false);});\n  el.addEventListener('pointerdown',e=>{\n    glowPointer=point(e);\n    if (!window.dorinLens?.overlay || !glowEditing() || e.button!==0 || glowDrag) return;\n    const p=glowPointer,g=braid.grains[glowPicked];\n    if (glowOnHandle(p,g)) {\n      const h=glowHandle(g), dx=p.x-g.x,dy=p.y-g.y, length=Math.hypot(dx,dy)||1;\n      glowDrag={id:e.pointerId,x:p.x,y:p.y,ux:dx/length,uy:dy/length,spread:glowSpread,scale:Math.max(9,(h.r-14)/glowSpread)};\n      el.setPointerCapture(e.pointerId);\n      glowFocus(true);\n    } else {\n      const hit=glowHit(p);\n      if(hit>=0) glowPicked=hit;\n    }\n  });\n  for (const name of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(name,e=>{if(glowDrag?.id===e.pointerId) glowDrag=null;});\n}\nfunction glowRing(ctx,x,y,r,color,dash=[]) {\n  ctx.strokeStyle=color; ctx.setLineDash(dash);\n  ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.stroke();ctx.setLineDash([]);\n}\nfunction glowOverlay(ctx) {\n  const edit=glowEditing();\n  const hit=glowHit(glowPointer);\n  const g=braid.grains[edit?(glowPicked>=0?glowPicked:hit):hit];\n  const selected=edit && glowPicked>=0;\n  glowFocus(selected && (!!glowDrag || glowOnHandle(glowPointer,g)));\n  ctx.save();\n  ctx.lineWidth=1;\n  ctx.font='13px sans-serif';\n  if(g) {\n    const s=shimmerSample(shimmerNow(g)), on=s[0]>glowThreshold;\n    glowRing(ctx,g.x,g.y,g.diameter/2,'#a4f5ff');\n    if(on) {\n      if(edit && glowSpread!==1) glowRing(ctx,g.x,g.y,glowRadius(g,s,1),'#ffc98880',[2,3]);\n      glowRing(ctx,g.x,g.y,glowRadius(g,s),'#ffc988');\n    }\n    if(selected) {\n      const h=glowHandle(g);\n      glowRing(ctx,g.x,g.y,h.r,on?'#ffc988aa':'#ffc98866',[4,4]);\n      ctx.fillStyle='#ffc988'; ctx.beginPath();ctx.arc(h.x,h.y,4,0,2*Math.PI);ctx.fill();\n    }\n  }\n  ctx.fillStyle='rgba(4,13,24,0.94)';ctx.fillRect(0,690,width,110);\n  ctx.fillStyle='#a4f5ff';ctx.fillText('물빛 알갱이 · 점',22,712);\n  ctx.fillStyle='#ffc988';ctx.fillText(edit?'저마다의 반짝임 · 빛무리 전체  ×'+glowSpread.toFixed(2)+'  ·  점선 고리를 당기세요':'저마다의 반짝임 · 빛무리',151,712);\n  if(edit && !selected) {\n    ctx.fillStyle='#c7d8e4';ctx.fillText('알갱이를 찍으면 바깥 고리가 그 점을 따라갑니다.',22,741);\n  } else if(edit) {\n    const on=shimmerSample(shimmerNow(g))[0]>glowThreshold;\n    ctx.fillStyle='#c7d8e4';ctx.fillText(on?'실선은 지금 그려지는 테두리, 큰 점선은 손잡이입니다.':'지금은 빛무리가 꺼져 있습니다. 점선 손잡이는 계속 당길 수 있어요.',22,741);\n    ctx.fillText('점의 지름과 빛무리가 켜지는 순간은 바뀌지 않습니다.',22,765);\n  } else {\n    const x=22,w=756,y=773,h=45;\n    const ty=y-h*glowThreshold;\n    ctx.strokeStyle='#ffc988a0';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x,ty);ctx.lineTo(x+w,ty);ctx.stroke();ctx.setLineDash([]);\n    for(let i=0;i<shimmerCount;i++) {\n      const a=shimmerSample(i/shimmerCount),b=shimmerSample((i+1)/shimmerCount);\n      ctx.strokeStyle=shimmerColor(a);ctx.beginPath();ctx.moveTo(x+w*i/shimmerCount,y-h*a[0]);ctx.lineTo(x+w*(i+1)/shimmerCount,y-h*b[0]);ctx.stroke();\n    }\n    if(g) {\n      const p=shimmerNow(g), s=shimmerSample(p), mx=x+p*w;\n      ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(mx,y-h);ctx.lineTo(mx,y);ctx.stroke();\n      glowRing(ctx,mx,y-s[0]*h,4,'#fff');\n      ctx.fillStyle='#fff';ctx.fillText(s[0]>glowThreshold?'현재 · 빛무리 켜짐':'현재 · 빛무리 꺼짐',x,791);\n    } else {ctx.fillStyle='#c7d8e4';ctx.fillText('알갱이를 가리키면 현재 순간이 표시됩니다.',x,791);}\n    ctx.fillStyle='#ffc988';ctx.textAlign='right';ctx.fillText('점선 위에서 켜짐  ·  '+shimmerPeriod+'초마다 반복',x+w,791);\n  }\n  ctx.restore();\n}",
+          "code": "// Hand-made data from lenses, by node id (artist_data).\nconst ARTIST_DATA = {\n  \"bank_bend_fork3\": {\"grid\":41,\"field\":[[335,0.118,-0.087],[336,0.362,-0.224],[337,0.377,-0.203],[338,0.182,-0.084],[339,0.01,-0.004],[375,0.241,-0.269],[376,0.703,-0.513],[377,0.839,-0.466],[378,0.842,-0.439],[379,0.679,-0.357],[380,0.261,-0.112],[381,0.21,-0.042],[382,0.376,-0.047],[383,0.479,-0.024],[384,0.527,-0.006],[385,0.538,0],[386,0.551,0],[387,0.563,0],[388,0.574,0],[389,0.566,0],[390,0.575,0],[391,0.578,0],[392,0.433,0],[393,0.142,0],[415,0.188,-0.199],[416,0.655,-0.66],[417,0.844,-0.497],[418,0.9,-0.426],[419,0.904,-0.421],[420,0.881,-0.439],[421,0.894,-0.331],[422,0.962,-0.141],[423,0.986,-0.053],[424,0.994,-0.009],[425,0.996,-0.001],[426,0.997,0],[427,0.997,0],[428,0.998,0],[429,0.998,0],[430,0.998,0],[431,0.998,0],[432,0.997,0],[433,0.981,0],[434,0.817,0],[435,0.262,0],[454,0.004,-0.001],[455,0.431,-0.267],[456,0.672,-0.678],[457,0.678,-0.698],[458,0.847,-0.495],[459,0.901,-0.425],[460,0.905,-0.421],[461,0.881,-0.449],[462,0.917,-0.34],[463,0.993,-0.089],[464,0.999,-0.014],[465,1,0],[466,1,0],[467,1,0],[468,1,0],[469,1,0],[470,1,0],[471,1,0],[472,1,0],[473,1,0],[474,1,0],[475,0.984,0],[476,0.629,0],[477,0.035,0],[494,0.006,-0.002],[495,0.467,-0.246],[496,0.811,-0.539],[497,0.687,-0.708],[498,0.619,-0.767],[499,0.772,-0.586],[500,0.858,-0.48],[501,0.867,-0.468],[502,0.831,-0.506],[503,0.95,-0.251],[504,0.996,-0.074],[505,0.999,-0.009],[506,1,0],[507,1,0],[508,1,0],[509,1,0],[510,1,0],[511,1,0],[512,1,0],[513,1,0],[514,1,0],[515,1,0],[516,0.992,0],[517,0.696,0],[518,0.055,0],[535,0.13,-0.05],[536,0.741,-0.417],[537,0.828,-0.557],[538,0.74,-0.654],[539,0.61,-0.785],[540,0.624,-0.761],[541,0.702,-0.669],[542,0.724,-0.642],[543,0.822,-0.479],[544,0.98,-0.189],[545,0.993,-0.104],[546,0.998,-0.028],[547,1,-0.002],[548,1,0],[549,1,0],[550,1,0],[551,1,0],[552,1,0],[553,1,0],[554,1,0],[555,1,0],[556,0.998,0],[557,0.94,0],[558,0.459,0],[559,0.008,0],[567,0.01,-0.001],[568,0.014,0],[569,0.007,0],[576,0.18,-0.069],[577,0.763,-0.418],[578,0.833,-0.55],[579,0.808,-0.582],[580,0.725,-0.671],[581,0.658,-0.738],[582,0.658,-0.735],[583,0.78,-0.564],[584,0.966,-0.255],[585,0.971,-0.232],[586,0.971,-0.181],[587,0.957,-0.105],[588,0.931,-0.037],[589,0.916,-0.007],[590,0.914,-0.001],[591,0.922,0],[592,0.928,0],[593,0.932,0],[594,0.931,0],[595,0.936,0],[596,0.922,0],[597,0.824,0],[598,0.477,0],[599,0.056,0],[605,0.147,-0.069],[606,0.564,-0.164],[607,0.833,-0.125],[608,0.918,-0.042],[609,0.926,0.041],[610,0.896,0.093],[611,0.776,0.096],[612,0.427,0.058],[613,0.044,0.006],[617,0.07,-0.024],[618,0.594,-0.285],[619,0.827,-0.499],[620,0.832,-0.548],[621,0.823,-0.562],[622,0.815,-0.565],[623,0.857,-0.485],[624,0.915,-0.373],[625,0.884,-0.323],[626,0.67,-0.213],[627,0.338,-0.086],[628,0.107,-0.022],[629,0.022,-0.002],[630,0.013,0],[631,0.014,0],[632,0.013,0],[633,0.016,0],[634,0.013,0],[635,0.016,0],[636,0.014,0],[637,0.017,0],[638,0.012,0],[644,0.017,-0.016],[645,0.493,-0.327],[646,0.878,-0.33],[647,0.978,-0.169],[648,0.996,-0.041],[649,0.996,0.054],[650,0.991,0.124],[651,0.991,0.133],[652,0.989,0.132],[653,0.937,0.125],[654,0.5,0.068],[655,0.016,0.002],[659,0.155,-0.058],[660,0.503,-0.239],[661,0.644,-0.35],[662,0.596,-0.325],[663,0.491,-0.181],[664,0.548,-0.16],[665,0.415,-0.136],[666,0.065,-0.026],[684,0.016,-0.018],[685,0.555,-0.498],[686,0.854,-0.48],[687,0.958,-0.262],[688,0.989,-0.118],[689,0.999,-0.006],[690,0.993,0.093],[691,0.991,0.134],[692,0.991,0.133],[693,0.991,0.132],[694,0.987,0.132],[695,0.776,0.105],[696,0.111,0.015],[701,0.008,-0.002],[702,0.019,-0.007],[706,0.016,0.003],[707,0.213,0.057],[708,0.348,0.126],[709,0.236,0.097],[710,0.005,0.002],[724,0.031,-0.021],[725,0.531,-0.488],[726,0.744,-0.643],[727,0.875,-0.467],[728,0.958,-0.266],[729,0.988,-0.13],[730,0.998,-0.015],[731,0.994,0.088],[732,0.991,0.133],[733,0.991,0.133],[734,0.991,0.132],[735,0.986,0.131],[736,0.761,0.103],[737,0.107,0.014],[746,0.008,0.001],[747,0.391,0.115],[748,0.754,0.377],[749,0.799,0.522],[750,0.778,0.541],[751,0.63,0.432],[752,0.086,0.066],[765,0.304,-0.213],[766,0.687,-0.654],[767,0.724,-0.676],[768,0.846,-0.521],[769,0.926,-0.351],[770,0.975,-0.202],[771,0.993,-0.079],[772,0.996,0.027],[773,0.991,0.114],[774,0.99,0.131],[775,0.983,0.131],[776,0.901,0.121],[777,0.451,0.061],[778,0.014,0.002],[787,0.104,0.02],[788,0.699,0.302],[789,0.81,0.565],[790,0.788,0.615],[791,0.77,0.637],[792,0.756,0.65],[793,0.687,0.593],[794,0.185,0.163],[805,0.005,-0.003],[806,0.426,-0.298],[807,0.722,-0.644],[808,0.675,-0.729],[809,0.763,-0.631],[810,0.84,-0.524],[811,0.893,-0.411],[812,0.895,-0.292],[813,0.76,-0.115],[814,0.652,0.006],[815,0.66,0.071],[816,0.584,0.077],[817,0.315,0.043],[818,0.033,0.004],[828,0.129,0.027],[829,0.74,0.377],[830,0.796,0.6],[831,0.767,0.641],[832,0.733,0.679],[833,0.71,0.703],[834,0.708,0.704],[835,0.679,0.664],[836,0.229,0.225],[847,0.313,-0.212],[848,0.72,-0.549],[849,0.707,-0.688],[850,0.676,-0.726],[851,0.697,-0.694],[852,0.62,-0.576],[853,0.077,-0.074],[869,0.025,0.004],[870,0.588,0.282],[871,0.79,0.593],[872,0.75,0.66],[873,0.708,0.705],[874,0.71,0.703],[875,0.716,0.698],[876,0.713,0.7],[877,0.678,0.668],[878,0.205,0.202],[888,0.072,-0.044],[889,0.429,-0.297],[890,0.655,-0.485],[891,0.663,-0.533],[892,0.507,-0.416],[893,0.071,-0.058],[911,0.105,0.036],[912,0.66,0.448],[913,0.743,0.661],[914,0.707,0.706],[915,0.716,0.698],[916,0.71,0.704],[917,0.708,0.707],[918,0.707,0.706],[919,0.665,0.663],[920,0.208,0.208],[930,0.027,-0.016],[931,0.112,-0.073],[932,0.098,-0.066],[933,0.003,-0.002],[953,0.009,0.007],[954,0.515,0.447],[955,0.707,0.695],[956,0.713,0.701],[957,0.707,0.707],[958,0.707,0.707],[959,0.707,0.707],[960,0.709,0.704],[961,0.674,0.665],[962,0.226,0.224],[996,0.447,0.437],[997,0.703,0.694],[998,0.707,0.707],[999,0.707,0.707],[1000,0.717,0.696],[1001,0.743,0.668],[1002,0.764,0.643],[1003,0.74,0.612],[1004,0.323,0.261],[1038,0.396,0.392],[1039,0.694,0.693],[1040,0.711,0.703],[1041,0.743,0.667],[1042,0.788,0.614],[1043,0.819,0.572],[1044,0.844,0.531],[1045,0.861,0.461],[1046,0.732,0.268],[1047,0.455,0.038],[1048,0.372,-0.032],[1049,0.237,-0.038],[1050,0.053,-0.012],[1080,0.387,0.387],[1081,0.702,0.688],[1082,0.763,0.645],[1083,0.814,0.578],[1084,0.855,0.514],[1085,0.917,0.374],[1086,0.973,0.159],[1087,0.994,0.029],[1088,0.987,-0.076],[1089,0.97,-0.142],[1090,0.904,-0.152],[1091,0.594,-0.106],[1092,0.105,-0.024],[1122,0.403,0.397],[1123,0.749,0.634],[1124,0.824,0.564],[1125,0.883,0.46],[1126,0.96,0.229],[1127,0.996,0.039],[1128,0.995,-0.042],[1129,0.983,-0.152],[1130,0.977,-0.204],[1131,0.975,-0.209],[1132,0.9,-0.174],[1133,0.376,-0.076],[1134,0.003,-0.001],[1164,0.381,0.332],[1165,0.784,0.557],[1166,0.887,0.448],[1167,0.969,0.191],[1168,0.998,0.023],[1169,0.994,-0.055],[1170,0.981,-0.166],[1171,0.976,-0.213],[1172,0.975,-0.217],[1173,0.936,-0.187],[1174,0.458,-0.09],[1175,0.008,-0.002],[1206,0.237,0.174],[1207,0.752,0.435],[1208,0.942,0.265],[1209,0.993,0.055],[1210,0.997,-0.024],[1211,0.985,-0.127],[1212,0.979,-0.186],[1213,0.972,-0.192],[1214,0.84,-0.15],[1215,0.268,-0.054],[1248,0.031,0.019],[1249,0.475,0.208],[1250,0.837,0.178],[1251,0.945,0.06],[1252,0.958,-0.028],[1253,0.922,-0.092],[1254,0.768,-0.102],[1255,0.361,-0.059],[1256,0.016,-0.004],[1291,0.004,0.001],[1292,0.067,0.01],[1293,0.089,0.002],[1294,0.073,-0.002],[1295,0.022,-0.003]]},\n  \"grain_shimmer_fork\": {\"period\":4.8,\"ribbon\":[[0.02,244,252,211],[0.41,108,241,213],[0.529,108,241,213],[0.787,255,205,116],[0.787,255,205,116],[0.787,255,205,116],[0.798,255,205,116],[0.81,255,205,116],[0.81,255,205,116],[0.81,255,205,116],[0.81,255,205,116],[0.81,255,205,116],[0.81,255,205,116],[0.788,255,205,116],[0.788,255,205,116],[0.788,255,205,116],[0.704,190,151,255],[0.738,190,151,255],[0.807,190,151,255],[0.817,190,151,255],[0.843,190,151,255],[0.877,190,151,255],[0.914,190,151,255],[0.971,190,151,255],[1,190,151,255],[1,190,151,255],[1,190,151,255],[1,190,151,255],[1,190,151,255],[1,190,151,255],[0.936,255,132,196],[0.851,255,132,196],[0.594,255,132,196],[0.394,255,132,196],[0.247,255,132,196],[0.355,255,132,196],[0.507,255,132,196],[0.646,255,132,196],[0.777,255,132,196],[0.93,255,132,196],[0.93,255,132,196],[0.881,255,132,196],[0.757,255,132,196],[0.592,255,132,196],[0.424,255,132,196],[0.326,255,132,196],[0.151,255,132,196],[0.091,255,132,196],[0.043,255,132,196],[0.02,255,132,196],[0.02,255,132,196],[0.737,244,252,211],[0.833,244,252,211],[0.866,244,252,211],[0.866,244,252,211],[0.783,244,252,211],[0.668,244,252,211],[0.497,244,252,211],[0.305,244,252,211],[0.16,244,252,211],[0.023,244,252,211],[0.02,244,252,211],[0.02,244,252,211],[0.02,244,252,211]]},\n  \"spring_return_fork\": {\"springs\":[[[0.603,0.209,0.057]],[[0.361,0.809,0.023]],[[0.223,0.323,0.077]],[[0.209,0.617,0.076],[0.203,0.847,0.062],[0.42,0.712,0.023],[0.588,0.562,0.023]]],\"arcs\":[[[0,6.284]],[[0,6.284]],[[1.886,3.176]],[[0,6.284],[0.666,3.969],[4.869,1.971],[0.196,2.872]]]},\n};\n\nconst STEP = 1 / 60;\nconst MEMORY_SECONDS = 0.5;\nconst MEMORY_STEPS = Math.round(MEMORY_SECONDS / STEP);\nconst HISTORY_SIZE = MEMORY_STEPS + 1;\nconst FADE_LEVELS = 18;\nconst EDGE = 48;\n\nlet braid;\nlet waterGround;\nlet flowTime = 0;\nlet accumulator = 0;\n\nconst brushN = ARTIST_DATA.bank_bend_fork3.grid, brushPitch = 800 / (brushN - 1);\nconst brushU = new Float32Array(brushN * brushN);\nconst brushV = new Float32Array(brushN * brushN);\n\n// [grain_shimmer_fork] 저마다의 반짝임\nconst shimmerCount = ARTIST_DATA.grain_shimmer_fork.ribbon.length;\n\n\nconst shimmerPeriod = ARTIST_DATA.grain_shimmer_fork.period;\n\nconst shimmerPhase = new WeakMap();\nconst shimmerCurve = ARTIST_DATA.grain_shimmer_fork.ribbon;\nconst shimmerClamp = (v,a,b) => Math.max(a,Math.min(b,v));\n// [bank_bend_fork3] 함께 휘는 물살\n\n\nconst springSites = ARTIST_DATA.spring_return_fork.springs;\n\n\n\n// [spring_return_fork] 샘에서 다시 흐르기\n\n\nconst fountainTurn = 2 * Math.PI;\n\nconst fountainArcs = ARTIST_DATA.spring_return_fork.arcs;\n\n\n\n\n// [grain_shimmer_fork] 저마다의 반짝임\nconst glowThreshold = 0.42;\nlet glowSpread = 1, glowPicked = -1, glowDrag = null;\nlet glowPointer = null, glowFocused = false;\nfunction glowRadius(g,s,spread=glowSpread) {\n  return g.diameter*(0.85+s[0]*0.85)*spread;\n}\nfunction glowEditing() { return window.dorinLens?.tool === 'spread'; }\nfunction glowHit(p) {\n  if (!p || p.y >= 690) return -1;\n  let best = -1, dist = 15;\n  braid.grains.forEach((g,i) => {\n    if (g.x<0 || g.x>width || g.y<0 || g.y>height) return;\n    const d = Math.hypot(p.x-g.x,p.y-g.y);\n    if(d<dist) { best=i; dist=d; }\n  });\n  return best;\n}\nfunction glowHandle(g) {\n  const s = shimmerSample(shimmerNow(g));\n  const q = s[0]>glowThreshold ? s : [glowThreshold];\n  const r = 14+2*glowRadius(g,q);\n  const side = g.x>width/2 ? -1 : 1;\n  return {r,side,x:g.x+side*r,y:g.y};\n}\nfunction glowOnHandle(p,g) {\n  if (!p || !g || p.y>=690) return false;\n  const h=glowHandle(g);\n  return Math.hypot(p.x-h.x,p.y-h.y)<=12 || Math.abs(Math.hypot(p.x-g.x,p.y-g.y)-h.r)<=5;\n}\nfunction glowFocus(active) {\n  if (active===glowFocused) return;\n  glowFocused=active;\n  window.dorinLens?.focus(active ? ['grain_shimmer'] : []);\n}\nfunction glowSetup(el) {\n  const app=window.dorinLens;\n  if (!app) return;\n  window.dorinLens?.setTools([\n    {id:'inspect',name:'점과 빛무리',hint:'알갱이를 가리켜 실제 테두리와 밝기 띠의 현재 위치를 보세요.',node_ids:['grain_fork','grain_shimmer']},\n    {id:'spread',name:'빛무리 펼치기',hint:'점을 찍고 따라오는 바깥 고리를 당겨 모든 빛무리를 펼치세요.',node_ids:['grain_shimmer']}\n  ]);\n  app.capture=()=>({haloSpread:Math.round(glowSpread*1000)/1000,haloSample:glowPicked});\n  app.restore=s=>{\n    glowSpread=Number.isFinite(s?.haloSpread)?shimmerClamp(s.haloSpread,0.6,4):1;\n    glowPicked=Number.isInteger(s?.haloSample)&&s.haloSample>=0&&s.haloSample<braid.grains.length?s.haloSample:-1;\n    glowDrag=null;\n  };\n  el.style.touchAction='none';\n  const point=e=>{const b=el.getBoundingClientRect();return {x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height};};\n  const clear=()=>{glowDrag=null; glowFocus(false);};\n  window.addEventListener('dorinlens:tool',clear);\n  window.addEventListener('dorinlens:overlay',clear);\n  el.addEventListener('pointermove',e=>{\n    glowPointer=point(e);\n    if (!glowDrag || e.pointerId!==glowDrag.id || !window.dorinLens?.overlay || !glowEditing()) return;\n    const d=glowDrag;\n    const pull=(glowPointer.x-d.x)*d.ux+(glowPointer.y-d.y)*d.uy;\n    glowSpread=shimmerClamp(d.spread+pull/d.scale,0.6,4);\n  });\n  el.addEventListener('pointerleave',()=>{glowPointer=null; if(!glowDrag) glowFocus(false);});\n  el.addEventListener('pointerdown',e=>{\n    glowPointer=point(e);\n    if (!window.dorinLens?.overlay || !glowEditing() || e.button!==0 || glowDrag) return;\n    const p=glowPointer,g=braid.grains[glowPicked];\n    if (glowOnHandle(p,g)) {\n      const h=glowHandle(g), dx=p.x-g.x,dy=p.y-g.y, length=Math.hypot(dx,dy)||1;\n      glowDrag={id:e.pointerId,x:p.x,y:p.y,ux:dx/length,uy:dy/length,spread:glowSpread,scale:Math.max(9,(h.r-14)/glowSpread)};\n      el.setPointerCapture(e.pointerId);\n      glowFocus(true);\n    } else {\n      const hit=glowHit(p);\n      if(hit>=0) glowPicked=hit;\n    }\n  });\n  for (const name of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(name,e=>{if(glowDrag?.id===e.pointerId) glowDrag=null;});\n}\nfunction glowRing(ctx,x,y,r,color,dash=[]) {\n  ctx.strokeStyle=color; ctx.setLineDash(dash);\n  ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.stroke();ctx.setLineDash([]);\n}\nfunction glowOverlay(ctx) {\n  const edit=glowEditing();\n  const hit=glowHit(glowPointer);\n  const g=braid.grains[edit?(glowPicked>=0?glowPicked:hit):hit];\n  const selected=edit && glowPicked>=0;\n  glowFocus(selected && (!!glowDrag || glowOnHandle(glowPointer,g)));\n  ctx.save();\n  ctx.lineWidth=1;\n  ctx.font='13px sans-serif';\n  if(g) {\n    const s=shimmerSample(shimmerNow(g)), on=s[0]>glowThreshold;\n    glowRing(ctx,g.x,g.y,g.diameter/2,'#a4f5ff');\n    if(on) {\n      if(edit && glowSpread!==1) glowRing(ctx,g.x,g.y,glowRadius(g,s,1),'#ffc98880',[2,3]);\n      glowRing(ctx,g.x,g.y,glowRadius(g,s),'#ffc988');\n    }\n    if(selected) {\n      const h=glowHandle(g);\n      glowRing(ctx,g.x,g.y,h.r,on?'#ffc988aa':'#ffc98866',[4,4]);\n      ctx.fillStyle='#ffc988'; ctx.beginPath();ctx.arc(h.x,h.y,4,0,2*Math.PI);ctx.fill();\n    }\n  }\n  ctx.fillStyle='rgba(4,13,24,0.94)';ctx.fillRect(0,690,width,110);\n  ctx.fillStyle='#a4f5ff';ctx.fillText('물빛 알갱이 · 점',22,712);\n  ctx.fillStyle='#ffc988';ctx.fillText(edit?'저마다의 반짝임 · 빛무리 전체  ×'+glowSpread.toFixed(2)+'  ·  점선 고리를 당기세요':'저마다의 반짝임 · 빛무리',151,712);\n  if(edit && !selected) {\n    ctx.fillStyle='#c7d8e4';ctx.fillText('알갱이를 찍으면 바깥 고리가 그 점을 따라갑니다.',22,741);\n  } else if(edit) {\n    const on=shimmerSample(shimmerNow(g))[0]>glowThreshold;\n    ctx.fillStyle='#c7d8e4';ctx.fillText(on?'실선은 지금 그려지는 테두리, 큰 점선은 손잡이입니다.':'지금은 빛무리가 꺼져 있습니다. 점선 손잡이는 계속 당길 수 있어요.',22,741);\n    ctx.fillText('점의 지름과 빛무리가 켜지는 순간은 바뀌지 않습니다.',22,765);\n  } else {\n    const x=22,w=756,y=773,h=45;\n    const ty=y-h*glowThreshold;\n    ctx.strokeStyle='#ffc988a0';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x,ty);ctx.lineTo(x+w,ty);ctx.stroke();ctx.setLineDash([]);\n    for(let i=0;i<shimmerCount;i++) {\n      const a=shimmerSample(i/shimmerCount),b=shimmerSample((i+1)/shimmerCount);\n      ctx.strokeStyle=shimmerColor(a);ctx.beginPath();ctx.moveTo(x+w*i/shimmerCount,y-h*a[0]);ctx.lineTo(x+w*(i+1)/shimmerCount,y-h*b[0]);ctx.stroke();\n    }\n    if(g) {\n      const p=shimmerNow(g), s=shimmerSample(p), mx=x+p*w;\n      ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(mx,y-h);ctx.lineTo(mx,y);ctx.stroke();\n      glowRing(ctx,mx,y-s[0]*h,4,'#fff');\n      ctx.fillStyle='#fff';ctx.fillText(s[0]>glowThreshold?'현재 · 빛무리 켜짐':'현재 · 빛무리 꺼짐',x,791);\n    } else {ctx.fillStyle='#c7d8e4';ctx.fillText('알갱이를 가리키면 현재 순간이 표시됩니다.',x,791);}\n    ctx.fillStyle='#ffc988';ctx.textAlign='right';ctx.fillText('점선 위에서 켜짐  ·  '+shimmerPeriod+'초마다 반복',x+w,791);\n  }\n  ctx.restore();\n}\n\n// [bank_bend_fork3] 함께 휘는 물살\nfunction fountainAdvance(g) {\n  const f = brushField(g.x,g.y), w = Math.min(1,Math.hypot(f[0],f[1]));\n  const mix = 1-Math.exp(-STEP*7);\n  g.brushVX += mix*(g.speed*(Math.cos(g.fountainAngle)*(1-w)+1.45*f[0])-g.brushVX);\n  g.brushVY += mix*(g.speed*(Math.sin(g.fountainAngle)*(1-w)+1.45*f[1])-g.brushVY);\n  g.x += g.brushVX*STEP;\n  g.y += g.brushVY*STEP;\n}\n\n\n\n\n\n\n\n\n\n\n// [spring_return_fork] 샘에서 다시 흐르기\n\n\n\nfunction springReturn(g) {\n  const sites = springSites[g.lane];\n  const index = Math.floor(random(sites.length));\n  const [u,v,r] = sites[index];\n  do {\n    const a = random(TWO_PI), d = r * width * Math.sqrt(random());\n    g.x = u * width + Math.cos(a) * d;\n    g.y = v * height + Math.sin(a) * d;\n  } while (g.x < 0 || g.x > width || g.y < 0 || g.y > height);\n  const [a, span] = fountainArcs[g.lane][index];\n  g.fountainAngle = a + random(Math.min(fountainTurn, span));\n  g.brushVX = Math.cos(g.fountainAngle) * g.speed;\n  g.brushVY = Math.sin(g.fountainAngle) * g.speed;\n}\n\n\n\n\n\n\n\nfunction shimmerSample(p) {\n  const s = (p-Math.floor(p))*shimmerCount, i = Math.floor(s), f = s-i;\n  return shimmerCurve[i].map((v,k) => v + (shimmerCurve[(i+1)%shimmerCount][k]-v)*f);\n}\nfunction shimmerNow(g) {\n  const turns = flowTime / shimmerPeriod + shimmerPhase.get(g);\n  return turns - Math.floor(turns);\n}\nfunction shimmerColor(s,a=1) {\n  return `rgba(${Math.round(s[1])},${Math.round(s[2])},${Math.round(s[3])},${shimmerClamp(a,0,1)})`;\n}\nfunction shimmerAlpha(g,s) { return g.light * s[0]; }\nfunction shimmerPaint(ctx,g) {\n  const s = shimmerSample(shimmerNow(g)), a = shimmerAlpha(g,s);\n  if (s[0] > glowThreshold) {\n    ctx.fillStyle = shimmerColor(s,0.21*a);\n    ctx.beginPath(); ctx.arc(g.x,g.y,glowRadius(g,s),0,TWO_PI); ctx.fill();\n  }\n  ctx.fillStyle = shimmerColor(s,a);\n  ctx.beginPath(); ctx.arc(g.x,g.y,g.diameter*0.5,0,TWO_PI); ctx.fill();\n}\n\n\n\n\n\n\n\nfunction shimmerSetup() {\n  braid.grains.forEach((g,i) => shimmerPhase.set(g,(i*0.61803398875)%1));\n}\n\nfunction loadPaintedFlow() {\n  for (const [index, u, v] of ARTIST_DATA.bank_bend_fork3.field) {\n    brushU[index] = u;\n    brushV[index] = v;\n  }\n}\n\n\n\nfunction brushField(x,y) {\n  if (x < 0 || x > 800 || y < 0 || y > 800) return [0,0];\n  const u=x/brushPitch, v=y/brushPitch;\n  const i=Math.min(brushN-2,Math.floor(u)), j=Math.min(brushN-2,Math.floor(v));\n  const a=u-i,b=v-j,k=i+j*brushN;\n  const mix = s => (1-b)*((1-a)*s[k]+a*s[k+1])+b*((1-a)*s[k+brushN]+a*s[k+brushN+1]);\n  return [mix(brushU),mix(brushV)];\n}\n\n\n\n\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  waterGround = drawingContext.createRadialGradient(382, 389, 30, 400, 400, 575);\n  waterGround.addColorStop(0, '#0c2134');\n  waterGround.addColorStop(0.53, '#081626');\n  waterGround.addColorStop(1, '#030914');\n  loadPaintedFlow();\n  braid = new Braid();\n  flowTime = -MEMORY_SECONDS;\n  for (let i = 0; i < MEMORY_STEPS; i++) stepWater();\n  shimmerSetup();\n  glowSetup(canvas.elt);\n}\n\nfunction draw() {\n  accumulator += Math.min(deltaTime / 1000, 0.1);\n  while (accumulator >= STEP) {\n    stepWater();\n    accumulator -= STEP;\n  }\n  const ctx = drawingContext;\n  ctx.fillStyle = waterGround;\n  ctx.fillRect(0, 0, width, height);\n  waterMemory(ctx, braid.grains);\n  braid.paint(ctx);\n  if (window.dorinLens?.overlay) glowOverlay(ctx);\n}\n\nfunction stepWater() {\n  flowTime += STEP;\n  bankBend(braid, flowTime);\n}\n\n// [grain_fork] 물빛 알갱이\nclass Grain {\n  constructor(lane, x) {\n  this.lane = lane;\n  this.x = x;\n  this.offset = constrain(randomGaussian(0, 11.5), -30, 30);\n  this.speed = random(31, 79);\n  const size = pow(random(), 2.15);\n  this.diameter = 0.65 + size * 2.8;\n  this.light = random(0.48, 1);\n  this.y = laneHeight(lane, x, -MEMORY_SECONDS) + this.offset;\n  this.hx = new Float32Array(HISTORY_SIZE);\n  this.hy = new Float32Array(HISTORY_SIZE);\n  this.head = -1;\n  this.count = 0;\n  rememberPosition(this, true);\n}\n\n  paint(ctx) {\n  if (this.x < -5 || this.x > width + 5) return;\n  shimmerPaint(ctx, this);\n}\n}\n\n// [braid_fork2] 겹물길\nclass Braid {\n  constructor() {\n    this.grains = [];\n    const laneCounts = [119, 140, 129, 111];\n    for (let lane = 0; lane < laneCounts.length; lane++) {\n      const n = laneCounts[lane];\n      for (let i = 0; i < n; i++) {\n        const u = (i + random()) / n;\n        this.grains.push(new Grain(lane, -EDGE + u * (width + 2 * EDGE)));\n      }\n    }\n  }\n\n  paint(ctx) {\n    for (const grain of this.grains) grain.paint(ctx);\n  }\n}\n\n// [bank_bend_fork3] 함께 휘는 물살\nfunction laneHeight(lane, x, t) {\n  const u = x / width;\n  const main = 77 * sin(TWO_PI * (0.87 * u) - 0.29 * t + lane * 0.27);\n  const ripple = 23 * sin(TWO_PI * (1.57 * u) + 0.19 * t + lane * 0.17 + 1.2);\n  const breath = 17 * sin(TWO_PI * (0.38 * u) - 0.137 * t - lane * 0.32);\n  return 400 + (lane - 1.5) * 55 + main + ripple + breath;\n}\n\nfunction bankBend(braid, t) {\n  for (const grain of braid.grains) {\n    const x = grain.x, y = grain.y;\n    if (grain.fountainAngle !== undefined) {\n      fountainAdvance(grain);\n    } else {\n      const nextX = x + grain.speed * STEP;\n      const baseY = laneHeight(grain.lane, x, t - STEP) + grain.offset;\n      const nextY = laneHeight(grain.lane, nextX, t) + grain.offset;\n      const field = brushField(x, y);\n      const weight = Math.min(1, Math.hypot(...field));\n      const home = (nextY - baseY) / STEP + (baseY - y) * 1.8;\n      const blend = 1 - Math.exp(-STEP * 7);\n      if (!weight && grain.brushVX === undefined) {\n        grain.x = nextX;\n        grain.y = nextY;\n      } else {\n        grain.brushVX ??= grain.speed;\n        grain.brushVY ??= (nextY - baseY) / STEP;\n        grain.brushVX += blend * (grain.speed * (1 - weight) + field[0] * grain.speed * 1.45 - grain.brushVX);\n        grain.brushVY += blend * (home * (1 - weight) + field[1] * grain.speed * 1.45 - grain.brushVY);\n        grain.x += grain.brushVX * STEP;\n        grain.y += grain.brushVY * STEP;\n        if (!weight && Math.abs(grain.brushVX - grain.speed) < 0.03 && Math.abs(grain.y - nextY) < 0.03 && Math.abs(grain.brushVY - home) < 0.1) {\n          delete grain.brushVX;\n          delete grain.brushVY;\n        }\n      }\n    }\n    const wrapped = grain.x > width + EDGE || grain.x < -EDGE || grain.y < -EDGE || grain.y > height + EDGE;\n    if (wrapped) springReturn(grain);\n    rememberPosition(grain, wrapped);\n  }\n}\n\n// [water_memory_fork] 물의 잔상\nfunction rememberPosition(grain, reset) {\n  if (reset) {\n    grain.head = -1;\n    grain.count = 0;\n  }\n  grain.head = (grain.head + 1) % HISTORY_SIZE;\n  grain.hx[grain.head] = grain.x;\n  grain.hy[grain.head] = grain.y;\n  grain.count = Math.min(grain.count + 1, HISTORY_SIZE);\n}\n\nfunction waterMemory(ctx, grains) {\n  const paths = Array.from({ length: FADE_LEVELS }, () => new Path2D());\n  for (const grain of grains) {\n    if (grain.x < -3 || grain.x > width + EDGE) continue;\n    let newer = grain.head;\n    let traveled = 0;\n    for (let age = 1; age < grain.count; age++) {\n      const older = (newer + HISTORY_SIZE - 1) % HISTORY_SIZE;\n      const x0 = grain.hx[newer], y0 = grain.hy[newer];\n      const x1 = grain.hx[older], y1 = grain.hy[older];\n      const dx = x1 - x0, dy = y1 - y0;\n      const segment = Math.sqrt(dx * dx + dy * dy);\n      const distance = traveled + segment * 0.5;\n      traveled += segment;\n      const remaining = 1 - (age - 0.5) / MEMORY_STEPS;\n      const opacity = grain.light * remaining * Math.sqrt(remaining) / (1 + distance / 25);\n      const level = Math.min(FADE_LEVELS - 1, Math.floor(opacity * FADE_LEVELS));\n      if (level > 0) {\n        paths[level].moveTo(x0, y0);\n        paths[level].lineTo(x1, y1);\n      }\n      newer = older;\n    }\n  }\n\n  ctx.lineWidth = 0.85;\n  ctx.lineCap = 'butt';\n  for (let i = 1; i < FADE_LEVELS; i++) {\n    ctx.strokeStyle = `rgba(68, 207, 197, ${0.45 * i / (FADE_LEVELS - 1)})`;\n    ctx.stroke(paths[i]);\n  }\n}"
+        }
+      },
+      "active": 0,
+      "saved": true,
+      "id_map": {
+        "grain_shimmer": "grain_shimmer_fork"
+      }
+    }
+  }
+}

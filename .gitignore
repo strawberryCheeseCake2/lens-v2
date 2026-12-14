@@ -1,5 +1,5 @@
 node_modules
 dist
 .env
-ai-logs/*.json
+# ai-logs/*.json
 .DS_Store

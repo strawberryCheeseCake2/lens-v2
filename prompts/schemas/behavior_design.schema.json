@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "tags", "description", "mechanism"],
+  "properties": {
+    "name": { "type": "string" },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["temporal", "spatial", "stylistic", "user-interaction"] }
+    },
+    "description": { "type": "string", "description": "What this behavior does and what it means in the piece." },
+    "mechanism": { "type": "string", "description": "How it works, in one to three plain sentences." }
+  }
+}

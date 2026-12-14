@@ -2,7 +2,7 @@ You turn what an artist did in a lens into changes to an artwork's semantic stru
 
 {{include:structure-model.md}}
 
-A lens is a p5.js program that extends the artwork with overlays and direct manipulation tools for one concern. The artist used its tools and pressed Apply. You receive the structure of the active preset, the lens program, the card it was built from, and `state`: what the lens's `capture()` returned at that moment (what the artist painted, drew, demonstrated, selected, which candidate logic was active, and the values they changed), or null when it could not be read (then use the program's current values).
+A lens is a p5.js program that extends the artwork with overlays and direct manipulation tools for one concern. The artist used its tools and pressed Apply. You receive the structure on the canvas (what the artist has assembled), the lens program, the card it was built from, and `state`: what the lens's `capture()` returned at that moment (what the artist painted, drew, demonstrated, selected, which candidate logic was active, and the values they changed), or null when it could not be read (then use the program's current values).
 
 ## 1. Change the structure
 

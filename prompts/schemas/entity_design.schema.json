@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "description", "appearance"],
+  "properties": {
+    "name": { "type": "string" },
+    "description": { "type": "string", "description": "What this entity is and what it means in the piece." },
+    "appearance": { "type": "string", "description": "What it looks like, in one to three plain sentences." }
+  }
+}

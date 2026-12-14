@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { buildDoc } from './SketchFrame.jsx';
+import { buildDoc, useFrameSnap } from './SketchFrame.jsx';
 
 // Runs inside the iframe before p5: window.dorinLens, the contract described in prompts/lens_build.system.md.
 function bridgeScript(token, overlay) {
@@ -86,7 +86,8 @@ function bridgeScript(token, overlay) {
 // the program reports its tools, what it is pointing at (node ids) and, on request, its captured state.
 // savedState: capture() JSON text to restore when the program runs (null: its starting values); onState(text): the state as it changes.
 // playing: false pauses an animated program; onAnim(animated, playing): whether it moves on its own, reported once seen.
-export default function LensFrame({ code, overlay, tool, playing = true, onAnim, onTools, onFocus, onError, captureRef, savedState, onState, className }) {
+// onSize / snapRef: as for SketchFrame (the artist can annotate the lens).
+export default function LensFrame({ code, overlay, tool, playing = true, onAnim, onTools, onFocus, onError, captureRef, savedState, onState, onSize, snapRef, className }) {
   const frame = useRef(null);
   const token = useMemo(() => Math.random().toString(36).slice(2), [code]);
   const initial = useRef({ overlay });
@@ -94,6 +95,7 @@ export default function LensFrame({ code, overlay, tool, playing = true, onAnim,
   const pending = useRef(null);
   const handlers = useRef({});
   handlers.current = { onTools, onFocus, onError, onState, onAnim, savedState };
+  useFrameSnap(token, frame, onSize, snapRef);
 
   const send = (type, value) => frame.current?.contentWindow?.postMessage({ __dorinLensIn: token, type, value }, '*');
 

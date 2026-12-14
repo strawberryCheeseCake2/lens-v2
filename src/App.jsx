@@ -16,10 +16,11 @@ import {
   emptyPlan,
   normalizePlan,
   blankPreset,
+  CANVAS,
+  canvasFrom,
+  sameAssembly,
   findMaterial,
   resolvePreset,
-  presetEntry,
-  cleanOverride,
   applyAlternative,
   structureForLLM,
   designForLLM,
@@ -32,11 +33,13 @@ import {
   presetHas,
 } from './structure.js';
 
-const STORE_KEY = 'dorin-state-v3';
+// v4: the canvas model (saves from before it are not loaded).
+const STORE_KEY = 'dorin-state-v4';
 
 function loadState() {
   try {
-    return JSON.parse(localStorage.getItem(STORE_KEY)) || {};
+    const st = JSON.parse(localStorage.getItem(STORE_KEY)) || {};
+    return st.plan?.canvas ? st : {};
   } catch {
     return {};
   }
@@ -46,7 +49,6 @@ export default function App() {
   const saved = useRef(loadState()).current;
   const [prompt, setPrompt] = useState(saved.prompt || '');
   const [plan, setPlan] = useState(saved.plan || emptyPlan());
-  const [activeId, setActiveId] = useState(saved.activeId || saved.plan?.presets?.[0]?.id || null);
   const [outputs, setOutputs] = useState(saved.outputs || {});
   const [size, setSize] = useState(saved.size || { w: 800, h: 800 });
   const [planSeq, setPlanSeq] = useState(0);
@@ -54,16 +56,16 @@ export default function App() {
   const [selectedId, setSelectedId] = useState(null);
   // AI requests: { id, task, label, meta, started, ended?, status: running|done|failed|cancelled, controller }
   const [jobs, setJobs] = useState([]);
-  // Undo for applied alternatives: snapshots of a preset (and its node positions) taken just before each apply.
+  // Undo on the canvas (an alternative applied, a preset loaded): snapshots of the canvas and its node positions.
   const [undoStack, setUndoStack] = useState([]);
-  // Conflict check: { presetId, summary, issues, basis } for the preset it was run on;
+  // Conflict check: { presetId: 'canvas', summary, issues, basis };
   // flash = nodes (and maybe the prompt) to mark for a few seconds: { ids: Map(id -> [issue]), prompt: bool, key }
   const [check, setCheck] = useState(null);
   const [flash, setFlash] = useState(null);
   const flashTimer = useRef(null);
   const [tab, setTab] = useState('node');
   const [error, setError] = useState(null);
-  // Node positions per preset: { [presetId]: { [materialId]: {x, y} } }
+  // Node positions: { canvas: { [materialId]: {x, y} }, [presetId]: … (where a preset's nodes go when it is loaded) }
   const positions = useRef(saved.positions || {});
   // Lens session (see src/lens.js) and what the graph highlights for it.
   const [lens, setLens] = useState(saved.lens || null);
@@ -74,19 +76,18 @@ export default function App() {
   const [lensFocus, setLensFocus] = useState([]); // node ids the lens program points at right now
   const [appliedFlash, setAppliedFlash] = useState(null); // node ids changed by the last lens apply
 
-  const preset = plan.presets.find((p) => p.id === activeId) || plan.presets[0] || null;
-  const pid = preset?.id;
+  // The canvas: what the artist is working on (shaped like a preset; see structure.js). Presets are only loaded onto it.
+  const preset = plan.canvas;
+  const pid = CANVAS;
+  const loadedFrom = plan.presets.find((p) => p.id === preset?.from) || null;
+  const canvasEdited = !!loadedFrom && !sameAssembly(preset, loadedFrom);
   const resolved = useMemo(() => resolvePreset(plan, preset), [plan, preset]);
-  // Per material in this preset: how many alternatives can replace it, and whether this preset overrides it.
+  // Per material: how many alternatives can replace it.
   const badges = useMemo(() => {
     const m = {};
-    for (const x of [...plan.palette.entities, ...plan.palette.behaviors])
-      m[x.id] = {
-        alts: plan.palette.alternatives.filter((a) => a.replaces.includes(x.id)).length,
-        overridden: Object.keys(presetEntry(preset, x.id)?.override || {}).length > 0,
-      };
+    for (const x of [...plan.palette.entities, ...plan.palette.behaviors]) m[x.id] = { alts: plan.palette.alternatives.filter((a) => a.replaces.includes(x.id)).length };
     return m;
-  }, [plan, preset]);
+  }, [plan]);
   const presetPositions = useMemo(() => {
     if (!pid) return { current: {} };
     positions.current[pid] ||= {};
@@ -94,10 +95,10 @@ export default function App() {
   }, [pid, planSeq]);
 
   // The whole app state, as kept in localStorage and attached to every AI log (so a log can restore it).
-  const snapshot = () => ({ prompt, plan, activeId: pid, outputs, size, positions: positions.current, lens });
+  const snapshot = () => ({ prompt, plan, outputs, size, positions: positions.current, lens });
   const persist = useCallback(() => {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ prompt, plan, activeId: pid, outputs, size, positions: positions.current, lens }));
-  }, [prompt, plan, pid, outputs, size, lens]);
+    localStorage.setItem(STORE_KEY, JSON.stringify({ prompt, plan, outputs, size, positions: positions.current, lens }));
+  }, [prompt, plan, outputs, size, lens]);
   useEffect(persist, [persist]);
   useEffect(() => {
     window.addEventListener('beforeunload', persist);
@@ -138,10 +139,8 @@ export default function App() {
   const cancelJob = (id) => jobs.find((j) => j.id === id)?.controller.abort();
 
   // ---- updates ----
-  const updatePreset = useCallback(
-    (fn) => setPlan((pl) => ({ ...pl, presets: pl.presets.map((p) => (p.id === pid ? fn(p, pl) : p)) })),
-    [pid]
-  );
+  // Changes the canvas (never a preset).
+  const updatePreset = useCallback((fn) => setPlan((pl) => ({ ...pl, canvas: fn(pl.canvas, pl) })), []);
   const changeMaterial = useCallback((id, patch) => {
     setPlan((pl) => ({
       ...pl,
@@ -152,15 +151,6 @@ export default function App() {
       },
     }));
   }, []);
-  // Content change for this preset only. A field set to undefined goes back to the palette default.
-  const overrideMaterial = useCallback(
-    (id, patch) =>
-      updatePreset((p) => {
-        const fix = (type) => (x) => (x.id === id ? { ...x, override: cleanOverride(type, { ...x.override, ...patch }) } : x);
-        return { ...p, entities: p.entities.map(fix('entity')), behaviors: p.behaviors.map(fix('behavior')) };
-      }),
-    [updatePreset]
-  );
   const changeAlternative = (id, patch) =>
     setPlan((pl) => ({ ...pl, palette: { ...pl.palette, alternatives: pl.palette.alternatives.map((a) => (a.id === id ? { ...a, ...patch } : a)) } }));
 
@@ -174,7 +164,6 @@ export default function App() {
       const next = normalizePlan(result);
       positions.current = {};
       setPlan(next);
-      setActiveId(next.presets[0].id);
       setOutputs({});
       setUndoStack([]);
       setSelectedId(null);
@@ -185,41 +174,46 @@ export default function App() {
     }
   };
 
-  // scope 'palette' redraws the default thumbnail; 'preset' redraws this preset's version (with its overrides).
-  const redraw = (id, scope = 'palette') => {
+  const redraw = (id) => {
     if (busyIds.has(id)) return;
-    drawThumbnail(plan, pid, id, scope);
+    drawThumbnail(plan, id);
   };
 
   // Draws one node's thumbnail from the given design (not necessarily the rendered one: lens apply passes its result).
-  const drawThumbnail = async (fromPlan, presetId, id, scope) => {
+  const drawThumbnail = async (fromPlan, id) => {
     const found = findMaterial(fromPlan, id);
     if (!found) return;
-    const forPreset = fromPlan.presets.find((p) => p.id === presetId);
-    const res = resolvePreset(fromPlan, forPreset);
-    const node = scope === 'preset' ? [...res.entities, ...res.behaviors].find((x) => x.id === id) || found.item : found.item;
+    const node = found.item;
     setError(null);
     try {
       const result = await runJob(
         'thumbnail',
-        `Thumbnail: ${node.name || id}${scope === 'preset' ? ` (${forPreset?.name})` : ''}`,
+        `Thumbnail: ${node.name || id}`,
         { prompt, structure: designForLLM(fromPlan), node: stripNode(node), node_type: found.type },
-        { id, scope, presetId }
+        { id }
       );
       if (!result) return;
-      const code = result.thumbnail_code;
-      if (scope === 'preset')
-        setPlan((pl) => ({
-          ...pl,
-          presets: pl.presets.map((p) => {
-            if (p.id !== presetId) return p;
-            const fix = (type) => (x) => (x.id === id ? { ...x, override: cleanOverride(type, { ...x.override, thumbnail_code: code }) } : x);
-            return { ...p, entities: p.entities.map(fix('entity')), behaviors: p.behaviors.map(fix('behavior')) };
-          }),
-        }));
-      else changeMaterial(id, { thumbnail_code: code });
+      changeMaterial(id, { thumbnail_code: result.thumbnail_code });
     } catch (e) {
       fail(e);
+    }
+  };
+
+  // Completes a material from what the artist wrote (name, short description): returns the fields of its type (entity: name,
+  // description, appearance; behavior: name, tags, description, mechanism), which the Inspector writes into the material.
+  const designMaterial = async (id, node, type) => {
+    if (!preset) return null;
+    setError(null);
+    try {
+      return await runJob(
+        `${type}_design`,
+        `${type === 'entity' ? 'Entity' : 'Behavior'}: ${(node.name || node.description || id).slice(0, 30)}`,
+        { prompt, structure: structureForLLM(resolved), code: outputs[pid]?.code || 'none (not generated yet)', node: stripNode(node), node_type: type },
+        { id, presetId: pid }
+      );
+    } catch (e) {
+      fail(e);
+      return null;
     }
   };
 
@@ -231,7 +225,7 @@ export default function App() {
     try {
       const result = await runJob(
         'generate',
-        `Generate: ${preset.name}`,
+        'Generate',
         { prompt, structure: structureForLLM(resolved), width: String(size.w), height: String(size.h) },
         { presetId: forId }
       );
@@ -256,7 +250,7 @@ export default function App() {
     const structure = structureForLLM(resolved);
     setError(null);
     try {
-      const result = await runJob('check', `Check conflicts: ${preset.name}`, { prompt, structure }, { presetId: forId });
+      const result = await runJob('check', 'Check conflicts', { prompt, structure }, { presetId: forId });
       if (!result) return;
       const known = new Set([...resolved.entities, ...resolved.behaviors].map((x) => x.id));
       const issues = result.issues.map((it) => ({ ...it, node_ids: it.node_ids.filter((id) => known.has(id)) }));
@@ -273,7 +267,7 @@ export default function App() {
     try {
       const result = await runJob(
         'repair',
-        `Fix error: ${preset.name}`,
+        'Fix error',
         { prompt, structure: structureForLLM(resolved), code: outputs[forId].code, error: errorText },
         { presetId: forId }
       );
@@ -286,6 +280,8 @@ export default function App() {
   // ---- lens ----
   const lensSession = lens && lens.presetId === pid ? lens : null;
   const lensBase = () => ({ prompt, structure: structureForLLM(resolved) });
+  // The artist's marks (src/annotate.js) as call vars: their description in the prompt, their images attached.
+  const marksVars = (annotation) => ({ annotation: annotation?.notes || 'none', _images: annotation?.images || [] });
 
   // annotation: the artist's marks on the artwork (src/annotate.js) or null; its images go to the model with the text.
   const inspectLens = async (concern, annotation = null) => {
@@ -298,7 +294,7 @@ export default function App() {
       const result = await runJob(
         'lens_ideas',
         `Lens: inspect “${concern.slice(0, 40)}”`,
-        { ...lensBase(), code: output.code, concern, annotation: annotation?.notes || 'none', _images: annotation?.images || [], custom: 'none' },
+        { ...lensBase(), code: output.code, concern, ...marksVars(annotation), custom: 'none' },
         { presetId: forId, annotation: annotation ? { size: annotation.size, marks: annotation.marks, notes: annotation.notes } : null }
       );
       if (!result) return;
@@ -325,8 +321,7 @@ export default function App() {
           ...lensBase(),
           code: output.code,
           concern: session.concern,
-          annotation: session.annotation?.notes || 'none',
-          _images: session.annotation?.images || [],
+          ...marksVars(session.annotation),
           custom: `${idea}\n\nCards already shown (make this one different from them): ${session.cards.map((c) => c.title).join('; ') || 'none'}`,
         },
         { presetId: pid, custom: idea, concern: session.concern }
@@ -355,8 +350,7 @@ export default function App() {
           ...lensBase(),
           code: outputs[pid].code,
           concern: session.concern,
-          annotation: session.annotation?.notes || 'none',
-          _images: session.annotation?.images || [],
+          ...marksVars(session.annotation),
           analysis: session.analysis,
           card: cardForLLM(card),
           other_cards: session.cards.filter((_, i) => i !== index).map((c) => c.title),
@@ -404,7 +398,8 @@ export default function App() {
   // Changing the tools in words, in two steps: lens_edit_options lays out options (thumbnail, name, short summary) on the
   // program shown, as program.editOptions; picking one builds it (lens_edit). The previous program is kept for one undo.
   // tools: the tool list the program reported (setTools); selected: the active tool id; state: capture() JSON text or null.
-  const editLens = async (request, tools, selected, state) => {
+  // annotation: marks the artist drew on the lens with the request, or null; they go to both steps.
+  const editLens = async (request, tools, selected, state, annotation = null) => {
     const session = lensSession;
     const index = session?.active;
     const built = session?.built[index];
@@ -421,6 +416,7 @@ export default function App() {
       selected_tool: sel ? `${sel.name} (id: ${sel.id})` : 'none',
       state: state ?? noState,
       request,
+      ...marksVars(annotation),
     };
     setError(null);
     try {
@@ -485,7 +481,8 @@ export default function App() {
   const knownIds = () => new Set([...resolved.entities, ...resolved.behaviors].map((x) => x.id));
 
   // picked: query is an aspect the artist chose from the ones a vague zoom offered. Lays out the coarsest level only.
-  const zoomLens = async (query, state, picked = false) => {
+  // annotation: marks the artist drew on the lens with the query, or null; kept on the zoom and sent with each of its calls.
+  const zoomLens = async (query, state, picked = false, annotation = null) => {
     const session = lensSession;
     const index = session?.active;
     const built = session?.built[index];
@@ -509,13 +506,14 @@ export default function App() {
           axis: 'not chosen yet',
           path: 'none (the zoom starts: lay out the coarsest level)',
           custom: 'none',
+          ...marksVars(annotation),
         },
         { presetId: pid, index, query, picked, zoomId, base_state: state ?? null }
       );
       if (!result) return;
       setLens((l) =>
         l && l.presetId === session.presetId && l.concern === session.concern
-          ? updateBuilt(l, index, (b) => ({ ...stashZoom(b), zoom: newZoom(result, { id: zoomId, query, base: { code: program.code, state: state ?? null }, from, knownIds: known }) }))
+          ? updateBuilt(l, index, (b) => ({ ...stashZoom(b), zoom: newZoom(result, { id: zoomId, query, base: { code: program.code, state: state ?? null }, from, knownIds: known, annotation }) }))
           : l
       );
     } catch (e) {
@@ -542,6 +540,7 @@ export default function App() {
           axis: zoom.axis,
           path: zoomPathForLLM(zoom, key),
           custom: 'none',
+          ...marksVars(zoom.annotation),
         },
         { presetId: pid, index, zoomId: zoom.id, parent: key }
       );
@@ -572,6 +571,7 @@ export default function App() {
           path: zoomParent(key) ? zoomPathForLLM(zoom, zoomParent(key)) : 'none (this option is at the coarsest level)',
           siblings: zoom.options[zoomParent(key)].list.filter((o) => o !== option).map((o) => ({ name: o.name, summary: o.summary })),
           level: { level: zoomKeys(key).length, ...option },
+          ...marksVars(zoom.annotation),
         },
         { presetId: pid, index, zoomId: zoom.id, level: key, base: base.key, state: state ?? null }
       );
@@ -606,6 +606,7 @@ export default function App() {
           axis: zoom.axis,
           path: parent ? zoomPathForLLM(zoom, parent) : 'none (the option is at the coarsest level)',
           custom: `${idea}\n\nOptions already at this level: ${level.list.map((o) => o.name).join('; ') || 'none'}`,
+          ...marksVars(zoom.annotation),
         },
         { presetId: pid, index, zoomId: zoom.id, customAt: parent, custom: idea }
       );
@@ -640,7 +641,7 @@ export default function App() {
   const revisitLensZoom = (id) => setLens((l) => updateBuilt(l, lensSession?.active, (b) => revisitZoom(b, id)));
   const forgetLensZoom = (id) => setLens((l) => updateBuilt(l, lensSession?.active, (b) => forgetZoom(b, id)));
 
-  const applyLens = async (scope, captured) => {
+  const applyLens = async (captured) => {
     const index = lensSession?.active;
     const card = lensSession?.cards[index];
     const built = lensSession?.built[index];
@@ -653,11 +654,11 @@ export default function App() {
         'lens_apply',
         `Lens: apply “${card.title}”`,
         { ...lensBase(), card: shownCardForLLM(card, built), state: captured.state ?? noState, code: program.code },
-        { presetId: forId, index, scope, level: built.zoom?.current ?? null }
+        { presetId: forId, index, level: built.zoom?.current ?? null }
       );
       if (!result) return;
       const before = structuredClone(snapshot());
-      const { plan: next, changed, idMap, forkOf } = applyLensResult(plan, forId, result, scope, savedLensOf(lensSession, index, captured.state));
+      const { plan: next, changed, idMap, forkOf } = applyLensResult(plan, result, savedLensOf(lensSession, index, captured.state));
       // A fork takes the place of its original on the canvas.
       const pos = (positions.current[forId] ||= {});
       for (const [id, fid] of Object.entries(forkOf)) if (pos[id]) pos[fid] = { ...pos[id] };
@@ -673,8 +674,7 @@ export default function App() {
       setAppliedFlash(changed);
       setTimeout(() => setAppliedFlash(null), 9000);
       // Content changed, so the thumbnails of those nodes are redrawn (new ones have none yet).
-      const added = new Set(changed.filter((id) => !findMaterial(plan, id)));
-      for (const id of changed) drawThumbnail(next, forId, id, added.has(id) || scope === 'palette' ? 'palette' : 'preset');
+      for (const id of changed) drawThumbnail(next, id);
     } catch (e) {
       fail(e);
     }
@@ -734,7 +734,6 @@ export default function App() {
     setLensHoverCard(null);
     setAppliedFlash(null);
     setPlan(st.plan || emptyPlan());
-    setActiveId(st.activeId || st.plan?.presets?.[0]?.id || null);
     setOutputs(st.outputs || {});
     if (st.size) setSize(st.size);
     setUndoStack([]);
@@ -759,7 +758,7 @@ export default function App() {
     setBeforeRestore(null);
   };
 
-  // ---- preset edits ----
+  // ---- canvas edits ----
   const nextFreePosition = () => {
     const ps = Object.values(presetPositions.current);
     if (!ps.length) return { x: 0, y: 0 };
@@ -836,16 +835,15 @@ export default function App() {
     return `${alt.replaces.map(nm).join(' + ') || 'add'} → ${alt.with.map(nm).join(' + ') || 'nothing'}`;
   };
 
-  // Undo the latest apply in the current preset.
-  const presetUndo = undoStack.filter((u) => u.presetId === pid);
-  const lastUndo = presetUndo[presetUndo.length - 1];
+  // Undo the latest change on the canvas (an alternative applied or a preset loaded).
+  const lastUndo = undoStack[undoStack.length - 1];
   const undoApply = useCallback(() => {
     if (!lastUndo) return;
     positions.current[pid] = { ...lastUndo.positions };
-    setPlan((pl) => ({ ...pl, presets: pl.presets.map((p) => (p.id === lastUndo.presetId ? lastUndo.preset : p)) }));
+    updatePreset(() => lastUndo.preset);
     setUndoStack((st) => st.filter((u) => u !== lastUndo));
     setPlanSeq((s) => s + 1); // remount the graph so restored positions are used
-  }, [lastUndo, pid]);
+  }, [lastUndo, pid, updatePreset]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -860,15 +858,11 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [undoApply, lastUndo]);
 
-  const setKind = (id, kind, scope) => {
+  // A primitive has no members, on the canvas or in any preset.
+  const setKind = (id, kind) => {
     const clearMembers = (p) => ({ ...p, entities: p.entities.map((e) => (e.id === id ? { ...e, members: [] } : e)) });
-    if (scope === 'preset') {
-      overrideMaterial(id, { kind });
-      if (kind === 'primitive') updatePreset(clearMembers);
-      return;
-    }
     changeMaterial(id, { kind });
-    if (kind === 'primitive') setPlan((pl) => ({ ...pl, presets: pl.presets.map((p) => (presetEntry(p, id)?.override?.kind ? p : clearMembers(p))) }));
+    if (kind === 'primitive') setPlan((pl) => ({ ...pl, canvas: clearMembers(pl.canvas), presets: pl.presets.map(clearMembers) }));
   };
 
   const deleteMaterial = (id) => {
@@ -887,6 +881,7 @@ export default function App() {
           .filter((a) => a.replaces.length || a.with.length),
       },
       presets: pl.presets.map((p) => removeFromPreset(p, [id])),
+      canvas: removeFromPreset(pl.canvas, [id]),
     }));
     setSelectedId(null);
   };
@@ -899,7 +894,7 @@ export default function App() {
       ...pl,
       palette: type === 'entity' ? { ...pl.palette, entities: [...pl.palette.entities, item] } : { ...pl.palette, behaviors: [...pl.palette.behaviors, item] },
     }));
-    if (pid) addMaterialToPreset(id);
+    addMaterialToPreset(id);
     setSelectedId(id);
     setTab('node');
   };
@@ -917,19 +912,33 @@ export default function App() {
     setSelectedId(null);
   };
 
-  const duplicatePreset = () => {
-    if (!preset) return;
-    const copy = { ...structuredClone(preset), ...blankPreset(plan.presets, `${preset.name} copy`), entities: structuredClone(preset.entities), behaviors: structuredClone(preset.behaviors), concept: preset.concept };
-    positions.current[copy.id] = { ...positions.current[pid] };
-    setPlan((pl) => ({ ...pl, presets: [...pl.presets, copy] }));
-    setActiveId(copy.id);
+  // ---- presets: assemblies of palette materials, only loaded onto the canvas ----
+  // Loading replaces what is on the canvas (one undo); the preset itself never changes.
+  const loadPreset = (id) => {
+    const p = plan.presets.find((x) => x.id === id);
+    if (!p) return;
+    setUndoStack((st) => [...st.slice(-29), { presetId: pid, preset: structuredClone(preset), positions: { ...positions.current[pid] }, label: `load “${p.name}”` }]);
+    positions.current[pid] = { ...(positions.current[p.id] || {}) };
+    setPlan((pl) => ({ ...pl, canvas: canvasFrom(p) }));
+    setSelectedId(null);
+    setPlanSeq((n) => n + 1);
   };
 
-  const deletePreset = () => {
-    if (plan.presets.length < 2) return;
-    const rest = plan.presets.filter((p) => p.id !== pid);
-    setPlan((pl) => ({ ...pl, presets: pl.presets.filter((p) => p.id !== pid) }));
-    setActiveId(rest[0].id);
+  // What is on the canvas, kept as a new preset (with its node positions); the canvas then counts as loaded from it.
+  const saveCanvasAsPreset = () => {
+    const name = window.prompt('Name of the new preset', loadedFrom ? `${loadedFrom.name} variant` : `Preset ${plan.presets.length + 1}`);
+    if (name == null) return;
+    const p = { ...blankPreset(plan.presets, name.trim() || undefined), concept: preset.concept, entities: structuredClone(preset.entities), behaviors: structuredClone(preset.behaviors) };
+    positions.current[p.id] = { ...positions.current[pid] };
+    setPlan((pl) => ({ ...pl, presets: [...pl.presets, p], canvas: { ...pl.canvas, from: p.id } }));
+  };
+
+  const renamePreset = (id, name) => setPlan((pl) => ({ ...pl, presets: pl.presets.map((p) => (p.id === id ? { ...p, name } : p)) }));
+  const deletePreset = (id) => {
+    const p = plan.presets.find((x) => x.id === id);
+    if (!p || !window.confirm(`Delete the preset “${p.name}”? The canvas stays as it is.`)) return;
+    delete positions.current[id];
+    setPlan((pl) => ({ ...pl, presets: pl.presets.filter((x) => x.id !== id), canvas: pl.canvas.from === id ? { ...pl.canvas, from: null } : pl.canvas }));
   };
 
   const genJob = genJobs.find((j) => j.meta.presetId === pid);
@@ -971,7 +980,7 @@ export default function App() {
               Generating… <Elapsed since={genJob.started} />
             </>
           ) : (
-            `Generate “${preset?.name || ''}”`
+            'Generate'
           )}
         </button>
         <button onClick={() => setHistoryOpen(true)} title="Restore an earlier state from the AI logs (ai-logs/)">
@@ -1025,26 +1034,26 @@ export default function App() {
           {hasPlan && (
             <div className="graph-bar">
               <div className="preset-tabs">
+                <span className="muted small" title="A preset is an assembly of palette materials. Loading one puts it on the canvas; the preset itself never changes.">
+                  Load preset
+                </span>
                 {plan.presets.map((p) => (
                   <button
                     key={p.id}
-                    className={p.id === pid ? 'on' : ''}
-                    onClick={() => {
-                      setActiveId(p.id);
-                      setSelectedId(null);
-                    }}
-                    title={p.concept}
+                    className={p.id === preset?.from ? 'on' : ''}
+                    onClick={() => loadPreset(p.id)}
+                    title={`${p.concept ? `${p.concept}\n\n` : ''}Load onto the canvas (replaces what is on it; ⌘Z undoes)`}
                   >
                     {p.name}
-                    {outputs[p.id] && <span className="dot" title="has output" />}
+                    {p.id === preset?.from && canvasEdited && <span className="muted" title="The canvas has changed since this preset was loaded"> · edited</span>}
                   </button>
                 ))}
-                <button className="ghost" onClick={duplicatePreset} title="Duplicate this preset">
-                  + copy
+                <button className="ghost" onClick={saveCanvasAsPreset} disabled={!hasPreset} title="Keep what is on the canvas as a new preset">
+                  + save canvas as preset
                 </button>
               </div>
               <div className="row">
-                <button onClick={runCheck} disabled={!hasPreset || !!checkJob} title="Look for contradictions in this preset's structure and the prompt">
+                <button onClick={runCheck} disabled={!hasPreset || !!checkJob} title="Look for contradictions in the canvas's structure and the prompt">
                   {checkJob ? (
                     <>
                       Checking… <Elapsed since={checkJob.started} />
@@ -1054,8 +1063,8 @@ export default function App() {
                   )}
                 </button>
                 {lastUndo && (
-                  <button onClick={undoApply} title={`Undo apply: ${lastUndo.label}  (⌘Z)`}>
-                    ↶ Undo apply{presetUndo.length > 1 ? ` (${presetUndo.length})` : ''}
+                  <button onClick={undoApply} title={`Undo: ${lastUndo.label}  (⌘Z)`}>
+                    ↶ Undo{undoStack.length > 1 ? ` (${undoStack.length})` : ''}
                   </button>
                 )}
                 <button
@@ -1113,7 +1122,7 @@ export default function App() {
               <IssuesPanel
                 key={shownCheck.basis}
                 check={shownCheck}
-                presetName={preset?.name}
+                presetName="Canvas"
                 stale={checkStale}
                 nameOf={nodeName}
                 onFlash={(i) => flashIssues(i == null ? shownCheck.issues : [shownCheck.issues[i]])}
@@ -1128,7 +1137,7 @@ export default function App() {
         {lensOpen ? (
           <LensPanel
             key={pid}
-            presetName={preset?.name}
+            presetName="Canvas"
             output={outputs[pid] || null}
             session={lensSession}
             jobs={{
@@ -1183,7 +1192,7 @@ export default function App() {
           {hasPlan && tab !== 'output' && (
             <MiniPreview
               key={pid}
-              presetName={preset?.name}
+              presetName="Canvas"
               output={outputs[pid] || null}
               generatingJob={genJob}
               canGenerate={hasPreset}
@@ -1210,7 +1219,6 @@ export default function App() {
                 busyIds={busyIds}
                 onSelect={setSelectedId}
                 onChangeMaterial={changeMaterial}
-                onOverride={overrideMaterial}
                 onChangeAlternative={changeAlternative}
                 onApplyAlt={applyAlt}
                 onDeleteAlternative={deleteAlternative}
@@ -1220,18 +1228,20 @@ export default function App() {
                 onChangePreset={(patch) => updatePreset((p) => ({ ...p, ...patch }))}
                 onSetKind={setKind}
                 onRedraw={redraw}
+                onDesignMaterial={designMaterial}
+                designingIds={new Set(running.filter((j) => j.task === 'entity_design' || j.task === 'behavior_design').map((j) => j.meta.id))}
                 onAddToPreset={(id) => addMaterialToPreset(id)}
                 onRemoveFromPreset={(id) => removeNodes([id])}
                 onDeleteMaterial={deleteMaterial}
                 onOpenLens={outputs[pid] ? openSavedLens : null}
                 onDeleteLens={deleteSavedLens}
-                onDuplicatePreset={duplicatePreset}
+                onRenamePreset={renamePreset}
                 onDeletePreset={deletePreset}
               />
             ) : (
               <OutputPanel
                 key={pid}
-                presetName={preset?.name}
+                presetName="Canvas"
                 output={outputs[pid] || null}
                 size={size}
                 onSize={setSize}

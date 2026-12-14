@@ -1,4 +1,5 @@
-// Free-form annotations the artist draws over the artwork when writing a lens concern.
+// Free-form annotations the artist draws over what they look at: the artwork (with a lens concern) or the running lens
+// (with an edit request or a zoom query).
 //
 // A mark is in sketch pixels (the p5 canvas' width × height, origin top-left), so it stays on the same spot
 // whatever size the stage is:
@@ -70,11 +71,12 @@ export function drawMarks(ctx, marks, { label = false } = {}) {
 const r0 = (v) => Math.round(v);
 
 // Plain-language description of the marks, numbered like the labels on the marked image.
-export function describeMarks(marks, [w, h], hasFrame) {
+// on: what the artist drew on, as the model should read it ('the artwork', 'the lens (the artwork with its overlays)').
+export function describeMarks(marks, [w, h], hasFrame, on = 'the artwork') {
   const lines = [
-    `The artist drew ${marks.length} mark(s) on the canvas (${w} × ${h} px, origin top-left, y down).`,
+    `The artist drew ${marks.length} mark(s) on ${on} (${w} × ${h} px, origin top-left, y down).`,
     hasFrame
-      ? 'Attached: image 1 is the current frame of the artwork; image 2 is the same frame with the marks, each numbered at its start.'
+      ? `Attached: image 1 is the current frame of ${on}; image 2 is the same frame with the marks, each numbered at its start.`
       : 'Attached: one image with the marks, numbered at their start, on a blank background (the frame could not be captured).',
   ];
   marks.forEach((m, i) => {
@@ -103,7 +105,7 @@ const loadImage = (url) =>
   });
 
 // snap: { url, w, h } from SketchFrame, or { error }. Returns the annotation stored in the lens session.
-export async function buildAnnotation(snap, marks, size) {
+export async function buildAnnotation(snap, marks, size, on = 'the artwork') {
   const [w, h] = size;
   const k = Math.min(1, 1024 / Math.max(w, h));
   const canvas = document.createElement('canvas');
@@ -127,5 +129,5 @@ export async function buildAnnotation(snap, marks, size) {
   drawMarks(ctx, marks, { label: true });
   ctx.restore();
   const marked = canvas.toDataURL('image/jpeg', 0.85);
-  return { size: [w, h], marks, notes: describeMarks(marks, size, !!frame), images: frame ? [frame, marked] : [marked] };
+  return { size: [w, h], marks, notes: describeMarks(marks, size, !!frame, on), images: frame ? [frame, marked] : [marked] };
 }

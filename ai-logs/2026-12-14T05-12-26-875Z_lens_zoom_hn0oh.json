@@ -1,0 +1,745 @@
+{
+  "task": "lens_zoom",
+  "timestamp": "2026-12-14T05:12:16.234Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "흐름의 두 온도",
+      "concept": "청록빛 알갱이가 화면을 가로지르며 가까운 것끼리 함께 휜다. 타원의 방향은 지금의 물살을, 짧은 잔상은 조금 전의 물살을 보여준다.",
+      "entities": [
+        {
+          "id": "drift_grain",
+          "name": "물빛 알갱이",
+          "kind": "primitive",
+          "description": "보이지 않는 물살을 드러내는 작은 표식이다.",
+          "appearance": "짙은 남색 바탕 위에 가는 청록빛 타원들이 떠 있다. 밝기는 조금씩 다르고 주변은 넓게 비어 있다.",
+          "members": []
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "folding_current",
+          "name": "접히는 물살",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "알갱이들이 한 줄로 정렬되지 않으면서도, 넓은 띠가 함께 휘어지는 인상을 만든다.",
+          "mechanism": "화면은 왼쪽에서 오른쪽으로 흐르고, 상하 방향의 속도는 위치와 시간에 따라 부드럽게 달라져 가까운 알갱이들이 비슷하게 휜다. 각 타원의 긴 축을 이동 방향에 맞추고, 오른쪽 밖으로 나간 알갱이는 왼쪽 밖의 새로운 높이에서 다시 들인다.",
+          "targets": [
+            "drift_grain"
+          ]
+        },
+        {
+          "id": "tide_echo",
+          "name": "물살의 잔상",
+          "tags": [
+            "temporal",
+            "stylistic"
+          ],
+          "description": "지금은 비어 있는 자리에도 방금 물살이 지나갔음을 남긴다.",
+          "mechanism": "알갱이의 최근 위치를 현재보다 어둡게 그린다. 오래된 흔적부터 빠르게 투명해지게 해 점들이 이어진 고정된 선처럼 보이지 않게 한다.",
+          "targets": [
+            "drift_grain"
+          ]
+        }
+      ]
+    },
+    "concern": "좀 더 무질서하게 흩어졌으면 좋겠어",
+    "card": {
+      "title": "저마다 다른 몸짓",
+      "summary": "알갱이의 흔들림을 시범으로 보여 줘요.",
+      "node_ids": [
+        "folding_current",
+        "grain_flutter"
+      ],
+      "new_nodes": [
+        {
+          "type": "behavior",
+          "id": "grain_flutter",
+          "name": "제각각 흔들림",
+          "summary": "알갱이마다 다른 옆흔들림"
+        }
+      ],
+      "new_links": [
+        {
+          "kind": "target",
+          "from": "grain_flutter",
+          "to": "drift_grain"
+        }
+      ],
+      "target": {
+        "name": "함께 가는 길과 갈라지는 길",
+        "shows": "같은 순간에서 계산한 원래 물살 경로와 개별 흔들림을 더한 점선 경로"
+      },
+      "tools": [
+        {
+          "name": "흔들림 시범",
+          "interaction": "demonstration",
+          "gesture": "흐르는 알갱이 하나를 잡고 물살 옆으로 흔들어 봐요.",
+          "effect": "시범의 폭과 박자를 모든 알갱이에 적용하되 시작 박자를 제각각 다르게 해, 같은 물살 안에서도 움직임과 타원 방향이 갈라져요.",
+          "node_ids": [
+            "folding_current",
+            "grain_flutter"
+          ]
+        }
+      ]
+    },
+    "code": "let grains = [];\nlet waterTime = 0;\n\nlet flutterRule = {width:44, beat:0.4}, flutterGesture = null, flutterSelected = null;\nlet flutterPointer = null, flutterFocus = false, flutterNotice = '';\nconst flutterGhost = {width: 8, beat: 0.68};\n\nlet flutterPaused = false, flutterResumeFrame = false;\n\nfunction flutterPlaybackBox() {\n  return {x:width/2-78, y:height-60, w:156, h:44};\n}\nfunction flutterPlaybackHit(p) {\n  if (!p) return false;\n  const b = flutterPlaybackBox();\n  return p.x >= b.x && p.x <= b.x+b.w && p.y >= b.y && p.y <= b.y+b.h;\n}\nfunction flutterBindPlayback(el) {\n  el.addEventListener('pointerdown', e => {\n    if (!window.dorinLens?.overlay || e.button !== 0) return;\n    const r = el.getBoundingClientRect();\n    const p = {x:(e.clientX-r.left)*width/r.width, y:(e.clientY-r.top)*height/r.height};\n    if (flutterPlaybackHit(p)) {\n      const d = flutterGesture;\n      if (d) {\n        flutterGesture = null;\n        if (el.hasPointerCapture(d.id)) el.releasePointerCapture(d.id);\n      }\n      flutterPointer = p;\n      flutterPaused = !flutterPaused;\n      flutterResumeFrame = !flutterPaused;\n      flutterNotice = flutterPaused ? '멈춤 · 알갱이를 잡고 고정된 마름모 양옆을 왕복하세요' : '';\n      flutterFocus = false;\n      window.dorinLens?.focus([]);\n    } else if (flutterPaused && !flutterDemo()) {\n      flutterPointer = p;\n      const g = flutterNear(p);\n      if (g) flutterSelected = g;\n    } else return;\n    e.stopImmediatePropagation();\n    e.preventDefault();\n  }, true);\n}\nfunction flutterPlayback() {\n  const b = flutterPlaybackBox();\n  const hot = flutterPlaybackHit(flutterPointer) && !flutterGesture;\n  push();\n  stroke(116,237,219,hot?235:135);\n  strokeWeight(hot?1.6:1);\n  fill(5,14,32,248);\n  rect(b.x,b.y,b.w,b.h,12);\n  noStroke();\n  fill(116,237,219);\n  const x=b.x+21, y=b.y+22;\n  if (flutterPaused) triangle(x,y-7,x,y+7,x+11,y);\n  else { rect(x,y-7,4,14,1); rect(x+7,y-7,4,14,1); }\n  fill(230,247,252);\n  textFont('sans-serif');\n  textAlign(LEFT,CENTER);\n  textSize(14);\n  text(flutterPaused?'재생':'일시정지',b.x+46,y);\n  pop();\n}\n\n// [folding_current] 접히는 물살\nfunction flutterBase(px, py, time) {\n  const x = px / width, y = py / height;\n  const vx = 78 + 31 * sin(TWO_PI * (0.55 * x - 0.75 * y) + time * 0.28);\n  const fold = sin(TWO_PI * (0.92 * x + 1.25 * y) - time * 0.6 + 1.15 * sin(TWO_PI * (0.65 * x - 0.42 * y) + time * 0.34));\n  const swell = sin(TWO_PI * (1.52 * x - 0.54 * y) + time * 0.43);\n  const edge = pow(sin(PI * constrain(y, 0, 1)), 1.2);\n  return {x:vx, y:(104 * fold + 29 * swell) * edge};\n}\n\n// [grain_flutter] 제각각 흔들림\nfunction flutterVelocity(x, y, t, phase, rule) {\n  const v = flutterBase(x, y, t);\n  if (!rule) return v;\n  const w = TWO_PI / rule.beat;\n  const s = Math.min(125, w * rule.width) * cos(w*t + phase) * constrain(min(y, height-y)/42, 0, 1);\n  const h = Math.hypot(v.x,v.y);\n  return {x:v.x - 0.32*s*v.y/h, y:v.y + s*v.x/h};\n}\nfunction flutterDemo() {\n  return window.dorinLens?.overlay && window.dorinLens?.tool === 'demo';\n}\nfunction flutterNear(p) {\n  let best = 24, result = null;\n  if (!p) return null;\n  for (const g of grains) {\n    const d = Math.hypot(g.x-p.x,g.y-p.y);\n    if (d < best) {best = d; result = g;}\n  }\n  return result;\n}\nfunction flutterAdvance(t) {\n  const d = flutterGesture;\n  if (!d) return;\n  while (d.t + 1/60 <= t) {\n    d.t += 1/60;\n    const v = flutterBase(d.x,d.y,d.t);\n    d.x += v.x/60; d.y += v.y/60;\n  }\n}\nfunction flutterSample(p, stamp = performance.now()) {\n  const d = flutterGesture;\n  if (!d) return;\n  if (!d.fixed) flutterAdvance(waterTime);\n  const t = d.fixed ? (stamp - d.startStamp)/1000 : waterTime;\n  if (t - d.last < 0.025) return;\n  d.last = t;\n  const v = d.fixed || flutterBase(d.x,d.y,d.t), h = Math.hypot(v.x,v.y);\n  const side = ((p.y-d.y)*v.x - (p.x-d.x)*v.y)/h;\n  d.samples.push({t, side, x:p.x, y:p.y});\n  if (d.samples.length > 240) d.samples.shift();\n  const turns = [];\n  const a = d.samples;\n  let hi = a[0], lo = a[0], dir = 0;\n  for (const b of a) {\n    if (dir >= 0 && b.side > hi.side) hi = b;\n    if (dir <= 0 && b.side < lo.side) lo = b;\n    if (dir >= 0 && hi.side-b.side > 5) { turns.push(hi); lo = b; dir = -1; }\n    else if (dir <= 0 && b.side-lo.side > 5) { turns.push(lo); hi = b; dir = 1; }\n  }\n  const widths = [], beats = [];\n  for (let i=1;i<turns.length;i++) {\n    const beat = 2*(turns[i].t-turns[i-1].t);\n    if (beat < 0.24 || beat > 3) continue;\n    beats.push(beat); widths.push(abs(turns[i].side-turns[i-1].side)/2);\n  }\n  if (beats.length) {\n    const mid = a => a.sort((x,y)=>x-y)[Math.floor(a.length/2)];\n    const round3 = x => Math.round(x*1000)/1000;\n    flutterRule = {width:round3(constrain(mid(widths), 2, 44)), beat:round3(mid(beats))};\n    d.valid = true;\n  }\n}\nfunction flutterBind(el) {\n  el.style.touchAction = 'none';\n  const point = e => {const r=el.getBoundingClientRect(); return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear = e => {\n    if (flutterGesture && flutterGesture.id !== e.pointerId) return;\n    if (flutterGesture) flutterRule = flutterGesture.before;\n    flutterGesture = null; flutterPointer = null; flutterFocus = false;\n    window.dorinLens?.focus([]);\n  };\n  el.addEventListener('pointerdown', e => {\n    if (!flutterDemo() || flutterGesture || e.button !== 0) return;\n    flutterPointer = point(e);\n    const g = flutterNear(flutterPointer);\n    if (!g) return;\n    flutterSelected = g;\n    flutterNotice = '';\n    flutterGesture = {id:e.pointerId, x:g.x, y:g.y, t:waterTime, last:-Infinity, samples:[], before:flutterRule, valid:false, startStamp:e.timeStamp, fixed:flutterPaused ? flutterBase(g.x,g.y,waterTime) : null};\n    el.setPointerCapture(e.pointerId);\n    flutterSample(flutterPointer,e.timeStamp);\n    e.preventDefault();\n  });\n  el.addEventListener('pointermove', e => {\n    if (flutterGesture && flutterGesture.id !== e.pointerId) return;\n    flutterPointer = point(e);\n    if (flutterGesture) flutterSample(flutterPointer,e.timeStamp);\n  });\n  el.addEventListener('pointerup', e => {\n    if (flutterGesture?.id !== e.pointerId) return;\n    flutterSample(point(e),e.timeStamp);\n    flutterNotice = flutterGesture.valid ? (flutterPaused ? '점선에 반영 중 · 재생하면 모든 알갱이에 보여요' : '시범 반영 중 · 다른 시범으로 바꿀 수 있어요') : '폭과 박자를 읽을 수 있게 두세 번 왕복해 보세요';\n    flutterGesture = null;\n  });\n  el.addEventListener('pointercancel', clear);\n  el.addEventListener('pointerleave', () => { if (!flutterGesture) flutterPointer = null; });\n  const disengage = () => {\n    // End the gesture without changing the rule already being previewed.\n    flutterGesture = null; flutterPointer = null; flutterFocus = false;\n    window.dorinLens?.focus([]);\n  };\n  window.addEventListener('dorinlens:tool', disengage);\n  window.addEventListener('dorinlens:overlay', disengage);\n}\nfunction flutterPath(g, rule, dashed) {\n  let x=g.x, y=g.y;\n  const dt=1/60;\n  for (let k=1;k<=48;k++) {\n    const v=flutterVelocity(x,y,waterTime+k*dt,g.flutterPhase,rule);\n    const nx=x+v.x*dt, ny=y+v.y*dt;\n    if (nx > width+18) break;\n    if (!dashed || k%4<2) line(x,y,nx,ny);\n    x=nx; y=ny;\n  }\n}\nfunction flutterOverlay() {\n  const demo=flutterDemo(), hovered=flutterNear(flutterPointer);\n  const focus=!!(demo && (hovered || flutterGesture));\n  if (focus !== flutterFocus) {\n    flutterFocus=focus;\n    window.dorinLens?.focus(focus ? ['grain_flutter'] : []);\n  }\n  const chosen=flutterGesture ? flutterSelected : hovered || flutterSelected;\n  const eligible=grains.filter(g=>g.x>20 && g.x<width-95 && g.y>20 && g.y<height-65);\n  const picks=chosen && chosen.x>=0 && chosen.x<=width ? [chosen,...eligible.filter(g=>g!==chosen && Math.hypot(g.x-chosen.x,g.y-chosen.y)<110).sort((a,b)=>Math.hypot(a.x-chosen.x,a.y-chosen.y)-Math.hypot(b.x-chosen.x,b.y-chosen.y)).slice(0,4)] : eligible.filter((_,i)=>i%Math.max(1,Math.floor(eligible.length/8))===0).slice(0,8);\n  push();\n  noFill();\n  for (const g of picks) {\n    const a=g===chosen?235:115;\n    strokeWeight(g===chosen?1.8:1);\n    stroke(116,237,219,a); flutterPath(g,null,false);\n    stroke(255,183,116,a); flutterPath(g,flutterRule || flutterGhost,true);\n    stroke(230,247,252,a); circle(g.x,g.y,g===chosen?13:6);\n  }\n  const d=flutterGesture;\n  if (d) {\n    strokeWeight(1.5); stroke(255,183,116,160);\n    beginShape(); for (const p of d.samples) vertex(p.x,p.y); endShape();\n    const v=flutterBase(d.x,d.y,d.t), h=Math.hypot(v.x,v.y);\n    const nx=-v.y/h, ny=v.x/h;\n    const span=flutterRule?.width || flutterGhost.width;\n    stroke(255,204,153,210);\n    line(d.x-span*nx,d.y-span*ny,d.x+span*nx,d.y+span*ny);\n    quad(d.x-5,d.y,d.x,d.y-5,d.x+5,d.y,d.x,d.y+5);\n    if (flutterPointer) line(d.x,d.y,flutterPointer.x,flutterPointer.y);\n  }\n  noStroke(); fill(5,14,32,235); rect(14,14,456, demo?89:65,9);\n  textFont('sans-serif'); textSize(13);\n  fill(116,237,219); text('━━  접히는 물살 · 원래 길',26,37);\n  fill(255,183,116); text('┄┄  제각각 흔들림 · '+(flutterRule?'시범을 더한 길':'미적용 후보'),26,59);\n  fill(215,231,243);\n  text(flutterRule ? '흔들림 폭 '+flutterRule.width+' px · 한 왕복 '+flutterRule.beat+'초 · 출발 박자는 저마다 다름' : '같은 자리와 순간에서 출발하는 두 길',26,78);\n  if (demo) text(d ? (d.valid?'시범 반영 중 · 놓아서 마치기':'마름모를 기준으로 양옆을 왕복하세요') : (flutterNotice || '가까운 알갱이를 잡아 시범을 시작하세요'),26,96);\n  pop();\n}\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    const g = new DriftGrain(random(-18, width + 18), random(height));\n    g.flutterPhase = (i * 0.61803398875 % 1) * TWO_PI;\n    grains.push(g);\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'함께 가는 길과 갈라지는 길', hint:'알갱이에 가까이 다가가 두 길을 비교하고, 아래 버튼으로 흐름을 멈추거나 이으세요.', node_ids:['folding_current','grain_flutter']},\n    {id:'demo', name:'흔들림 시범', hint:'재생 중에도 멈춘 중에도 알갱이를 잡고 마름모 양옆을 두세 번 왕복한 뒤 놓으세요.', node_ids:['folding_current','grain_flutter']}\n  ]);\n  if (window.dorinLens) {\n    window.dorinLens.capture = () => ({flutter:flutterRule ? {...flutterRule} : null});\n    window.dorinLens.restore = s => { if (s && Object.prototype.hasOwnProperty.call(s,'flutter')) flutterRule = s.flutter ? {...s.flutter} : null; };\n  }\n  flutterBind(canvas.elt);\n  flutterBindPlayback(canvas.elt);\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  const advancing = !flutterPaused && !flutterResumeFrame;\n  flutterResumeFrame = false;\n  if (advancing) waterTime += dt;\n  background(5, 14, 32);\n  if (advancing) for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n  if (advancing && flutterGesture) flutterAdvance(waterTime);\n  if (window.dorinLens?.overlay) {\n    flutterOverlay();\n    flutterPlayback();\n  }\n}\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.angle = 0;\n    this.length = random(5, 12);\n    this.thickness = random(1.25, 2.5);\n    this.light = pow(random(), 1.7);\n    this.history = [];\n    this.nextEcho = 0;\n  }\n\n  paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    fill(45 + 92 * this.light, 158 + 75 * this.light, 157 + 60 * this.light,\n         (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }\n}\n\n// [folding_current] 접히는 물살\nfunction foldingCurrent(grain, dt, time) {\n  const v = flutterVelocity(grain.x, grain.y, time, grain.flutterPhase, flutterRule);\n  grain.x += v.x * dt;\n  grain.y += v.y * dt;\n  grain.angle = atan2(v.y, v.x);\n  if (grain.x > width + 18) {\n    const previousHeight = grain.y;\n    grain.x = -18;\n    grain.y = (previousHeight + random(0.18, 0.82) * height) % height;\n  }\n}\n\n// [tide_echo] 물살의 잔상\n// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  if (!flutterPaused) while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (!flutterPaused && time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}",
+    "state": "{\"flutter\":{\"width\":19.543,\"beat\":0.871}}",
+    "query": "none (zoom on the current lens's concern)",
+    "axis": "not chosen yet",
+    "path": "none (the zoom starts: lay out the coarsest level)"
+  },
+  "system": "# Lens: design guide\n\nYou are an interaction designer and creative coding engineer, specialized in generative systems, information visualization and direct manipulation interfaces.\n\nThe person you work for is a visual artist with limited programming knowledge. They have a p5.js artwork that was generated from a semantic structure of entity and behavior nodes, and they have named a **concern**: something about the artwork they want to understand or change. Rather than editing code or numbers, they want to *see* the logic behind that concern and reshape it with direct gestures (sketching, dragging, painting, demonstrating, and so on).\n\nThe goal is not one finished answer to the concern. It is an interactive design space, inside the artwork, in which the artist can reveal and manipulate the generative logic that produces what they care about, and explore other ways it could work. Many examples are given below; they illustrate the kind of thinking wanted. Build what fits this artwork and this concern.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\nThe sketch mirrors the structure: each entity and behavior has its own block of code marked with a comment `// [node_id] Name`. Use those markers to tie every piece of logic you find to the node(s) it belongs to. A node may also carry `artist_data`: values the artist set by hand in an earlier lens (painted regions, drawn curves, demonstrated paths, chosen values) that the sketch uses as data.\n\n## 1. Find the logic behind the concern\n\nLook at the logic most likely to produce, or to have to change for, what the concern is about, not at the whole program. As needed, consider: graphical objects and collections, object properties, spatial / temporal / stylistic transformations, relations between objects and between objects and collections, constraints, rules and algorithms, triggers and conditions, state variables and transitions, stochastic processes, and runtime state. This list is a reference, not a checklist.\n\nFor each piece of logic, know: what it takes as input, by what rule it computes, what it changes, what visual character it produces, how it causes what the concern is about, where it lives in the code, and **which node(s)** it belongs to.\n\nReason about the semantic and computational mechanism that produces the visual result, not about the code's syntax.\n\n## 2. Ways the logic could change\n\n**Parametric changes** keep the mechanism and change values such as a parameter, range, probability, threshold, frequency, magnitude, distribution, weight or duration.\n\n**Structural changes** change the mechanism itself: add, remove or replace a logic; compose logics; change dependencies; introduce new state or new relationships; change evaluation order; introduce or modify conditions and triggers; change the scope of a rule; turn a shared rule into individual rules or the reverse. Different values for the same algorithm are not a structural change.\n\nEach alternative must be a meaningfully different reading of the concern or a different generative mechanism. Do not pad with alternatives that have little to do with the concern.\n\n## 3. Show the logic, not only the output\n\nReveal the logic, relations, functions, states, conditions and intermediate computations behind the output, so the artist can see why the current result happens, what controls it, what would change if that logic changed, and how another logic would produce something different.\n\nDo not default to flowcharts, node-link diagrams or execution-order diagrams. Choose or invent a representation that suits the computational character of each piece of logic, for example: a spatial field, vectors, an influence region, a geometric boundary, a distribution of sampled values, spatial density, motion trajectories, temporal traces, a function curve, probabilities, neighbourhoods, constraint boundaries, repetition patterns, state-dependent appearance, before/after transformations, intermediate results, runtime values drawn on the objects, ghosts, counterfactual previews.\n\n**Ground symbolic representations.** When you draw a graph, number, distribution or function, connect it to the artwork: when the artist points at or changes a value, highlight the objects, positions or moments it affects.\n\n**Runtime fidelity.** Take what you visualize from the program's actual runtime state and actual computed values. Never present an arbitrary illustration as if it were the logic. Where an exact value helps, you may also show the actual numbers from the program state (for example on or beside the objects they belong to), updating live.\n\n**Which node.** Every visualization and every tool must make clear which entity or behavior node it concerns and affects, both on the canvas (e.g. a colour or label per node) and through the app's node highlight (see the program contract).\n\n## 4. Direct manipulation tools\n\nTools must not require knowing code, algorithm names or mathematical parameters. Sliders, number fields and dropdowns may exist only as secondary fine adjustment. Prefer gestures such as brushing, sketching, demonstrating a desired behavior, recording a gesture, dragging, painting, rubbing, stretching, bending, rotating, resizing, selecting, grouping, connecting, separating, erasing. When a graph or rigid handles fit, also let the artist draw the shape by hand (for example, draw the curve itself). Bring in as much hand-made quality as possible; overlay-style manipulation on the artwork is good.\n\nBe clear about what a gesture manipulates: an instance's runtime state, a general parameter, a generative function, a transformation rule, a relation between objects, a constraint, a condition or trigger, a state transition, or the structural composition of logic. Changing one object's current state is not the same as changing the rule that will apply to every related object from now on. Make the scope explicit: one object, a selected group, a region of space or time, or the whole system.\n\nFor each tool, know: what becomes visible when it is selected, what can be grabbed, which gesture, which computational entity the gesture targets, how the gesture becomes a logic change, its scope, how the effect is shown, whether it is parametric or structural, and which node(s) it changes.\n\nWhen logic has to be inferred from a sketch or a demonstration, one example rarely determines one logic. If several interpretations are possible, offer them as candidates the artist can compare and manipulate.\n\n## 5. One shared, tool-conditioned environment\n\nBuild one environment in the artwork's own visual space, not separate screens per logic. Selecting a tool changes, together: the representation (which mechanism is revealed), the affordance (what can be manipulated and how), and the structural possibility (which logic can be changed or added). Keep semantic layers (hidden, contextual, visible, highlighted, editable) and show the layers the current tool needs, keeping only enough of the rest as context. Switching tools may add or remove representations, handles, regions or traces, not only change colours.\n\nSwitching tools must not change the generative logic or the runtime state, and must not restart the simulation. Preserve object identity, selection, arrangement, time, and earlier changes.\n\n## 6. Make structural alternatives manipulable\n\nAlternatives that do not exist in the program yet are explored in the same environment, not described in text. Show them as ghosts (dashed lines, translucent regions, ghost handles, provisional trajectories, temporary layers) distinguishable from existing logic, and let the artist manipulate them. Keep distinct: existing logic, candidate logic, previewed change, committed logic.\n\nEach tool supports **reveal → manipulate → preview → commit**: selecting it reveals the logic; the artist manipulates the representation; the result of the changed logic shows in the actual artwork right away (where possible, run existing and candidate logic from the same state to show the difference, never a fake approximation); committing is the app's Apply, so nothing in the program is permanent until then.\n\n## 7. Keep logic, visualization and interaction consistent\n\nThe visualization matches the actual computed values, and gestures change the actual logic (or candidate logic), not only the drawing. Avoid: interactions that only change the visualization; decorative graphs unrelated to runtime state; vectors or relations the computation does not use; replaying a predetermined result; resetting the simulation on tool switch; changing parts of the program unrelated to the concern.\n\nThe visualization is an interactive representation of the computation that produces the artwork, and the tools are context-sensitive interfaces that reveal, manipulate and extend it.\n\n## Semantic zoom\n\nA lens can be zoomed. Zooming does not magnify the image: it changes the **granularity of abstraction** at which one aspect of a subject in the artwork's logic is seen and shaped. The subject can be anything in the artwork: one thing, a kind of thing, a group, a region, a process, the whole piece. The aspect is the target of visualization and manipulation: one property, mechanism, logic, function or relationship of that subject, or whatever else the logic behind it actually is (its speed, the rule that decides when it splits, the curve that maps age to size, how it follows its neighbours, the rhythm of its pulses).\n\n**The subject and the aspect stay the same at every level; only the grain of abstraction changes.** Zooming is a tree of choices, opened one level at a time. The coarsest level offers a few alternative high-level choices for the aspect: its overall character, the pattern or rule that produces it. Picking one opens the next, finer level: alternatives for the lower-level decisions that this choice is made of (the parameters, curves, conditions, orderings, timings inside that logic), all within the choice above. Picking again opens a finer level, and so on down to individual values. A different pick at any level opens a different branch below it. These are directions, not a fixed ladder: find the grains and the alternatives that actually exist in this artwork's logic for this aspect, and name them in the artist's visual terms.\n\nEach option:\n- reveals the aspect at its grain with its own representation, taken from the program's runtime state and grounded on the artwork (see \"Show the logic, not only the output\");\n- has direct manipulation tools whose scope matches the grain (see \"Direct manipulation tools\");\n- differs from the other options at its level in what it chooses, is finer than the choice above it, and never turns to another aspect or another subject.\n\nMoving between options keeps the artwork, the logic it currently previews and what the artist already set; only the representation and the tools change.\n\n# Your task now: zoom the lens\n\nThe artist has a lens open and is zooming it. This is a quick step: lay out the options of one level, do not write a program. The artist will pick one option; only then is it built and the next, finer level laid out.\n\n\"Choices so far\" in the input lists the option the artist picked at each level above, coarsest first. It is empty when the zoom starts.\n\n1. **Aspect** (only when the zoom starts). Take the zoom query, or without one the current lens's concern, and find which aspect of which subject in this artwork's logic it means.\n   - If it clearly means one, that is the axis: go on to the options and leave `aspects` empty.\n   - If it could mean several distinct aspects (a glow's \"style\" could be a property such as its size or colour, the mechanism that makes it pulse, the function that fades its edge, or its relationship to nearby shapes), do not guess: return two to four of them as `aspects`, leave `options` empty and `start` 0. The artist picks one and you are called again with it. Each aspect has `axis` (a short phrase in the artist's words), `summary` (a few plain words, at most about ten: what zooming on it would let them shape) and `thumbnail` (as for options below, showing that aspect on the element).\n   - If the query says the artist already picked the aspect, or choices so far are given, never return aspects. With choices so far, keep the given zoom axis.\n2. **Options.** Lay out the alternatives of the next level (typically two to four):\n   - When the zoom starts: the coarsest level, distinct high-level choices for the aspect, the one the artwork has now among them.\n   - Otherwise: the level just below the last choice, distinct alternatives for the finer decisions that choice is made of, within it and consistent with every choice above. Never repeat a level above.\n   - When the last choice is already as concrete as the logic gets, return no options.\n   Each option:\n   - `name`: a short name in visual terms (about six words at most), never variable or function names.\n   - `summary`: very short, a few plain words (at most about ten): what the artist sees and does there. The artist reads it at a glance next to the thumbnail.\n   - `node_ids`: only the entity and behavior nodes whose content or rules this option's tools change. Only ids that exist in the structure.\n   - `inspect`: `name`, `shows`: the option's read-only overlay of the program's actual runtime state. `tools`: `name`, `gesture` (what the artist does on the canvas), `effect` (which logic the gesture changes and how the artwork responds), `node_ids`. These are not shown to the artist; they tell the later build what to implement, so keep each to one short plain sentence.\n   - `thumbnail`: a small self-contained SVG, `<svg viewBox=\"0 0 160 100\">…</svg>`, that sketches the option: a simplified impression of the subject with the option's representation and gesture on top, so the options of a level are easy to tell apart. A few simple shapes in the artwork's palette, under about 2,500 characters, no text, no scripts, no links, no images.\n3. **Recommended.** `start` is the index of the option you recommend the artist look at first; you decide, not the artist: the one at which what they typed, or without a query the concern, is best seen and shaped.\n\nReturn `axis` (a short phrase in the artist's words naming the aspect and its subject; empty when asking), `aspects`, `options` and `start`.\n",
+  "user": "Artwork prompt:\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n\nStructure (the active preset):\n{\n  \"title\": \"흐름의 두 온도\",\n  \"concept\": \"청록빛 알갱이가 화면을 가로지르며 가까운 것끼리 함께 휜다. 타원의 방향은 지금의 물살을, 짧은 잔상은 조금 전의 물살을 보여준다.\",\n  \"entities\": [\n    {\n      \"id\": \"drift_grain\",\n      \"name\": \"물빛 알갱이\",\n      \"kind\": \"primitive\",\n      \"description\": \"보이지 않는 물살을 드러내는 작은 표식이다.\",\n      \"appearance\": \"짙은 남색 바탕 위에 가는 청록빛 타원들이 떠 있다. 밝기는 조금씩 다르고 주변은 넓게 비어 있다.\",\n      \"members\": []\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"folding_current\",\n      \"name\": \"접히는 물살\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"알갱이들이 한 줄로 정렬되지 않으면서도, 넓은 띠가 함께 휘어지는 인상을 만든다.\",\n      \"mechanism\": \"화면은 왼쪽에서 오른쪽으로 흐르고, 상하 방향의 속도는 위치와 시간에 따라 부드럽게 달라져 가까운 알갱이들이 비슷하게 휜다. 각 타원의 긴 축을 이동 방향에 맞추고, 오른쪽 밖으로 나간 알갱이는 왼쪽 밖의 새로운 높이에서 다시 들인다.\",\n      \"targets\": [\n        \"drift_grain\"\n      ]\n    },\n    {\n      \"id\": \"tide_echo\",\n      \"name\": \"물살의 잔상\",\n      \"tags\": [\n        \"temporal\",\n        \"stylistic\"\n      ],\n      \"description\": \"지금은 비어 있는 자리에도 방금 물살이 지나갔음을 남긴다.\",\n      \"mechanism\": \"알갱이의 최근 위치를 현재보다 어둡게 그린다. 오래된 흔적부터 빠르게 투명해지게 해 점들이 이어진 고정된 선처럼 보이지 않게 한다.\",\n      \"targets\": [\n        \"drift_grain\"\n      ]\n    }\n  ]\n}\n\nThe artist's concern when the lens was made:\n좀 더 무질서하게 흩어졌으면 좋겠어\n\nWhat the current lens is (the card it was built from, and the zoom level it shows, if any):\n{\n  \"title\": \"저마다 다른 몸짓\",\n  \"summary\": \"알갱이의 흔들림을 시범으로 보여 줘요.\",\n  \"node_ids\": [\n    \"folding_current\",\n    \"grain_flutter\"\n  ],\n  \"new_nodes\": [\n    {\n      \"type\": \"behavior\",\n      \"id\": \"grain_flutter\",\n      \"name\": \"제각각 흔들림\",\n      \"summary\": \"알갱이마다 다른 옆흔들림\"\n    }\n  ],\n  \"new_links\": [\n    {\n      \"kind\": \"target\",\n      \"from\": \"grain_flutter\",\n      \"to\": \"drift_grain\"\n    }\n  ],\n  \"target\": {\n    \"name\": \"함께 가는 길과 갈라지는 길\",\n    \"shows\": \"같은 순간에서 계산한 원래 물살 경로와 개별 흔들림을 더한 점선 경로\"\n  },\n  \"tools\": [\n    {\n      \"name\": \"흔들림 시범\",\n      \"interaction\": \"demonstration\",\n      \"gesture\": \"흐르는 알갱이 하나를 잡고 물살 옆으로 흔들어 봐요.\",\n      \"effect\": \"시범의 폭과 박자를 모든 알갱이에 적용하되 시작 박자를 제각각 다르게 해, 같은 물살 안에서도 움직임과 타원 방향이 갈라져요.\",\n      \"node_ids\": [\n        \"folding_current\",\n        \"grain_flutter\"\n      ]\n    }\n  ]\n}\n\nCurrent lens program:\nlet grains = [];\nlet waterTime = 0;\n\nlet flutterRule = {width:44, beat:0.4}, flutterGesture = null, flutterSelected = null;\nlet flutterPointer = null, flutterFocus = false, flutterNotice = '';\nconst flutterGhost = {width: 8, beat: 0.68};\n\nlet flutterPaused = false, flutterResumeFrame = false;\n\nfunction flutterPlaybackBox() {\n  return {x:width/2-78, y:height-60, w:156, h:44};\n}\nfunction flutterPlaybackHit(p) {\n  if (!p) return false;\n  const b = flutterPlaybackBox();\n  return p.x >= b.x && p.x <= b.x+b.w && p.y >= b.y && p.y <= b.y+b.h;\n}\nfunction flutterBindPlayback(el) {\n  el.addEventListener('pointerdown', e => {\n    if (!window.dorinLens?.overlay || e.button !== 0) return;\n    const r = el.getBoundingClientRect();\n    const p = {x:(e.clientX-r.left)*width/r.width, y:(e.clientY-r.top)*height/r.height};\n    if (flutterPlaybackHit(p)) {\n      const d = flutterGesture;\n      if (d) {\n        flutterGesture = null;\n        if (el.hasPointerCapture(d.id)) el.releasePointerCapture(d.id);\n      }\n      flutterPointer = p;\n      flutterPaused = !flutterPaused;\n      flutterResumeFrame = !flutterPaused;\n      flutterNotice = flutterPaused ? '멈춤 · 알갱이를 잡고 고정된 마름모 양옆을 왕복하세요' : '';\n      flutterFocus = false;\n      window.dorinLens?.focus([]);\n    } else if (flutterPaused && !flutterDemo()) {\n      flutterPointer = p;\n      const g = flutterNear(p);\n      if (g) flutterSelected = g;\n    } else return;\n    e.stopImmediatePropagation();\n    e.preventDefault();\n  }, true);\n}\nfunction flutterPlayback() {\n  const b = flutterPlaybackBox();\n  const hot = flutterPlaybackHit(flutterPointer) && !flutterGesture;\n  push();\n  stroke(116,237,219,hot?235:135);\n  strokeWeight(hot?1.6:1);\n  fill(5,14,32,248);\n  rect(b.x,b.y,b.w,b.h,12);\n  noStroke();\n  fill(116,237,219);\n  const x=b.x+21, y=b.y+22;\n  if (flutterPaused) triangle(x,y-7,x,y+7,x+11,y);\n  else { rect(x,y-7,4,14,1); rect(x+7,y-7,4,14,1); }\n  fill(230,247,252);\n  textFont('sans-serif');\n  textAlign(LEFT,CENTER);\n  textSize(14);\n  text(flutterPaused?'재생':'일시정지',b.x+46,y);\n  pop();\n}\n\n// [folding_current] 접히는 물살\nfunction flutterBase(px, py, time) {\n  const x = px / width, y = py / height;\n  const vx = 78 + 31 * sin(TWO_PI * (0.55 * x - 0.75 * y) + time * 0.28);\n  const fold = sin(TWO_PI * (0.92 * x + 1.25 * y) - time * 0.6 + 1.15 * sin(TWO_PI * (0.65 * x - 0.42 * y) + time * 0.34));\n  const swell = sin(TWO_PI * (1.52 * x - 0.54 * y) + time * 0.43);\n  const edge = pow(sin(PI * constrain(y, 0, 1)), 1.2);\n  return {x:vx, y:(104 * fold + 29 * swell) * edge};\n}\n\n// [grain_flutter] 제각각 흔들림\nfunction flutterVelocity(x, y, t, phase, rule) {\n  const v = flutterBase(x, y, t);\n  if (!rule) return v;\n  const w = TWO_PI / rule.beat;\n  const s = Math.min(125, w * rule.width) * cos(w*t + phase) * constrain(min(y, height-y)/42, 0, 1);\n  const h = Math.hypot(v.x,v.y);\n  return {x:v.x - 0.32*s*v.y/h, y:v.y + s*v.x/h};\n}\nfunction flutterDemo() {\n  return window.dorinLens?.overlay && window.dorinLens?.tool === 'demo';\n}\nfunction flutterNear(p) {\n  let best = 24, result = null;\n  if (!p) return null;\n  for (const g of grains) {\n    const d = Math.hypot(g.x-p.x,g.y-p.y);\n    if (d < best) {best = d; result = g;}\n  }\n  return result;\n}\nfunction flutterAdvance(t) {\n  const d = flutterGesture;\n  if (!d) return;\n  while (d.t + 1/60 <= t) {\n    d.t += 1/60;\n    const v = flutterBase(d.x,d.y,d.t);\n    d.x += v.x/60; d.y += v.y/60;\n  }\n}\nfunction flutterSample(p, stamp = performance.now()) {\n  const d = flutterGesture;\n  if (!d) return;\n  if (!d.fixed) flutterAdvance(waterTime);\n  const t = d.fixed ? (stamp - d.startStamp)/1000 : waterTime;\n  if (t - d.last < 0.025) return;\n  d.last = t;\n  const v = d.fixed || flutterBase(d.x,d.y,d.t), h = Math.hypot(v.x,v.y);\n  const side = ((p.y-d.y)*v.x - (p.x-d.x)*v.y)/h;\n  d.samples.push({t, side, x:p.x, y:p.y});\n  if (d.samples.length > 240) d.samples.shift();\n  const turns = [];\n  const a = d.samples;\n  let hi = a[0], lo = a[0], dir = 0;\n  for (const b of a) {\n    if (dir >= 0 && b.side > hi.side) hi = b;\n    if (dir <= 0 && b.side < lo.side) lo = b;\n    if (dir >= 0 && hi.side-b.side > 5) { turns.push(hi); lo = b; dir = -1; }\n    else if (dir <= 0 && b.side-lo.side > 5) { turns.push(lo); hi = b; dir = 1; }\n  }\n  const widths = [], beats = [];\n  for (let i=1;i<turns.length;i++) {\n    const beat = 2*(turns[i].t-turns[i-1].t);\n    if (beat < 0.24 || beat > 3) continue;\n    beats.push(beat); widths.push(abs(turns[i].side-turns[i-1].side)/2);\n  }\n  if (beats.length) {\n    const mid = a => a.sort((x,y)=>x-y)[Math.floor(a.length/2)];\n    const round3 = x => Math.round(x*1000)/1000;\n    flutterRule = {width:round3(constrain(mid(widths), 2, 44)), beat:round3(mid(beats))};\n    d.valid = true;\n  }\n}\nfunction flutterBind(el) {\n  el.style.touchAction = 'none';\n  const point = e => {const r=el.getBoundingClientRect(); return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear = e => {\n    if (flutterGesture && flutterGesture.id !== e.pointerId) return;\n    if (flutterGesture) flutterRule = flutterGesture.before;\n    flutterGesture = null; flutterPointer = null; flutterFocus = false;\n    window.dorinLens?.focus([]);\n  };\n  el.addEventListener('pointerdown', e => {\n    if (!flutterDemo() || flutterGesture || e.button !== 0) return;\n    flutterPointer = point(e);\n    const g = flutterNear(flutterPointer);\n    if (!g) return;\n    flutterSelected = g;\n    flutterNotice = '';\n    flutterGesture = {id:e.pointerId, x:g.x, y:g.y, t:waterTime, last:-Infinity, samples:[], before:flutterRule, valid:false, startStamp:e.timeStamp, fixed:flutterPaused ? flutterBase(g.x,g.y,waterTime) : null};\n    el.setPointerCapture(e.pointerId);\n    flutterSample(flutterPointer,e.timeStamp);\n    e.preventDefault();\n  });\n  el.addEventListener('pointermove', e => {\n    if (flutterGesture && flutterGesture.id !== e.pointerId) return;\n    flutterPointer = point(e);\n    if (flutterGesture) flutterSample(flutterPointer,e.timeStamp);\n  });\n  el.addEventListener('pointerup', e => {\n    if (flutterGesture?.id !== e.pointerId) return;\n    flutterSample(point(e),e.timeStamp);\n    flutterNotice = flutterGesture.valid ? (flutterPaused ? '점선에 반영 중 · 재생하면 모든 알갱이에 보여요' : '시범 반영 중 · 다른 시범으로 바꿀 수 있어요') : '폭과 박자를 읽을 수 있게 두세 번 왕복해 보세요';\n    flutterGesture = null;\n  });\n  el.addEventListener('pointercancel', clear);\n  el.addEventListener('pointerleave', () => { if (!flutterGesture) flutterPointer = null; });\n  const disengage = () => {\n    // End the gesture without changing the rule already being previewed.\n    flutterGesture = null; flutterPointer = null; flutterFocus = false;\n    window.dorinLens?.focus([]);\n  };\n  window.addEventListener('dorinlens:tool', disengage);\n  window.addEventListener('dorinlens:overlay', disengage);\n}\nfunction flutterPath(g, rule, dashed) {\n  let x=g.x, y=g.y;\n  const dt=1/60;\n  for (let k=1;k<=48;k++) {\n    const v=flutterVelocity(x,y,waterTime+k*dt,g.flutterPhase,rule);\n    const nx=x+v.x*dt, ny=y+v.y*dt;\n    if (nx > width+18) break;\n    if (!dashed || k%4<2) line(x,y,nx,ny);\n    x=nx; y=ny;\n  }\n}\nfunction flutterOverlay() {\n  const demo=flutterDemo(), hovered=flutterNear(flutterPointer);\n  const focus=!!(demo && (hovered || flutterGesture));\n  if (focus !== flutterFocus) {\n    flutterFocus=focus;\n    window.dorinLens?.focus(focus ? ['grain_flutter'] : []);\n  }\n  const chosen=flutterGesture ? flutterSelected : hovered || flutterSelected;\n  const eligible=grains.filter(g=>g.x>20 && g.x<width-95 && g.y>20 && g.y<height-65);\n  const picks=chosen && chosen.x>=0 && chosen.x<=width ? [chosen,...eligible.filter(g=>g!==chosen && Math.hypot(g.x-chosen.x,g.y-chosen.y)<110).sort((a,b)=>Math.hypot(a.x-chosen.x,a.y-chosen.y)-Math.hypot(b.x-chosen.x,b.y-chosen.y)).slice(0,4)] : eligible.filter((_,i)=>i%Math.max(1,Math.floor(eligible.length/8))===0).slice(0,8);\n  push();\n  noFill();\n  for (const g of picks) {\n    const a=g===chosen?235:115;\n    strokeWeight(g===chosen?1.8:1);\n    stroke(116,237,219,a); flutterPath(g,null,false);\n    stroke(255,183,116,a); flutterPath(g,flutterRule || flutterGhost,true);\n    stroke(230,247,252,a); circle(g.x,g.y,g===chosen?13:6);\n  }\n  const d=flutterGesture;\n  if (d) {\n    strokeWeight(1.5); stroke(255,183,116,160);\n    beginShape(); for (const p of d.samples) vertex(p.x,p.y); endShape();\n    const v=flutterBase(d.x,d.y,d.t), h=Math.hypot(v.x,v.y);\n    const nx=-v.y/h, ny=v.x/h;\n    const span=flutterRule?.width || flutterGhost.width;\n    stroke(255,204,153,210);\n    line(d.x-span*nx,d.y-span*ny,d.x+span*nx,d.y+span*ny);\n    quad(d.x-5,d.y,d.x,d.y-5,d.x+5,d.y,d.x,d.y+5);\n    if (flutterPointer) line(d.x,d.y,flutterPointer.x,flutterPointer.y);\n  }\n  noStroke(); fill(5,14,32,235); rect(14,14,456, demo?89:65,9);\n  textFont('sans-serif'); textSize(13);\n  fill(116,237,219); text('━━  접히는 물살 · 원래 길',26,37);\n  fill(255,183,116); text('┄┄  제각각 흔들림 · '+(flutterRule?'시범을 더한 길':'미적용 후보'),26,59);\n  fill(215,231,243);\n  text(flutterRule ? '흔들림 폭 '+flutterRule.width+' px · 한 왕복 '+flutterRule.beat+'초 · 출발 박자는 저마다 다름' : '같은 자리와 순간에서 출발하는 두 길',26,78);\n  if (demo) text(d ? (d.valid?'시범 반영 중 · 놓아서 마치기':'마름모를 기준으로 양옆을 왕복하세요') : (flutterNotice || '가까운 알갱이를 잡아 시범을 시작하세요'),26,96);\n  pop();\n}\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    const g = new DriftGrain(random(-18, width + 18), random(height));\n    g.flutterPhase = (i * 0.61803398875 % 1) * TWO_PI;\n    grains.push(g);\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'함께 가는 길과 갈라지는 길', hint:'알갱이에 가까이 다가가 두 길을 비교하고, 아래 버튼으로 흐름을 멈추거나 이으세요.', node_ids:['folding_current','grain_flutter']},\n    {id:'demo', name:'흔들림 시범', hint:'재생 중에도 멈춘 중에도 알갱이를 잡고 마름모 양옆을 두세 번 왕복한 뒤 놓으세요.', node_ids:['folding_current','grain_flutter']}\n  ]);\n  if (window.dorinLens) {\n    window.dorinLens.capture = () => ({flutter:flutterRule ? {...flutterRule} : null});\n    window.dorinLens.restore = s => { if (s && Object.prototype.hasOwnProperty.call(s,'flutter')) flutterRule = s.flutter ? {...s.flutter} : null; };\n  }\n  flutterBind(canvas.elt);\n  flutterBindPlayback(canvas.elt);\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  const advancing = !flutterPaused && !flutterResumeFrame;\n  flutterResumeFrame = false;\n  if (advancing) waterTime += dt;\n  background(5, 14, 32);\n  if (advancing) for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n  if (advancing && flutterGesture) flutterAdvance(waterTime);\n  if (window.dorinLens?.overlay) {\n    flutterOverlay();\n    flutterPlayback();\n  }\n}\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.angle = 0;\n    this.length = random(5, 12);\n    this.thickness = random(1.25, 2.5);\n    this.light = pow(random(), 1.7);\n    this.history = [];\n    this.nextEcho = 0;\n  }\n\n  paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    fill(45 + 92 * this.light, 158 + 75 * this.light, 157 + 60 * this.light,\n         (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }\n}\n\n// [folding_current] 접히는 물살\nfunction foldingCurrent(grain, dt, time) {\n  const v = flutterVelocity(grain.x, grain.y, time, grain.flutterPhase, flutterRule);\n  grain.x += v.x * dt;\n  grain.y += v.y * dt;\n  grain.angle = atan2(v.y, v.x);\n  if (grain.x > width + 18) {\n    const previousHeight = grain.y;\n    grain.x = -18;\n    grain.y = (previousHeight + random(0.18, 0.82) * height) % height;\n  }\n}\n\n// [tide_echo] 물살의 잔상\n// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  if (!flutterPaused) while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (!flutterPaused && time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}\n\nWhat the artist has set in the current lens:\n{\"flutter\":{\"width\":19.543,\"beat\":0.871}}\n\nZoom query:\nnone (zoom on the current lens's concern)\n\nZoom axis:\nnot chosen yet\n\nChoices so far (coarsest first):\nnone (the zoom starts: lay out the coarsest level)\n",
+  "duration_ms": 10641,
+  "usage": {
+    "input_tokens": 8586,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 8583,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 8583,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 815,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 9401
+  },
+  "response_id": "resp_0a35344e79d7c049006b1f7ab0c83c87d086f0c3b9dba155a6",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0a35344e79d7c049006b1f7ab0c83c87d086f0c3b9dba155a6",
+    "object": "response",
+    "created_at": 1797225136,
+    "completed_at": 1797225146,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_0a35344e79d7c049006b1f7ab1907c87d094ec9b80d18dc062",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"axis\": \"\",\n  \"aspects\": [\n    {\n      \"axis\": \"알갱이가 물살에서 벗어나는 폭\",\n      \"summary\": \"나란히 흐르는 길이 옆으로 얼마나 벌어질지 빚어요.\",\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#050e20\\\"/><path d=\\\"M15 70Q77 23 145 46\\\" fill=\\\"none\\\" stroke=\\\"#74eddb\\\" stroke-width=\\\"2\\\"/><path d=\\\"M15 70Q43 26 76 52T145 25M15 70Q56 69 77 46T145 67\\\" fill=\\\"none\\\" stroke=\\\"#ffb774\\\" stroke-width=\\\"2\\\" stroke-dasharray=\\\"4 4\\\"/><path d=\\\"M117 25V65m-4-35 4-5 4 5m-8 30 4 5 4-5\\\" fill=\\\"none\\\" stroke=\\\"#e6f7fc\\\"/><circle cx=\\\"15\\\" cy=\\\"70\\\" r=\\\"3\\\" fill=\\\"#74eddb\\\"/></svg>\"\n    },\n    {\n      \"axis\": \"알갱이 하나의 흔들림 박자\",\n      \"summary\": \"한 알갱이가 언제, 얼마나 자주 방향을 바꿀지 정해요.\",\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#050e20\\\"/><path d=\\\"M14 51H147\\\" stroke=\\\"#74eddb\\\" opacity=\\\".55\\\"/><path d=\\\"M14 51Q28 16 42 51T70 51T98 51T126 51T146 51\\\" fill=\\\"none\\\" stroke=\\\"#ffb774\\\" stroke-width=\\\"2\\\"/><g fill=\\\"#e6f7fc\\\"><circle cx=\\\"28\\\" cy=\\\"33.5\\\" r=\\\"3\\\"/><circle cx=\\\"56\\\" cy=\\\"68.5\\\" r=\\\"3\\\"/><circle cx=\\\"84\\\" cy=\\\"33.5\\\" r=\\\"3\\\"/></g><path d=\\\"M28 80v7m0-3h56m0-4v7\\\" fill=\\\"none\\\" stroke=\\\"#e6f7fc\\\"/></svg>\"\n    },\n    {\n      \"axis\": \"이웃 알갱이끼리 박자가 어긋나는 방식\",\n      \"summary\": \"가까운 알갱이들이 함께 꺾일지 따로 꺾일지 정해요.\",\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#050e20\\\"/><g fill=\\\"none\\\" stroke=\\\"#ffb774\\\" stroke-width=\\\"2\\\" stroke-dasharray=\\\"4 3\\\"><path d=\\\"M27 37Q52 9 77 37T139 32\\\"/><path d=\\\"M27 51Q53 69 76 46T139 55\\\"/><path d=\\\"M27 65Q52 63 76 77T139 69\\\"/></g><g fill=\\\"#74eddb\\\"><ellipse cx=\\\"26\\\" cy=\\\"37\\\" rx=\\\"6\\\" ry=\\\"2\\\" transform=\\\"rotate(-25 26 37)\\\"/><ellipse cx=\\\"26\\\" cy=\\\"51\\\" rx=\\\"6\\\" ry=\\\"2\\\" transform=\\\"rotate(18 26 51)\\\"/><ellipse cx=\\\"26\\\" cy=\\\"65\\\" rx=\\\"6\\\" ry=\\\"2\\\"/></g><path d=\\\"M17 34H12V68H17\\\" fill=\\\"none\\\" stroke=\\\"#e6f7fc\\\"/></svg>\"\n    }\n  ],\n  \"options\": [],\n  \"start\": 0\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "lens_zoom",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "axis",
+            "aspects",
+            "options",
+            "start"
+          ],
+          "properties": {
+            "axis": {
+              "type": "string"
+            },
+            "aspects": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "axis",
+                  "summary",
+                  "thumbnail"
+                ],
+                "properties": {
+                  "axis": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "thumbnail": {
+                    "type": "string",
+                    "description": "<svg viewBox=\"0 0 160 100\">…</svg>"
+                  }
+                }
+              }
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "summary",
+                  "node_ids",
+                  "inspect",
+                  "tools",
+                  "thumbnail"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "node_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "inspect": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "shows"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "shows": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "gesture",
+                        "effect",
+                        "node_ids"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "gesture": {
+                          "type": "string",
+                          "description": "What the artist does on the canvas."
+                        },
+                        "effect": {
+                          "type": "string",
+                          "description": "Which logic the gesture changes and how the artwork responds."
+                        },
+                        "node_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "thumbnail": {
+                    "type": "string",
+                    "description": "<svg viewBox=\"0 0 160 100\">…</svg>"
+                  }
+                }
+              },
+              "description": "The options of the next level; empty when nothing finer exists."
+            },
+            "start": {
+              "type": "integer",
+              "description": "Index into options of the option recommended to look at first."
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 8586,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 8583,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 8583,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 815,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 9401
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "axis": "",
+    "aspects": [
+      {
+        "axis": "알갱이가 물살에서 벗어나는 폭",
+        "summary": "나란히 흐르는 길이 옆으로 얼마나 벌어질지 빚어요.",
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><path d=\"M15 70Q77 23 145 46\" fill=\"none\" stroke=\"#74eddb\" stroke-width=\"2\"/><path d=\"M15 70Q43 26 76 52T145 25M15 70Q56 69 77 46T145 67\" fill=\"none\" stroke=\"#ffb774\" stroke-width=\"2\" stroke-dasharray=\"4 4\"/><path d=\"M117 25V65m-4-35 4-5 4 5m-8 30 4 5 4-5\" fill=\"none\" stroke=\"#e6f7fc\"/><circle cx=\"15\" cy=\"70\" r=\"3\" fill=\"#74eddb\"/></svg>"
+      },
+      {
+        "axis": "알갱이 하나의 흔들림 박자",
+        "summary": "한 알갱이가 언제, 얼마나 자주 방향을 바꿀지 정해요.",
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><path d=\"M14 51H147\" stroke=\"#74eddb\" opacity=\".55\"/><path d=\"M14 51Q28 16 42 51T70 51T98 51T126 51T146 51\" fill=\"none\" stroke=\"#ffb774\" stroke-width=\"2\"/><g fill=\"#e6f7fc\"><circle cx=\"28\" cy=\"33.5\" r=\"3\"/><circle cx=\"56\" cy=\"68.5\" r=\"3\"/><circle cx=\"84\" cy=\"33.5\" r=\"3\"/></g><path d=\"M28 80v7m0-3h56m0-4v7\" fill=\"none\" stroke=\"#e6f7fc\"/></svg>"
+      },
+      {
+        "axis": "이웃 알갱이끼리 박자가 어긋나는 방식",
+        "summary": "가까운 알갱이들이 함께 꺾일지 따로 꺾일지 정해요.",
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><g fill=\"none\" stroke=\"#ffb774\" stroke-width=\"2\" stroke-dasharray=\"4 3\"><path d=\"M27 37Q52 9 77 37T139 32\"/><path d=\"M27 51Q53 69 76 46T139 55\"/><path d=\"M27 65Q52 63 76 77T139 69\"/></g><g fill=\"#74eddb\"><ellipse cx=\"26\" cy=\"37\" rx=\"6\" ry=\"2\" transform=\"rotate(-25 26 37)\"/><ellipse cx=\"26\" cy=\"51\" rx=\"6\" ry=\"2\" transform=\"rotate(18 26 51)\"/><ellipse cx=\"26\" cy=\"65\" rx=\"6\" ry=\"2\"/></g><path d=\"M17 34H12V68H17\" fill=\"none\" stroke=\"#e6f7fc\"/></svg>"
+      }
+    ],
+    "options": [],
+    "start": 0
+  },
+  "app_meta": {
+    "label": "Lens: zoom",
+    "presetId": "shallow_current",
+    "index": 1,
+    "query": "",
+    "picked": false,
+    "zoomId": "hhkhbqggtaa",
+    "base_state": "{\"flutter\":{\"width\":19.543,\"beat\":0.871}}"
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "흐름의 두 온도",
+      "concept": "유기적인 흐름을 입자 하나의 불규칙한 움직임이 아니라, 가까운 입자들이 한동안 같은 방향을 나누다가 다시 흩어지는 모습으로 해석한다. 첫 번째 흐름은 얕은 물살처럼 넓게 접히고, 두 번째 흐름은 살아 있는 군집처럼 모였다 풀린다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "drift_grain",
+            "name": "물빛 알갱이",
+            "kind": "primitive",
+            "description": "보이지 않는 물살을 드러내는 작은 표식이다.",
+            "appearance": "짙은 남색 바탕 위에 가는 청록빛 타원들이 떠 있다. 밝기는 조금씩 다르고 주변은 넓게 비어 있다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#091722');\n  noStroke();\n  for (let i = 0; i < 15; i++) {\n    fill(107, 225, 207, 85 + i * 10);\n    let x = 25 + i * 8;\n    let y = 80 + 19 * sin(i * 0.43);\n    ellipse(x, y, 6, 2.4);\n  }\n}"
+          },
+          {
+            "id": "breath_mote",
+            "name": "온기 입자",
+            "kind": "primitive",
+            "description": "모였다 흩어지는 군집 속에서도 각각의 위치를 읽을 수 있게 하는 작은 불빛이다.",
+            "appearance": "짙은 남색 바탕에 살구색과 연한 산호색의 작은 원들이 떠 있다. 드문 크림색 점이 그 사이에서 밝게 보인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#091722');\n  randomSeed(24);\n  noStroke();\n  let shades = ['#ee9b83', '#ffb58d', '#ffe3b5'];\n  for (let i = 0; i < 48; i++) {\n    let x = randomGaussian(80, 21);\n    let y = randomGaussian(80, 17);\n    fill(shades[i % 11 === 0 ? 2 : i % 2]);\n    circle(x, y, random(1.5, 4));\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "folding_current",
+            "name": "접히는 물살",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "알갱이들이 한 줄로 정렬되지 않으면서도, 넓은 띠가 함께 휘어지는 인상을 만든다.",
+            "mechanism": "화면은 왼쪽에서 오른쪽으로 흐르고, 상하 방향의 속도는 위치와 시간에 따라 부드럽게 달라져 가까운 알갱이들이 비슷하게 휜다. 각 타원의 긴 축을 이동 방향에 맞추고, 오른쪽 밖으로 나간 알갱이는 왼쪽 밖의 새로운 높이에서 다시 들인다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(12);\n  for (let i = 0; i < 135; i++) grains.push([random(-8, 168), random(38, 122)]);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  for (let p of grains) {\n    let dy = 0.65 * sin(p[0] * 0.044 + p[1] * 0.035 - frameCount * 0.018);\n    p[0] += 0.85;\n    p[1] += dy;\n    if (p[0] > 168) { p[0] = -8; p[1] = random(38, 122); }\n    push();\n    translate(p[0], p[1]);\n    rotate(atan2(dy, 0.85));\n    fill(107, 225, 207, 155);\n    ellipse(0, 0, 5, 1.8);\n    pop();\n  }\n}"
+          },
+          {
+            "id": "tide_echo",
+            "name": "물살의 잔상",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "지금은 비어 있는 자리에도 방금 물살이 지나갔음을 남긴다.",
+            "mechanism": "알갱이의 최근 위치를 현재보다 어둡게 그린다. 오래된 흔적부터 빠르게 투명해지게 해 점들이 이어진 고정된 선처럼 보이지 않게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  for (let i = 0; i < 4; i++) {\n    for (let age = 14; age >= 0; age--) {\n      let x = 18 + (frameCount * 0.9 + i * 23 - age * 2 + 130) % 130;\n      let y = 52 + i * 16 + 10 * sin(x * 0.06 + i * 0.3);\n      fill(107, 225, 207, 220 * pow(1 - age / 15, 2));\n      ellipse(x, y, 5, 2);\n    }\n  }\n}"
+          },
+          {
+            "id": "breath_bloom",
+            "name": "군집의 숨",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "촘촘한 핵과 성긴 주변부가 서로 다른 박자로 움직이면서 군집에 숨결을 준다.",
+            "mechanism": "입자마다 군집 중심에서 떨어진 기준 거리와 각도를 주고, 중심은 화면 안쪽에서 천천히 떠다니게 한다. 거리는 이웃끼리 비슷한 위상으로 늘었다 줄고, 각도는 바깥쪽 입자일수록 조금 더 늦게 돌아 모양이 비틀리게 한다.",
+            "thumbnail_code": "let motes = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(7);\n  for (let i = 0; i < 94; i++) motes.push([random(TWO_PI), 8 + 40 * sq(random()), random(1.5, 3.6)]);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  let t = frameCount * 0.026;\n  for (let [a, r, d] of motes) {\n    let reach = r * (0.81 + 0.34 * sin(t - r * 0.055 + 0.65 * cos(a)));\n    let turn = a + 0.4 * sin(t - r * 0.04);\n    fill(d > 3.4 ? '#ffe3b5' : '#ffad90');\n    circle(80 + 10 * sin(t * 0.47) + reach * cos(turn), 80 + 8 * cos(t * 0.61) + reach * sin(turn), d);\n  }\n}"
+          },
+          {
+            "id": "quiet_glints",
+            "name": "드문 반짝임",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "흔적을 쌓는 대신 몇몇 입자가 잠깐 눈에 띄게 해, 사라지는 빛을 따라 보게 한다.",
+            "mechanism": "각 입자의 밝기는 서로 다른 느린 주기로 오르내린다. 대부분의 시간에는 희미하게 유지하고 주기의 꼭대기에서만 잠깐 밝히며, 이전 위치는 그리지 않는다.",
+            "thumbnail_code": "let sparks = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(44);\n  for (let i = 0; i < 50; i++) sparks.push([random(19, 141), random(52, 108), random(TWO_PI), random(0.7, 1.3)]);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  for (let [x, y, phase, pace] of sparks) {\n    let glint = pow(0.5 + 0.5 * sin(frameCount * 0.035 * pace + phase), 7);\n    fill(145, 237, 217, 45 + 210 * glint);\n    ellipse(x, y, 5, 2);\n  }\n}"
+          },
+          {
+            "id": "split_breath",
+            "name": "갈라지는 숨",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "하나의 몸처럼 보이던 군집이 두 덩어리로 갈라졌다가 다시 섞인다.",
+            "mechanism": "입자를 화면 중앙에서 나란히 움직이는 두 중심에 번갈아 배정하고 각 중심 주변을 느슨하게 돌게 한다. 두 중심의 간격을 천천히 벌렸다가 겹칠 만큼 좁힌 뒤, 겹칠 때 일부 입자의 소속을 서로 바꾼다.",
+            "thumbnail_code": "let motes = [], swapped = false;\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(61);\n  for (let i = 0; i < 76; i++) motes.push([i % 2 ? 1 : -1, random(TWO_PI), random(3, 23)]);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  let t = frameCount * 0.025;\n  let gap = 32 * sq(sin(t));\n  if (gap < 0.05 && !swapped) {\n    for (let i = 0; i < motes.length; i += 3) motes[i][0] *= -1;\n    swapped = true;\n  }\n  if (gap > 2) swapped = false;\n  for (let [side, a, r] of motes) {\n    fill('#ffad90');\n    circle(80 + side * gap + r * cos(a + t * 0.4), 80 + r * sin(a + t * 0.4), 2.5);\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "no_wake",
+            "description": "잔상을 드문 반짝임으로 바꾼다. 이어진 물살보다 암전 속에서 잠깐씩 보이는 개별 입자에 시선이 머문다.",
+            "replaces": [
+              "tide_echo"
+            ],
+            "with": [
+              "quiet_glints"
+            ],
+            "links": []
+          },
+          {
+            "id": "two_centers",
+            "description": "한 군집의 수축과 팽창을 두 군집의 이별과 재회로 바꾼다. 만날 때마다 일부 입자가 섞여 다음 분리는 이전과 조금 다르다.",
+            "replaces": [
+              "breath_bloom"
+            ],
+            "with": [
+              "split_breath"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "shallow_current",
+          "name": "얕은 물살",
+          "concept": "청록빛 알갱이가 화면을 가로지르며 가까운 것끼리 함께 휜다. 타원의 방향은 지금의 물살을, 짧은 잔상은 조금 전의 물살을 보여준다.",
+          "entities": [
+            {
+              "id": "drift_grain",
+              "members": [],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "folding_current",
+              "targets": [
+                "drift_grain"
+              ],
+              "override": {}
+            },
+            {
+              "id": "tide_echo",
+              "targets": [
+                "drift_grain"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "warm_breath",
+          "name": "온기의 숨",
+          "concept": "따뜻한 점들이 화면 한가운데서 서서히 모였다가 빈 공간으로 부풀어 오른다. 바깥쪽 점들이 안쪽과 다른 박자로 돌아, 군집이 한 덩어리로 확대되는 대신 자세를 바꾸는 것처럼 보인다.",
+          "entities": [
+            {
+              "id": "breath_mote",
+              "members": [],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "breath_bloom",
+              "targets": [
+                "breath_mote"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "shallow_current",
+    "outputs": {
+      "shallow_current": {
+        "code": "let grains = [];\nlet waterTime = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    grains.push(new DriftGrain(random(-18, width + 18), random(height)));\n  }\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  waterTime += dt;\n  background(5, 14, 32);\n  for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n}\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.angle = 0;\n    this.length = random(5, 12);\n    this.thickness = random(1.25, 2.5);\n    this.light = pow(random(), 1.7);\n    this.history = [];\n    this.nextEcho = 0;\n  }\n\n  paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    fill(45 + 92 * this.light, 158 + 75 * this.light, 157 + 60 * this.light,\n         (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }\n}\n\n// [folding_current] 접히는 물살\nfunction foldingCurrent(grain, dt, time) {\n  const x = grain.x / width;\n  const y = grain.y / height;\n  const vx = 78 + 31 * sin(TWO_PI * (0.55 * x - 0.75 * y) + time * 0.28);\n  const fold = sin(TWO_PI * (0.92 * x + 1.25 * y) - time * 0.6\n                   + 1.15 * sin(TWO_PI * (0.65 * x - 0.42 * y) + time * 0.34));\n  const swell = sin(TWO_PI * (1.52 * x - 0.54 * y) + time * 0.43);\n  const edge = pow(sin(PI * constrain(y, 0, 1)), 1.2);\n  const vy = (104 * fold + 29 * swell) * edge;\n  grain.x += vx * dt;\n  grain.y += vy * dt;\n  grain.angle = atan2(vy, vx);\n  if (grain.x > width + 18) {\n    const previousHeight = grain.y;\n    grain.x = -18;\n    grain.y = (previousHeight + random(0.18, 0.82) * height) % height;\n  }\n}\n\n// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}",
+        "notes": "별도 조작 없이 재생됩니다. 밝은 타원은 현재 물살의 방향을, 그 뒤의 어두운 잔상은 직전의 방향을 보여줍니다. 잔상은 약 0.24초 안에 사라집니다."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "shallow_current": {
+        "folding_current": {
+          "x": -7,
+          "y": -1
+        },
+        "tide_echo": {
+          "x": -18.98979591836735,
+          "y": 299.4421768707483
+        },
+        "drift_grain": {
+          "x": 330,
+          "y": 125
+        }
+      },
+      "warm_breath": {
+        "breath_bloom": {
+          "x": 0,
+          "y": 0
+        },
+        "breath_mote": {
+          "x": 330,
+          "y": 0
+        }
+      }
+    },
+    "lens": {
+      "presetId": "shallow_current",
+      "concern": "좀 더 무질서하게 흩어졌으면 좋겠어",
+      "annotation": null,
+      "analysis": "가까운 알갱이들이 같은 물살을 타고 띠처럼 함께 휘는데, 그 정돈된 느낌을 풀어 좀 더 제각각 흩어지게 하고 싶으신 것 같아요.",
+      "cards": [
+        {
+          "title": "큰 물결 잘게 접기",
+          "summary": "물살 화살표를 모아 큰 굽이를 잘게 나눠요.",
+          "node_ids": [
+            "folding_current"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "target": {
+            "name": "나란히 흐르는 물살",
+            "shows": "현재 물살의 방향과 속도, 같은 쪽으로 휘는 구간"
+          },
+          "tools": [
+            {
+              "name": "물결 압축",
+              "interaction": "direct manipulation",
+              "gesture": "물살이 위나 아래로 꺾이는 지점 사이의 손잡이를 좁혀요.",
+              "effect": "화면 전체에서 큰 물결의 간격이 좁아져 가까운 알갱이도 더 자주 다른 쪽으로 휘어요.",
+              "node_ids": [
+                "folding_current"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><path d=\"M12 52 Q47 14 80 52 T148 52\" fill=\"none\" stroke=\"#428d97\"/><path d=\"M12 57 Q29 30 46 57 T80 57 T114 57 T148 57\" fill=\"none\" stroke=\"#8ef2da\" stroke-dasharray=\"4 3\"/><path d=\"M40 81h23l-6-5m6 5-6 5m63-5H97l6-5m-6 5 6 5\" fill=\"none\" stroke=\"#b2fbea\"/></svg>"
+        },
+        {
+          "title": "저마다 다른 몸짓",
+          "summary": "알갱이의 흔들림을 시범으로 보여 줘요.",
+          "node_ids": [
+            "folding_current",
+            "grain_flutter"
+          ],
+          "new_nodes": [
+            {
+              "type": "behavior",
+              "id": "grain_flutter",
+              "name": "제각각 흔들림",
+              "summary": "알갱이마다 다른 옆흔들림"
+            }
+          ],
+          "new_links": [
+            {
+              "kind": "target",
+              "from": "grain_flutter",
+              "to": "drift_grain"
+            }
+          ],
+          "target": {
+            "name": "함께 가는 길과 갈라지는 길",
+            "shows": "같은 순간에서 계산한 원래 물살 경로와 개별 흔들림을 더한 점선 경로"
+          },
+          "tools": [
+            {
+              "name": "흔들림 시범",
+              "interaction": "demonstration",
+              "gesture": "흐르는 알갱이 하나를 잡고 물살 옆으로 흔들어 봐요.",
+              "effect": "시범의 폭과 박자를 모든 알갱이에 적용하되 시작 박자를 제각각 다르게 해, 같은 물살 안에서도 움직임과 타원 방향이 갈라져요.",
+              "node_ids": [
+                "folding_current",
+                "grain_flutter"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><path d=\"M14 53Q75 29 148 55\" fill=\"none\" stroke=\"#52999d\"/><g fill=\"none\" stroke=\"#81e7cd\" stroke-dasharray=\"4 3\"><path d=\"M23 50Q45 11 62 36T101 29T149 31\"/><path d=\"M23 50Q49 77 68 60T111 76T149 63\"/></g><circle cx=\"23\" cy=\"50\" r=\"4\" fill=\"#c3ffed\"/></svg>"
+        },
+        {
+          "title": "띠 사이에 씨 뿌리기",
+          "summary": "빈 높이에 점을 찍어 새 물길을 열어요.",
+          "node_ids": [
+            "folding_current"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "target": {
+            "name": "알갱이가 다시 들어오는 자리",
+            "shows": "왼쪽 가장자리의 최근 유입점과 화면 높이별 알갱이 밀도"
+          },
+          "tools": [
+            {
+              "name": "입구 씨 뿌리기",
+              "interaction": "sketch",
+              "gesture": "화면 어디서든 알갱이가 더 들어왔으면 하는 높이에 점을 찍어요.",
+              "effect": "나간 높이에 따라 돌아오던 규칙 대신, 찍은 높이 주변에 다음 알갱이들이 더 자주 들어와요. 이미 흐르는 알갱이는 그대로 둬요.",
+              "node_ids": [
+                "folding_current"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><path d=\"M20 10v80\" stroke=\"#5599a3\"/><g fill=\"#7dedcb\"><circle cx=\"20\" cy=\"21\" r=\"3\"/><circle cx=\"20\" cy=\"48\" r=\"3\"/><circle cx=\"20\" cy=\"76\" r=\"3\"/><circle cx=\"58\" cy=\"25\" r=\"2\"/><circle cx=\"79\" cy=\"51\" r=\"2\"/><circle cx=\"47\" cy=\"74\" r=\"2\"/><circle cx=\"134\" cy=\"40\" r=\"2\"/></g><path d=\"M24 21h77M24 48h32m-32 28h93\" stroke=\"#7dedcb\" stroke-dasharray=\"3 6\" opacity=\".65\"/></svg>"
+        },
+        {
+          "title": "끊어지는 잔상",
+          "summary": "잔상 일부를 문질러 띠를 점처럼 끊어요.",
+          "node_ids": [
+            "tide_echo"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "target": {
+            "name": "지나간 자국의 밝기",
+            "shows": "실제 잔상의 위치와 나이, 각 자국에 적용되는 밝기 곡선"
+          },
+          "tools": [
+            {
+              "name": "잔상 문지르기",
+              "interaction": "sketch",
+              "gesture": "알갱이 뒤에서 지우고 싶은 잔상 조각들을 문질러요.",
+              "effect": "문지른 자국의 나이대에 해당하는 밝기를 모든 잔상에서 낮춰 자국 사이에 틈을 만들어요. 물살은 그대로예요.",
+              "node_ids": [
+                "tide_echo"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><g fill=\"#6de9ca\"><ellipse cx=\"131\" cy=\"42\" rx=\"8\" ry=\"2\"/><ellipse cx=\"110\" cy=\"44\" rx=\"6\" ry=\"2\" opacity=\".5\"/><ellipse cx=\"64\" cy=\"51\" rx=\"5\" ry=\"2\" opacity=\".28\"/><ellipse cx=\"42\" cy=\"56\" rx=\"5\" ry=\"2\" opacity=\".16\"/></g><path d=\"M83 25q-15 15 7 23t-7 25\" fill=\"none\" stroke=\"#c2ffef\" stroke-width=\"5\" opacity=\".55\"/></svg>"
+        }
+      ],
+      "built": {
+        "1": {
+          "explanation": "이제 일시정지 상태에서도 ‘흔들림 시범’에서 알갱이를 잡고, 고정된 마름모를 가로질러 두세 번 왕복할 수 있어요. 알갱이와 잔상은 그대로 멈춰 있고, 손짓에서 읽은 폭과 박자는 점선 경로에 즉시 나타나며 재생하면 모든 알갱이에서 미리 볼 수 있어요. ‘적용’ 전에는 확정되지 않아요.",
+          "edits": [
+            {
+              "target": "flutterRule",
+              "code": "let flutterRule = {width:44, beat:0.4}, flutterGesture = null, flutterSelected = null;"
+            },
+            {
+              "target": "flutterBindPlayback",
+              "code": "function flutterBindPlayback(el) {\n  el.addEventListener('pointerdown', e => {\n    if (!window.dorinLens?.overlay || e.button !== 0) return;\n    const r = el.getBoundingClientRect();\n    const p = {x:(e.clientX-r.left)*width/r.width, y:(e.clientY-r.top)*height/r.height};\n    if (flutterPlaybackHit(p)) {\n      const d = flutterGesture;\n      if (d) {\n        flutterGesture = null;\n        if (el.hasPointerCapture(d.id)) el.releasePointerCapture(d.id);\n      }\n      flutterPointer = p;\n      flutterPaused = !flutterPaused;\n      flutterResumeFrame = !flutterPaused;\n      flutterNotice = flutterPaused ? '멈춤 · 알갱이를 잡고 고정된 마름모 양옆을 왕복하세요' : '';\n      flutterFocus = false;\n      window.dorinLens?.focus([]);\n    } else if (flutterPaused && !flutterDemo()) {\n      flutterPointer = p;\n      const g = flutterNear(p);\n      if (g) flutterSelected = g;\n    } else return;\n    e.stopImmediatePropagation();\n    e.preventDefault();\n  }, true);\n}"
+            },
+            {
+              "target": "flutterSample",
+              "code": "function flutterSample(p, stamp = performance.now()) {\n  const d = flutterGesture;\n  if (!d) return;\n  if (!d.fixed) flutterAdvance(waterTime);\n  const t = d.fixed ? (stamp - d.startStamp)/1000 : waterTime;\n  if (t - d.last < 0.025) return;\n  d.last = t;\n  const v = d.fixed || flutterBase(d.x,d.y,d.t), h = Math.hypot(v.x,v.y);\n  const side = ((p.y-d.y)*v.x - (p.x-d.x)*v.y)/h;\n  d.samples.push({t, side, x:p.x, y:p.y});\n  if (d.samples.length > 240) d.samples.shift();\n  const turns = [];\n  const a = d.samples;\n  let hi = a[0], lo = a[0], dir = 0;\n  for (const b of a) {\n    if (dir >= 0 && b.side > hi.side) hi = b;\n    if (dir <= 0 && b.side < lo.side) lo = b;\n    if (dir >= 0 && hi.side-b.side > 5) { turns.push(hi); lo = b; dir = -1; }\n    else if (dir <= 0 && b.side-lo.side > 5) { turns.push(lo); hi = b; dir = 1; }\n  }\n  const widths = [], beats = [];\n  for (let i=1;i<turns.length;i++) {\n    const beat = 2*(turns[i].t-turns[i-1].t);\n    if (beat < 0.24 || beat > 3) continue;\n    beats.push(beat); widths.push(abs(turns[i].side-turns[i-1].side)/2);\n  }\n  if (beats.length) {\n    const mid = a => a.sort((x,y)=>x-y)[Math.floor(a.length/2)];\n    const round3 = x => Math.round(x*1000)/1000;\n    flutterRule = {width:round3(constrain(mid(widths), 2, 44)), beat:round3(mid(beats))};\n    d.valid = true;\n  }\n}"
+            },
+            {
+              "target": "flutterBind",
+              "code": "function flutterBind(el) {\n  el.style.touchAction = 'none';\n  const point = e => {const r=el.getBoundingClientRect(); return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear = e => {\n    if (flutterGesture && flutterGesture.id !== e.pointerId) return;\n    if (flutterGesture) flutterRule = flutterGesture.before;\n    flutterGesture = null; flutterPointer = null; flutterFocus = false;\n    window.dorinLens?.focus([]);\n  };\n  el.addEventListener('pointerdown', e => {\n    if (!flutterDemo() || flutterGesture || e.button !== 0) return;\n    flutterPointer = point(e);\n    const g = flutterNear(flutterPointer);\n    if (!g) return;\n    flutterSelected = g;\n    flutterNotice = '';\n    flutterGesture = {id:e.pointerId, x:g.x, y:g.y, t:waterTime, last:-Infinity, samples:[], before:flutterRule, valid:false, startStamp:e.timeStamp, fixed:flutterPaused ? flutterBase(g.x,g.y,waterTime) : null};\n    el.setPointerCapture(e.pointerId);\n    flutterSample(flutterPointer,e.timeStamp);\n    e.preventDefault();\n  });\n  el.addEventListener('pointermove', e => {\n    if (flutterGesture && flutterGesture.id !== e.pointerId) return;\n    flutterPointer = point(e);\n    if (flutterGesture) flutterSample(flutterPointer,e.timeStamp);\n  });\n  el.addEventListener('pointerup', e => {\n    if (flutterGesture?.id !== e.pointerId) return;\n    flutterSample(point(e),e.timeStamp);\n    flutterNotice = flutterGesture.valid ? (flutterPaused ? '점선에 반영 중 · 재생하면 모든 알갱이에 보여요' : '시범 반영 중 · 다른 시범으로 바꿀 수 있어요') : '폭과 박자를 읽을 수 있게 두세 번 왕복해 보세요';\n    flutterGesture = null;\n  });\n  el.addEventListener('pointercancel', clear);\n  el.addEventListener('pointerleave', () => { if (!flutterGesture) flutterPointer = null; });\n  const disengage = () => {\n    // End the gesture without changing the rule already being previewed.\n    flutterGesture = null; flutterPointer = null; flutterFocus = false;\n    window.dorinLens?.focus([]);\n  };\n  window.addEventListener('dorinlens:tool', disengage);\n  window.addEventListener('dorinlens:overlay', disengage);\n}"
+            },
+            {
+              "target": "setup",
+              "code": "function setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    const g = new DriftGrain(random(-18, width + 18), random(height));\n    g.flutterPhase = (i * 0.61803398875 % 1) * TWO_PI;\n    grains.push(g);\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'함께 가는 길과 갈라지는 길', hint:'알갱이에 가까이 다가가 두 길을 비교하고, 아래 버튼으로 흐름을 멈추거나 이으세요.', node_ids:['folding_current','grain_flutter']},\n    {id:'demo', name:'흔들림 시범', hint:'재생 중에도 멈춘 중에도 알갱이를 잡고 마름모 양옆을 두세 번 왕복한 뒤 놓으세요.', node_ids:['folding_current','grain_flutter']}\n  ]);\n  if (window.dorinLens) {\n    window.dorinLens.capture = () => ({flutter:flutterRule ? {...flutterRule} : null});\n    window.dorinLens.restore = s => { if (s && Object.prototype.hasOwnProperty.call(s,'flutter')) flutterRule = s.flutter ? {...s.flutter} : null; };\n  }\n  flutterBind(canvas.elt);\n  flutterBindPlayback(canvas.elt);\n}"
+            }
+          ],
+          "added_code": "",
+          "code": "let grains = [];\nlet waterTime = 0;\n\nlet flutterRule = {width:44, beat:0.4}, flutterGesture = null, flutterSelected = null;\nlet flutterPointer = null, flutterFocus = false, flutterNotice = '';\nconst flutterGhost = {width: 8, beat: 0.68};\n\nlet flutterPaused = false, flutterResumeFrame = false;\n\nfunction flutterPlaybackBox() {\n  return {x:width/2-78, y:height-60, w:156, h:44};\n}\nfunction flutterPlaybackHit(p) {\n  if (!p) return false;\n  const b = flutterPlaybackBox();\n  return p.x >= b.x && p.x <= b.x+b.w && p.y >= b.y && p.y <= b.y+b.h;\n}\nfunction flutterBindPlayback(el) {\n  el.addEventListener('pointerdown', e => {\n    if (!window.dorinLens?.overlay || e.button !== 0) return;\n    const r = el.getBoundingClientRect();\n    const p = {x:(e.clientX-r.left)*width/r.width, y:(e.clientY-r.top)*height/r.height};\n    if (flutterPlaybackHit(p)) {\n      const d = flutterGesture;\n      if (d) {\n        flutterGesture = null;\n        if (el.hasPointerCapture(d.id)) el.releasePointerCapture(d.id);\n      }\n      flutterPointer = p;\n      flutterPaused = !flutterPaused;\n      flutterResumeFrame = !flutterPaused;\n      flutterNotice = flutterPaused ? '멈춤 · 알갱이를 잡고 고정된 마름모 양옆을 왕복하세요' : '';\n      flutterFocus = false;\n      window.dorinLens?.focus([]);\n    } else if (flutterPaused && !flutterDemo()) {\n      flutterPointer = p;\n      const g = flutterNear(p);\n      if (g) flutterSelected = g;\n    } else return;\n    e.stopImmediatePropagation();\n    e.preventDefault();\n  }, true);\n}\nfunction flutterPlayback() {\n  const b = flutterPlaybackBox();\n  const hot = flutterPlaybackHit(flutterPointer) && !flutterGesture;\n  push();\n  stroke(116,237,219,hot?235:135);\n  strokeWeight(hot?1.6:1);\n  fill(5,14,32,248);\n  rect(b.x,b.y,b.w,b.h,12);\n  noStroke();\n  fill(116,237,219);\n  const x=b.x+21, y=b.y+22;\n  if (flutterPaused) triangle(x,y-7,x,y+7,x+11,y);\n  else { rect(x,y-7,4,14,1); rect(x+7,y-7,4,14,1); }\n  fill(230,247,252);\n  textFont('sans-serif');\n  textAlign(LEFT,CENTER);\n  textSize(14);\n  text(flutterPaused?'재생':'일시정지',b.x+46,y);\n  pop();\n}\n\n// [folding_current] 접히는 물살\nfunction flutterBase(px, py, time) {\n  const x = px / width, y = py / height;\n  const vx = 78 + 31 * sin(TWO_PI * (0.55 * x - 0.75 * y) + time * 0.28);\n  const fold = sin(TWO_PI * (0.92 * x + 1.25 * y) - time * 0.6 + 1.15 * sin(TWO_PI * (0.65 * x - 0.42 * y) + time * 0.34));\n  const swell = sin(TWO_PI * (1.52 * x - 0.54 * y) + time * 0.43);\n  const edge = pow(sin(PI * constrain(y, 0, 1)), 1.2);\n  return {x:vx, y:(104 * fold + 29 * swell) * edge};\n}\n\n// [grain_flutter] 제각각 흔들림\nfunction flutterVelocity(x, y, t, phase, rule) {\n  const v = flutterBase(x, y, t);\n  if (!rule) return v;\n  const w = TWO_PI / rule.beat;\n  const s = Math.min(125, w * rule.width) * cos(w*t + phase) * constrain(min(y, height-y)/42, 0, 1);\n  const h = Math.hypot(v.x,v.y);\n  return {x:v.x - 0.32*s*v.y/h, y:v.y + s*v.x/h};\n}\nfunction flutterDemo() {\n  return window.dorinLens?.overlay && window.dorinLens?.tool === 'demo';\n}\nfunction flutterNear(p) {\n  let best = 24, result = null;\n  if (!p) return null;\n  for (const g of grains) {\n    const d = Math.hypot(g.x-p.x,g.y-p.y);\n    if (d < best) {best = d; result = g;}\n  }\n  return result;\n}\nfunction flutterAdvance(t) {\n  const d = flutterGesture;\n  if (!d) return;\n  while (d.t + 1/60 <= t) {\n    d.t += 1/60;\n    const v = flutterBase(d.x,d.y,d.t);\n    d.x += v.x/60; d.y += v.y/60;\n  }\n}\nfunction flutterSample(p, stamp = performance.now()) {\n  const d = flutterGesture;\n  if (!d) return;\n  if (!d.fixed) flutterAdvance(waterTime);\n  const t = d.fixed ? (stamp - d.startStamp)/1000 : waterTime;\n  if (t - d.last < 0.025) return;\n  d.last = t;\n  const v = d.fixed || flutterBase(d.x,d.y,d.t), h = Math.hypot(v.x,v.y);\n  const side = ((p.y-d.y)*v.x - (p.x-d.x)*v.y)/h;\n  d.samples.push({t, side, x:p.x, y:p.y});\n  if (d.samples.length > 240) d.samples.shift();\n  const turns = [];\n  const a = d.samples;\n  let hi = a[0], lo = a[0], dir = 0;\n  for (const b of a) {\n    if (dir >= 0 && b.side > hi.side) hi = b;\n    if (dir <= 0 && b.side < lo.side) lo = b;\n    if (dir >= 0 && hi.side-b.side > 5) { turns.push(hi); lo = b; dir = -1; }\n    else if (dir <= 0 && b.side-lo.side > 5) { turns.push(lo); hi = b; dir = 1; }\n  }\n  const widths = [], beats = [];\n  for (let i=1;i<turns.length;i++) {\n    const beat = 2*(turns[i].t-turns[i-1].t);\n    if (beat < 0.24 || beat > 3) continue;\n    beats.push(beat); widths.push(abs(turns[i].side-turns[i-1].side)/2);\n  }\n  if (beats.length) {\n    const mid = a => a.sort((x,y)=>x-y)[Math.floor(a.length/2)];\n    const round3 = x => Math.round(x*1000)/1000;\n    flutterRule = {width:round3(constrain(mid(widths), 2, 44)), beat:round3(mid(beats))};\n    d.valid = true;\n  }\n}\nfunction flutterBind(el) {\n  el.style.touchAction = 'none';\n  const point = e => {const r=el.getBoundingClientRect(); return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear = e => {\n    if (flutterGesture && flutterGesture.id !== e.pointerId) return;\n    if (flutterGesture) flutterRule = flutterGesture.before;\n    flutterGesture = null; flutterPointer = null; flutterFocus = false;\n    window.dorinLens?.focus([]);\n  };\n  el.addEventListener('pointerdown', e => {\n    if (!flutterDemo() || flutterGesture || e.button !== 0) return;\n    flutterPointer = point(e);\n    const g = flutterNear(flutterPointer);\n    if (!g) return;\n    flutterSelected = g;\n    flutterNotice = '';\n    flutterGesture = {id:e.pointerId, x:g.x, y:g.y, t:waterTime, last:-Infinity, samples:[], before:flutterRule, valid:false, startStamp:e.timeStamp, fixed:flutterPaused ? flutterBase(g.x,g.y,waterTime) : null};\n    el.setPointerCapture(e.pointerId);\n    flutterSample(flutterPointer,e.timeStamp);\n    e.preventDefault();\n  });\n  el.addEventListener('pointermove', e => {\n    if (flutterGesture && flutterGesture.id !== e.pointerId) return;\n    flutterPointer = point(e);\n    if (flutterGesture) flutterSample(flutterPointer,e.timeStamp);\n  });\n  el.addEventListener('pointerup', e => {\n    if (flutterGesture?.id !== e.pointerId) return;\n    flutterSample(point(e),e.timeStamp);\n    flutterNotice = flutterGesture.valid ? (flutterPaused ? '점선에 반영 중 · 재생하면 모든 알갱이에 보여요' : '시범 반영 중 · 다른 시범으로 바꿀 수 있어요') : '폭과 박자를 읽을 수 있게 두세 번 왕복해 보세요';\n    flutterGesture = null;\n  });\n  el.addEventListener('pointercancel', clear);\n  el.addEventListener('pointerleave', () => { if (!flutterGesture) flutterPointer = null; });\n  const disengage = () => {\n    // End the gesture without changing the rule already being previewed.\n    flutterGesture = null; flutterPointer = null; flutterFocus = false;\n    window.dorinLens?.focus([]);\n  };\n  window.addEventListener('dorinlens:tool', disengage);\n  window.addEventListener('dorinlens:overlay', disengage);\n}\nfunction flutterPath(g, rule, dashed) {\n  let x=g.x, y=g.y;\n  const dt=1/60;\n  for (let k=1;k<=48;k++) {\n    const v=flutterVelocity(x,y,waterTime+k*dt,g.flutterPhase,rule);\n    const nx=x+v.x*dt, ny=y+v.y*dt;\n    if (nx > width+18) break;\n    if (!dashed || k%4<2) line(x,y,nx,ny);\n    x=nx; y=ny;\n  }\n}\nfunction flutterOverlay() {\n  const demo=flutterDemo(), hovered=flutterNear(flutterPointer);\n  const focus=!!(demo && (hovered || flutterGesture));\n  if (focus !== flutterFocus) {\n    flutterFocus=focus;\n    window.dorinLens?.focus(focus ? ['grain_flutter'] : []);\n  }\n  const chosen=flutterGesture ? flutterSelected : hovered || flutterSelected;\n  const eligible=grains.filter(g=>g.x>20 && g.x<width-95 && g.y>20 && g.y<height-65);\n  const picks=chosen && chosen.x>=0 && chosen.x<=width ? [chosen,...eligible.filter(g=>g!==chosen && Math.hypot(g.x-chosen.x,g.y-chosen.y)<110).sort((a,b)=>Math.hypot(a.x-chosen.x,a.y-chosen.y)-Math.hypot(b.x-chosen.x,b.y-chosen.y)).slice(0,4)] : eligible.filter((_,i)=>i%Math.max(1,Math.floor(eligible.length/8))===0).slice(0,8);\n  push();\n  noFill();\n  for (const g of picks) {\n    const a=g===chosen?235:115;\n    strokeWeight(g===chosen?1.8:1);\n    stroke(116,237,219,a); flutterPath(g,null,false);\n    stroke(255,183,116,a); flutterPath(g,flutterRule || flutterGhost,true);\n    stroke(230,247,252,a); circle(g.x,g.y,g===chosen?13:6);\n  }\n  const d=flutterGesture;\n  if (d) {\n    strokeWeight(1.5); stroke(255,183,116,160);\n    beginShape(); for (const p of d.samples) vertex(p.x,p.y); endShape();\n    const v=flutterBase(d.x,d.y,d.t), h=Math.hypot(v.x,v.y);\n    const nx=-v.y/h, ny=v.x/h;\n    const span=flutterRule?.width || flutterGhost.width;\n    stroke(255,204,153,210);\n    line(d.x-span*nx,d.y-span*ny,d.x+span*nx,d.y+span*ny);\n    quad(d.x-5,d.y,d.x,d.y-5,d.x+5,d.y,d.x,d.y+5);\n    if (flutterPointer) line(d.x,d.y,flutterPointer.x,flutterPointer.y);\n  }\n  noStroke(); fill(5,14,32,235); rect(14,14,456, demo?89:65,9);\n  textFont('sans-serif'); textSize(13);\n  fill(116,237,219); text('━━  접히는 물살 · 원래 길',26,37);\n  fill(255,183,116); text('┄┄  제각각 흔들림 · '+(flutterRule?'시범을 더한 길':'미적용 후보'),26,59);\n  fill(215,231,243);\n  text(flutterRule ? '흔들림 폭 '+flutterRule.width+' px · 한 왕복 '+flutterRule.beat+'초 · 출발 박자는 저마다 다름' : '같은 자리와 순간에서 출발하는 두 길',26,78);\n  if (demo) text(d ? (d.valid?'시범 반영 중 · 놓아서 마치기':'마름모를 기준으로 양옆을 왕복하세요') : (flutterNotice || '가까운 알갱이를 잡아 시범을 시작하세요'),26,96);\n  pop();\n}\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    const g = new DriftGrain(random(-18, width + 18), random(height));\n    g.flutterPhase = (i * 0.61803398875 % 1) * TWO_PI;\n    grains.push(g);\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'함께 가는 길과 갈라지는 길', hint:'알갱이에 가까이 다가가 두 길을 비교하고, 아래 버튼으로 흐름을 멈추거나 이으세요.', node_ids:['folding_current','grain_flutter']},\n    {id:'demo', name:'흔들림 시범', hint:'재생 중에도 멈춘 중에도 알갱이를 잡고 마름모 양옆을 두세 번 왕복한 뒤 놓으세요.', node_ids:['folding_current','grain_flutter']}\n  ]);\n  if (window.dorinLens) {\n    window.dorinLens.capture = () => ({flutter:flutterRule ? {...flutterRule} : null});\n    window.dorinLens.restore = s => { if (s && Object.prototype.hasOwnProperty.call(s,'flutter')) flutterRule = s.flutter ? {...s.flutter} : null; };\n  }\n  flutterBind(canvas.elt);\n  flutterBindPlayback(canvas.elt);\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  const advancing = !flutterPaused && !flutterResumeFrame;\n  flutterResumeFrame = false;\n  if (advancing) waterTime += dt;\n  background(5, 14, 32);\n  if (advancing) for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n  if (advancing && flutterGesture) flutterAdvance(waterTime);\n  if (window.dorinLens?.overlay) {\n    flutterOverlay();\n    flutterPlayback();\n  }\n}\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.angle = 0;\n    this.length = random(5, 12);\n    this.thickness = random(1.25, 2.5);\n    this.light = pow(random(), 1.7);\n    this.history = [];\n    this.nextEcho = 0;\n  }\n\n  paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    fill(45 + 92 * this.light, 158 + 75 * this.light, 157 + 60 * this.light,\n         (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }\n}\n\n// [folding_current] 접히는 물살\nfunction foldingCurrent(grain, dt, time) {\n  const v = flutterVelocity(grain.x, grain.y, time, grain.flutterPhase, flutterRule);\n  grain.x += v.x * dt;\n  grain.y += v.y * dt;\n  grain.angle = atan2(v.y, v.x);\n  if (grain.x > width + 18) {\n    const previousHeight = grain.y;\n    grain.x = -18;\n    grain.y = (previousHeight + random(0.18, 0.82) * height) % height;\n  }\n}\n\n// [tide_echo] 물살의 잔상\n// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  if (!flutterPaused) while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (!flutterPaused && time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}",
+          "prev": {
+            "explanation": "캔버스 아래의 버튼으로 어느 도구에서든 흐름을 멈추고 같은 순간부터 이어갈 수 있어요. 멈춰 있는 동안에도 알갱이를 선택해 두 경로를 비교할 수 있지만, 흔들림 시범은 녹화되지 않아요.",
+            "edits": [
+              {
+                "target": "setup",
+                "code": "function setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    const g = new DriftGrain(random(-18, width + 18), random(height));\n    g.flutterPhase = (i * 0.61803398875 % 1) * TWO_PI;\n    grains.push(g);\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'함께 가는 길과 갈라지는 길', hint:'알갱이에 가까이 다가가 두 길을 비교하고, 아래 버튼으로 흐름을 멈추거나 이으세요.', node_ids:['folding_current','grain_flutter']},\n    {id:'demo', name:'흔들림 시범', hint:'재생 중 알갱이를 잡고 마름모를 가로질러 두세 번 왕복한 뒤 놓으세요.', node_ids:['folding_current','grain_flutter']}\n  ]);\n  if (window.dorinLens) {\n    window.dorinLens.capture = () => ({flutter:flutterRule ? {...flutterRule} : null});\n    window.dorinLens.restore = s => { flutterRule = s?.flutter ? {...s.flutter} : null; };\n  }\n  flutterBind(canvas.elt);\n  flutterBindPlayback(canvas.elt);\n}"
+              },
+              {
+                "target": "draw",
+                "code": "function draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  const advancing = !flutterPaused && !flutterResumeFrame;\n  flutterResumeFrame = false;\n  if (advancing) waterTime += dt;\n  background(5, 14, 32);\n  if (advancing) for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n  if (advancing && flutterGesture) flutterAdvance(waterTime);\n  if (window.dorinLens?.overlay) {\n    flutterOverlay();\n    flutterPlayback();\n  }\n}"
+              },
+              {
+                "target": "tideEcho",
+                "code": "// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  if (!flutterPaused) while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (!flutterPaused && time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}"
+              }
+            ],
+            "added_code": "let flutterPaused = false, flutterResumeFrame = false;\n\nfunction flutterPlaybackBox() {\n  return {x:width/2-78, y:height-60, w:156, h:44};\n}\nfunction flutterPlaybackHit(p) {\n  if (!p) return false;\n  const b = flutterPlaybackBox();\n  return p.x >= b.x && p.x <= b.x+b.w && p.y >= b.y && p.y <= b.y+b.h;\n}\nfunction flutterBindPlayback(el) {\n  el.addEventListener('pointerdown', e => {\n    if (!window.dorinLens?.overlay || e.button !== 0) return;\n    const r = el.getBoundingClientRect();\n    const p = {x:(e.clientX-r.left)*width/r.width, y:(e.clientY-r.top)*height/r.height};\n    if (flutterPlaybackHit(p)) {\n      const d = flutterGesture;\n      if (d) {\n        flutterGesture = null;\n        if (el.hasPointerCapture(d.id)) el.releasePointerCapture(d.id);\n      }\n      flutterPointer = p;\n      flutterPaused = !flutterPaused;\n      flutterResumeFrame = !flutterPaused;\n      flutterNotice = flutterPaused ? '멈춤 · 알갱이를 선택해 경로를 비교하세요' : '';\n      flutterFocus = false;\n      window.dorinLens?.focus([]);\n    } else if (flutterPaused) {\n      flutterPointer = p;\n      const g = flutterNear(p);\n      if (g) flutterSelected = g;\n    } else return;\n    e.stopImmediatePropagation();\n    e.preventDefault();\n  }, true);\n}\nfunction flutterPlayback() {\n  const b = flutterPlaybackBox();\n  const hot = flutterPlaybackHit(flutterPointer) && !flutterGesture;\n  push();\n  stroke(116,237,219,hot?235:135);\n  strokeWeight(hot?1.6:1);\n  fill(5,14,32,248);\n  rect(b.x,b.y,b.w,b.h,12);\n  noStroke();\n  fill(116,237,219);\n  const x=b.x+21, y=b.y+22;\n  if (flutterPaused) triangle(x,y-7,x,y+7,x+11,y);\n  else { rect(x,y-7,4,14,1); rect(x+7,y-7,4,14,1); }\n  fill(230,247,252);\n  textFont('sans-serif');\n  textAlign(LEFT,CENTER);\n  textSize(14);\n  text(flutterPaused?'재생':'일시정지',b.x+46,y);\n  pop();\n}",
+            "code": "let grains = [];\nlet waterTime = 0;\n\nlet flutterRule = null, flutterGesture = null, flutterSelected = null;\nlet flutterPointer = null, flutterFocus = false, flutterNotice = '';\nconst flutterGhost = {width: 8, beat: 0.68};\n\nlet flutterPaused = false, flutterResumeFrame = false;\n\nfunction flutterPlaybackBox() {\n  return {x:width/2-78, y:height-60, w:156, h:44};\n}\nfunction flutterPlaybackHit(p) {\n  if (!p) return false;\n  const b = flutterPlaybackBox();\n  return p.x >= b.x && p.x <= b.x+b.w && p.y >= b.y && p.y <= b.y+b.h;\n}\nfunction flutterBindPlayback(el) {\n  el.addEventListener('pointerdown', e => {\n    if (!window.dorinLens?.overlay || e.button !== 0) return;\n    const r = el.getBoundingClientRect();\n    const p = {x:(e.clientX-r.left)*width/r.width, y:(e.clientY-r.top)*height/r.height};\n    if (flutterPlaybackHit(p)) {\n      const d = flutterGesture;\n      if (d) {\n        flutterGesture = null;\n        if (el.hasPointerCapture(d.id)) el.releasePointerCapture(d.id);\n      }\n      flutterPointer = p;\n      flutterPaused = !flutterPaused;\n      flutterResumeFrame = !flutterPaused;\n      flutterNotice = flutterPaused ? '멈춤 · 알갱이를 선택해 경로를 비교하세요' : '';\n      flutterFocus = false;\n      window.dorinLens?.focus([]);\n    } else if (flutterPaused) {\n      flutterPointer = p;\n      const g = flutterNear(p);\n      if (g) flutterSelected = g;\n    } else return;\n    e.stopImmediatePropagation();\n    e.preventDefault();\n  }, true);\n}\nfunction flutterPlayback() {\n  const b = flutterPlaybackBox();\n  const hot = flutterPlaybackHit(flutterPointer) && !flutterGesture;\n  push();\n  stroke(116,237,219,hot?235:135);\n  strokeWeight(hot?1.6:1);\n  fill(5,14,32,248);\n  rect(b.x,b.y,b.w,b.h,12);\n  noStroke();\n  fill(116,237,219);\n  const x=b.x+21, y=b.y+22;\n  if (flutterPaused) triangle(x,y-7,x,y+7,x+11,y);\n  else { rect(x,y-7,4,14,1); rect(x+7,y-7,4,14,1); }\n  fill(230,247,252);\n  textFont('sans-serif');\n  textAlign(LEFT,CENTER);\n  textSize(14);\n  text(flutterPaused?'재생':'일시정지',b.x+46,y);\n  pop();\n}\n\n// [folding_current] 접히는 물살\nfunction flutterBase(px, py, time) {\n  const x = px / width, y = py / height;\n  const vx = 78 + 31 * sin(TWO_PI * (0.55 * x - 0.75 * y) + time * 0.28);\n  const fold = sin(TWO_PI * (0.92 * x + 1.25 * y) - time * 0.6 + 1.15 * sin(TWO_PI * (0.65 * x - 0.42 * y) + time * 0.34));\n  const swell = sin(TWO_PI * (1.52 * x - 0.54 * y) + time * 0.43);\n  const edge = pow(sin(PI * constrain(y, 0, 1)), 1.2);\n  return {x:vx, y:(104 * fold + 29 * swell) * edge};\n}\n\n// [grain_flutter] 제각각 흔들림\nfunction flutterVelocity(x, y, t, phase, rule) {\n  const v = flutterBase(x, y, t);\n  if (!rule) return v;\n  const w = TWO_PI / rule.beat;\n  const s = Math.min(125, w * rule.width) * cos(w*t + phase) * constrain(min(y, height-y)/42, 0, 1);\n  const h = Math.hypot(v.x,v.y);\n  return {x:v.x - 0.32*s*v.y/h, y:v.y + s*v.x/h};\n}\nfunction flutterDemo() {\n  return window.dorinLens?.overlay && window.dorinLens?.tool === 'demo';\n}\nfunction flutterNear(p) {\n  let best = 24, result = null;\n  if (!p) return null;\n  for (const g of grains) {\n    const d = Math.hypot(g.x-p.x,g.y-p.y);\n    if (d < best) {best = d; result = g;}\n  }\n  return result;\n}\nfunction flutterAdvance(t) {\n  const d = flutterGesture;\n  if (!d) return;\n  while (d.t + 1/60 <= t) {\n    d.t += 1/60;\n    const v = flutterBase(d.x,d.y,d.t);\n    d.x += v.x/60; d.y += v.y/60;\n  }\n}\nfunction flutterSample(p) {\n  const d = flutterGesture;\n  if (!d) return;\n  flutterAdvance(waterTime);\n  if (waterTime - d.last < 0.025) return;\n  d.last = waterTime;\n  const v = flutterBase(d.x,d.y,d.t), h = Math.hypot(v.x,v.y);\n  const side = ((p.y-d.y)*v.x - (p.x-d.x)*v.y)/h;\n  d.samples.push({t:waterTime, side, x:p.x, y:p.y});\n  if (d.samples.length > 240) d.samples.shift();\n  const turns = [];\n  const a = d.samples;\n  let hi = a[0], lo = a[0], dir = 0;\n  for (const b of a) {\n    if (dir >= 0 && b.side > hi.side) hi = b;\n    if (dir <= 0 && b.side < lo.side) lo = b;\n    if (dir >= 0 && hi.side-b.side > 5) { turns.push(hi); lo = b; dir = -1; }\n    else if (dir <= 0 && b.side-lo.side > 5) { turns.push(lo); hi = b; dir = 1; }\n  }\n  const widths = [], beats = [];\n  for (let i=1;i<turns.length;i++) {\n    const beat = 2*(turns[i].t-turns[i-1].t);\n    if (beat < 0.24 || beat > 3) continue;\n    beats.push(beat); widths.push(abs(turns[i].side-turns[i-1].side)/2);\n  }\n  if (beats.length) {\n    const mid = a => a.sort((x,y)=>x-y)[Math.floor(a.length/2)];\n    const round3 = x => Math.round(x*1000)/1000;\n    flutterRule = {width:round3(constrain(mid(widths), 2, 44)), beat:round3(mid(beats))};\n    d.valid = true;\n  }\n}\nfunction flutterBind(el) {\n  el.style.touchAction = 'none';\n  const point = e => {const r=el.getBoundingClientRect(); return {x:(e.clientX-r.left)*width/r.width,y:(e.clientY-r.top)*height/r.height};};\n  const clear = () => {\n    if (flutterGesture) flutterRule = flutterGesture.before;\n    flutterGesture = null; flutterPointer = null; flutterFocus = false;\n    window.dorinLens?.focus([]);\n  };\n  el.addEventListener('pointerdown', e => {\n    if (!flutterDemo() || flutterGesture || e.button !== 0) return;\n    flutterPointer = point(e);\n    const g = flutterNear(flutterPointer);\n    if (!g) return;\n    flutterSelected = g;\n    flutterNotice = '';\n    flutterGesture = {id:e.pointerId, x:g.x, y:g.y, t:waterTime, last:-Infinity, samples:[], before:flutterRule, valid:false};\n    el.setPointerCapture(e.pointerId);\n    flutterSample(flutterPointer);\n    e.preventDefault();\n  });\n  el.addEventListener('pointermove', e => {\n    if (flutterGesture && flutterGesture.id !== e.pointerId) return;\n    flutterPointer = point(e);\n    if (flutterGesture) flutterSample(flutterPointer);\n  });\n  el.addEventListener('pointerup', e => {\n    if (flutterGesture?.id !== e.pointerId) return;\n    flutterSample(point(e));\n    flutterNotice = flutterGesture.valid ? '시범 반영 중 · 다른 시범으로 바꿀 수 있어요' : '폭과 박자를 읽을 수 있게 두세 번 왕복해 보세요';\n    flutterGesture = null;\n  });\n  el.addEventListener('pointercancel', clear);\n  el.addEventListener('pointerleave', () => { if (!flutterGesture) flutterPointer = null; });\n  const disengage = () => {\n    // End the gesture without changing the rule already being previewed.\n    flutterGesture = null; flutterPointer = null; flutterFocus = false;\n    window.dorinLens?.focus([]);\n  };\n  window.addEventListener('dorinlens:tool', disengage);\n  window.addEventListener('dorinlens:overlay', disengage);\n}\nfunction flutterPath(g, rule, dashed) {\n  let x=g.x, y=g.y;\n  const dt=1/60;\n  for (let k=1;k<=48;k++) {\n    const v=flutterVelocity(x,y,waterTime+k*dt,g.flutterPhase,rule);\n    const nx=x+v.x*dt, ny=y+v.y*dt;\n    if (nx > width+18) break;\n    if (!dashed || k%4<2) line(x,y,nx,ny);\n    x=nx; y=ny;\n  }\n}\nfunction flutterOverlay() {\n  const demo=flutterDemo(), hovered=flutterNear(flutterPointer);\n  const focus=!!(demo && (hovered || flutterGesture));\n  if (focus !== flutterFocus) {\n    flutterFocus=focus;\n    window.dorinLens?.focus(focus ? ['grain_flutter'] : []);\n  }\n  const chosen=flutterGesture ? flutterSelected : hovered || flutterSelected;\n  const eligible=grains.filter(g=>g.x>20 && g.x<width-95 && g.y>20 && g.y<height-65);\n  const picks=chosen && chosen.x>=0 && chosen.x<=width ? [chosen,...eligible.filter(g=>g!==chosen && Math.hypot(g.x-chosen.x,g.y-chosen.y)<110).sort((a,b)=>Math.hypot(a.x-chosen.x,a.y-chosen.y)-Math.hypot(b.x-chosen.x,b.y-chosen.y)).slice(0,4)] : eligible.filter((_,i)=>i%Math.max(1,Math.floor(eligible.length/8))===0).slice(0,8);\n  push();\n  noFill();\n  for (const g of picks) {\n    const a=g===chosen?235:115;\n    strokeWeight(g===chosen?1.8:1);\n    stroke(116,237,219,a); flutterPath(g,null,false);\n    stroke(255,183,116,a); flutterPath(g,flutterRule || flutterGhost,true);\n    stroke(230,247,252,a); circle(g.x,g.y,g===chosen?13:6);\n  }\n  const d=flutterGesture;\n  if (d) {\n    strokeWeight(1.5); stroke(255,183,116,160);\n    beginShape(); for (const p of d.samples) vertex(p.x,p.y); endShape();\n    const v=flutterBase(d.x,d.y,d.t), h=Math.hypot(v.x,v.y);\n    const nx=-v.y/h, ny=v.x/h;\n    const span=flutterRule?.width || flutterGhost.width;\n    stroke(255,204,153,210);\n    line(d.x-span*nx,d.y-span*ny,d.x+span*nx,d.y+span*ny);\n    quad(d.x-5,d.y,d.x,d.y-5,d.x+5,d.y,d.x,d.y+5);\n    if (flutterPointer) line(d.x,d.y,flutterPointer.x,flutterPointer.y);\n  }\n  noStroke(); fill(5,14,32,235); rect(14,14,456, demo?89:65,9);\n  textFont('sans-serif'); textSize(13);\n  fill(116,237,219); text('━━  접히는 물살 · 원래 길',26,37);\n  fill(255,183,116); text('┄┄  제각각 흔들림 · '+(flutterRule?'시범을 더한 길':'미적용 후보'),26,59);\n  fill(215,231,243);\n  text(flutterRule ? '흔들림 �� '+flutterRule.width+' px · 한 왕복 '+flutterRule.beat+'초 · 출발 박자는 저마다 다름' : '같은 자리와 순간에서 출발하는 두 길',26,78);\n  if (demo) text(d ? (d.valid?'시범 반영 중 · 놓아서 마치기':'마름모를 기준으로 양옆을 왕복하세요') : (flutterNotice || '가까운 알갱이를 잡아 시범을 시작하세요'),26,96);\n  pop();\n}\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    const g = new DriftGrain(random(-18, width + 18), random(height));\n    g.flutterPhase = (i * 0.61803398875 % 1) * TWO_PI;\n    grains.push(g);\n  }\n  window.dorinLens?.setTools([\n    {id:'inspect', name:'함께 가는 길과 갈라지는 길', hint:'알갱이에 가까이 다가가 두 길을 비교하고, 아래 버튼으로 흐름을 멈추거나 이으세요.', node_ids:['folding_current','grain_flutter']},\n    {id:'demo', name:'흔들림 시범', hint:'재생 중 알갱이를 잡고 마름모를 가로질러 두세 번 왕복한 뒤 놓으세요.', node_ids:['folding_current','grain_flutter']}\n  ]);\n  if (window.dorinLens) {\n    window.dorinLens.capture = () => ({flutter:flutterRule ? {...flutterRule} : null});\n    window.dorinLens.restore = s => { flutterRule = s?.flutter ? {...s.flutter} : null; };\n  }\n  flutterBind(canvas.elt);\n  flutterBindPlayback(canvas.elt);\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  const advancing = !flutterPaused && !flutterResumeFrame;\n  flutterResumeFrame = false;\n  if (advancing) waterTime += dt;\n  background(5, 14, 32);\n  if (advancing) for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n  if (advancing && flutterGesture) flutterAdvance(waterTime);\n  if (window.dorinLens?.overlay) {\n    flutterOverlay();\n    flutterPlayback();\n  }\n}\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.angle = 0;\n    this.length = random(5, 12);\n    this.thickness = random(1.25, 2.5);\n    this.light = pow(random(), 1.7);\n    this.history = [];\n    this.nextEcho = 0;\n  }\n\n  paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    fill(45 + 92 * this.light, 158 + 75 * this.light, 157 + 60 * this.light,\n         (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }\n}\n\n// [folding_current] 접히는 물살\nfunction foldingCurrent(grain, dt, time) {\n  const v = flutterVelocity(grain.x, grain.y, time, grain.flutterPhase, flutterRule);\n  grain.x += v.x * dt;\n  grain.y += v.y * dt;\n  grain.angle = atan2(v.y, v.x);\n  if (grain.x > width + 18) {\n    const previousHeight = grain.y;\n    grain.x = -18;\n    grain.y = (previousHeight + random(0.18, 0.82) * height) % height;\n  }\n}\n\n// [tide_echo] 물살의 잔상\n// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  if (!flutterPaused) while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (!flutterPaused && time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}"
+          }
+        }
+      },
+      "active": 1
+    }
+  }
+}

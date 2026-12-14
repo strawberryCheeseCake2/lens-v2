@@ -1,7 +1,7 @@
 Artwork prompt:
 {{prompt}}
 
-Structure (the active preset, before applying):
+Structure (the canvas: what the artist has assembled, before applying):
 {{structure}}
 
 The card the lens was built from:

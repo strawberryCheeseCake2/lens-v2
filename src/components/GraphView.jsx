@@ -73,8 +73,7 @@ function ghostEdges(ghost) {
   }));
 }
 
-// `graph` is the active preset resolved with palette content. Each preset gets its own GraphView (keyed),
-// so positions live per preset in `positionsRef`.
+// `graph` is the canvas resolved with palette content; node positions live in `positionsRef`.
 export default function GraphView({ graph: plan, badges, warnings, highlight, ghost, fitKey, flashKey, busyIds, layoutVersion, positionsRef, onSelect, onConnectLink, onDeleteLinks, onDeleteNodes, onDropMaterial }) {
   const [nodes, setNodes] = useState([]);
   const [edges, setEdges] = useState([]);
@@ -92,7 +91,7 @@ export default function GraphView({ graph: plan, badges, warnings, highlight, gh
           id: item.id,
           type,
           position: o?.position || positionsRef.current[item.id] || layout[item.id] || { x: 0, y: 0 },
-          data: { item, busy: busyIds.has(item.id), alts: badges[item.id]?.alts || 0, overridden: !!badges[item.id]?.overridden, warn: warnings?.get(item.id) || null, flashKey, lens: highlight ? (highlight.has(item.id) ? 'on' : 'dim') : null },
+          data: { item, busy: busyIds.has(item.id), alts: badges[item.id]?.alts || 0, warn: warnings?.get(item.id) || null, flashKey, lens: highlight ? (highlight.has(item.id) ? 'on' : 'dim') : null },
         };
       };
       const real = [...plan.behaviors.map((b) => make(b, 'behavior')), ...plan.entities.map((e) => make(e, 'entity'))];

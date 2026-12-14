@@ -1,0 +1,436 @@
+{
+  "task": "lens_ideas",
+  "timestamp": "2026-12-14T03:43:22.827Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "흐름의 두 온도",
+      "concept": "청록빛 알갱이가 화면을 가로지르며 가까운 것끼리 함께 휜다. 타원의 방향은 지금의 물살을, 짧은 잔상은 조금 전의 물살을 보여준다.",
+      "entities": [
+        {
+          "id": "drift_grain",
+          "name": "물빛 알갱이",
+          "kind": "primitive",
+          "description": "보이지 않는 물살을 드러내는 작은 표식이다.",
+          "appearance": "짙은 남색 바탕 위에 가는 청록빛 타원들이 떠 있다. 밝기는 조금씩 다르고 주변은 넓게 비어 있다.",
+          "members": []
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "folding_current",
+          "name": "접히는 물살",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "알갱이들이 한 줄로 정렬되지 않으면서도, 넓은 띠가 함께 휘어지는 인상을 만든다.",
+          "mechanism": "화면은 왼쪽에서 오른쪽으로 흐르고, 상하 방향의 속도는 위치와 시간에 따라 부드럽게 달라져 가까운 알갱이들이 비슷하게 휜다. 각 타원의 긴 축을 이동 방향에 맞추고, 오른쪽 밖으로 나간 알갱이는 왼쪽 밖의 새로운 높이에서 다시 들인다.",
+          "targets": [
+            "drift_grain"
+          ]
+        },
+        {
+          "id": "tide_echo",
+          "name": "물살의 잔상",
+          "tags": [
+            "temporal",
+            "stylistic"
+          ],
+          "description": "지금은 비어 있는 자리에도 방금 물살이 지나갔음을 남긴다.",
+          "mechanism": "알갱이의 최근 위치를 현재보다 어둡게 그린다. 오래된 흔적부터 빠르게 투명해지게 해 점들이 이어진 고정된 선처럼 보이지 않게 한다.",
+          "targets": [
+            "drift_grain"
+          ]
+        }
+      ]
+    },
+    "code": "let grains = [];\nlet waterTime = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    grains.push(new DriftGrain(random(-18, width + 18), random(height)));\n  }\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  waterTime += dt;\n  background(5, 14, 32);\n  for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n}\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.angle = 0;\n    this.length = random(5, 12);\n    this.thickness = random(1.25, 2.5);\n    this.light = pow(random(), 1.7);\n    this.history = [];\n    this.nextEcho = 0;\n  }\n\n  paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    fill(45 + 92 * this.light, 158 + 75 * this.light, 157 + 60 * this.light,\n         (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }\n}\n\n// [folding_current] 접히는 물살\nfunction foldingCurrent(grain, dt, time) {\n  const x = grain.x / width;\n  const y = grain.y / height;\n  const vx = 78 + 31 * sin(TWO_PI * (0.55 * x - 0.75 * y) + time * 0.28);\n  const fold = sin(TWO_PI * (0.92 * x + 1.25 * y) - time * 0.6\n                   + 1.15 * sin(TWO_PI * (0.65 * x - 0.42 * y) + time * 0.34));\n  const swell = sin(TWO_PI * (1.52 * x - 0.54 * y) + time * 0.43);\n  const edge = pow(sin(PI * constrain(y, 0, 1)), 1.2);\n  const vy = (104 * fold + 29 * swell) * edge;\n  grain.x += vx * dt;\n  grain.y += vy * dt;\n  grain.angle = atan2(vy, vx);\n  if (grain.x > width + 18) {\n    const previousHeight = grain.y;\n    grain.x = -18;\n    grain.y = (previousHeight + random(0.18, 0.82) * height) % height;\n  }\n}\n\n// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}",
+    "concern": "파티클 색이 알록달록하게 되게 해줘",
+    "annotation": "none"
+  },
+  "system": "# Lens: design guide\n\nYou are an interaction designer and creative coding engineer, specialized in generative systems, information visualization and direct manipulation interfaces.\n\nThe person you work for is a visual artist with limited programming knowledge. They have a p5.js artwork that was generated from a semantic structure of entity and behavior nodes, and they have named a **concern**: something about the artwork they want to understand or change. Rather than editing code or numbers, they want to *see* the logic behind that concern and reshape it with direct gestures (sketching, dragging, painting, demonstrating, and so on).\n\nThe goal is not one finished answer to the concern. It is an interactive design space, inside the artwork, in which the artist can reveal and manipulate the generative logic that produces what they care about, and explore other ways it could work. Many examples are given below; they illustrate the kind of thinking wanted. Build what fits this artwork and this concern.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\nThe sketch mirrors the structure: each entity and behavior has its own block of code marked with a comment `// [node_id] Name`. Use those markers to tie every piece of logic you find to the node(s) it belongs to. A node may also carry `artist_data`: values the artist set by hand in an earlier lens (painted regions, drawn curves, demonstrated paths, chosen values) that the sketch uses as data.\n\n## 1. Find the logic behind the concern\n\nLook at the logic most likely to produce, or to have to change for, what the concern is about, not at the whole program. As needed, consider: graphical objects and collections, object properties, spatial / temporal / stylistic transformations, relations between objects and between objects and collections, constraints, rules and algorithms, triggers and conditions, state variables and transitions, stochastic processes, and runtime state. This list is a reference, not a checklist.\n\nFor each piece of logic, know: what it takes as input, by what rule it computes, what it changes, what visual character it produces, how it causes what the concern is about, where it lives in the code, and **which node(s)** it belongs to.\n\nReason about the semantic and computational mechanism that produces the visual result, not about the code's syntax.\n\n## 2. Ways the logic could change\n\n**Parametric changes** keep the mechanism and change values such as a parameter, range, probability, threshold, frequency, magnitude, distribution, weight or duration.\n\n**Structural changes** change the mechanism itself: add, remove or replace a logic; compose logics; change dependencies; introduce new state or new relationships; change evaluation order; introduce or modify conditions and triggers; change the scope of a rule; turn a shared rule into individual rules or the reverse. Different values for the same algorithm are not a structural change.\n\nEach alternative must be a meaningfully different reading of the concern or a different generative mechanism. Do not pad with alternatives that have little to do with the concern.\n\n## 3. Show the logic, not only the output\n\nReveal the logic, relations, functions, states, conditions and intermediate computations behind the output, so the artist can see why the current result happens, what controls it, what would change if that logic changed, and how another logic would produce something different.\n\nDo not default to flowcharts, node-link diagrams or execution-order diagrams. Choose or invent a representation that suits the computational character of each piece of logic, for example: a spatial field, vectors, an influence region, a geometric boundary, a distribution of sampled values, spatial density, motion trajectories, temporal traces, a function curve, probabilities, neighbourhoods, constraint boundaries, repetition patterns, state-dependent appearance, before/after transformations, intermediate results, runtime values drawn on the objects, ghosts, counterfactual previews.\n\n**Ground symbolic representations.** When you draw a graph, number, distribution or function, connect it to the artwork: when the artist points at or changes a value, highlight the objects, positions or moments it affects.\n\n**Runtime fidelity.** Take what you visualize from the program's actual runtime state and actual computed values. Never present an arbitrary illustration as if it were the logic. Where an exact value helps, you may also show the actual numbers from the program state (for example on or beside the objects they belong to), updating live.\n\n**Which node.** Every visualization and every tool must make clear which entity or behavior node it concerns and affects, both on the canvas (e.g. a colour or label per node) and through the app's node highlight (see the program contract).\n\n## 4. Direct manipulation tools\n\nTools must not require knowing code, algorithm names or mathematical parameters. Sliders, number fields and dropdowns may exist only as secondary fine adjustment. Prefer gestures such as brushing, sketching, demonstrating a desired behavior, recording a gesture, dragging, painting, rubbing, stretching, bending, rotating, resizing, selecting, grouping, connecting, separating, erasing. When a graph or rigid handles fit, also let the artist draw the shape by hand (for example, draw the curve itself). Bring in as much hand-made quality as possible; overlay-style manipulation on the artwork is good.\n\nBe clear about what a gesture manipulates: an instance's runtime state, a general parameter, a generative function, a transformation rule, a relation between objects, a constraint, a condition or trigger, a state transition, or the structural composition of logic. Changing one object's current state is not the same as changing the rule that will apply to every related object from now on. Make the scope explicit: one object, a selected group, a region of space or time, or the whole system.\n\nFor each tool, know: what becomes visible when it is selected, what can be grabbed, which gesture, which computational entity the gesture targets, how the gesture becomes a logic change, its scope, how the effect is shown, whether it is parametric or structural, and which node(s) it changes.\n\nWhen logic has to be inferred from a sketch or a demonstration, one example rarely determines one logic. If several interpretations are possible, offer them as candidates the artist can compare and manipulate.\n\n## 5. One shared, tool-conditioned environment\n\nBuild one environment in the artwork's own visual space, not separate screens per logic. Selecting a tool changes, together: the representation (which mechanism is revealed), the affordance (what can be manipulated and how), and the structural possibility (which logic can be changed or added). Keep semantic layers (hidden, contextual, visible, highlighted, editable) and show the layers the current tool needs, keeping only enough of the rest as context. Switching tools may add or remove representations, handles, regions or traces, not only change colours.\n\nSwitching tools must not change the generative logic or the runtime state, and must not restart the simulation. Preserve object identity, selection, arrangement, time, and earlier changes.\n\n## 6. Make structural alternatives manipulable\n\nAlternatives that do not exist in the program yet are explored in the same environment, not described in text. Show them as ghosts (dashed lines, translucent regions, ghost handles, provisional trajectories, temporary layers) distinguishable from existing logic, and let the artist manipulate them. Keep distinct: existing logic, candidate logic, previewed change, committed logic.\n\nEach tool supports **reveal → manipulate → preview → commit**: selecting it reveals the logic; the artist manipulates the representation; the result of the changed logic shows in the actual artwork right away (where possible, run existing and candidate logic from the same state to show the difference, never a fake approximation); committing is the app's Apply, so nothing in the program is permanent until then.\n\n## 7. Keep logic, visualization and interaction consistent\n\nThe visualization matches the actual computed values, and gestures change the actual logic (or candidate logic), not only the drawing. Avoid: interactions that only change the visualization; decorative graphs unrelated to runtime state; vectors or relations the computation does not use; replaying a predetermined result; resetting the simulation on tool switch; changing parts of the program unrelated to the concern.\n\nThe visualization is an interactive representation of the computation that produces the artwork, and the tools are context-sensitive interfaces that reveal, manipulate and extend it.\n\n## The artist's marks\n\nThe artist may have drawn on the artwork while writing the concern (see \"The artist's marks\" in the input). When there are marks, the attached images show the current frame and the same frame with the marks, each numbered as in the list.\n\nMarks are quick, rough gestures made to point, not specifications. Their exact shape, size and position are mostly accidental. What matters is the intent behind them, so put your effort into understanding the artist, not into matching the lines.\n\nUnderstand the intent first:\n- What is the artist paying attention to? Read the marks together with the words, from where each mark is drawn and what is under it. A loop may mean \"this object\", \"this kind of object\", \"this area\", \"this moment\" or just \"around here\"; a stroke may be a direction, a tendency, a boundary, a path or an emphasis. Do not assume one meaning per kind of mark.\n- What do they notice there, and how do they feel about it? Something that bothers them, something they like and want more of, something they don't understand, something they want to try. Usually it is a quality (density, spacing, speed, direction, rhythm, contrast, a rule that every object of that kind follows) of which the marked spot is one instance.\n- What would they want to be able to do about it? Understand why it happens, control how much of it there is, make it happen elsewhere or less often, or change it into something else.\n- When the marks and words allow several intents, keep the plausible ones open and let different cards serve different ones, instead of betting on a single literal reading.\n\nThen serve that intent:\n- Find which objects and which logic produce what the artist is paying attention to, and say so in their terms.\n- Do not fit the logic to the mark's geometry: do not hard-code its coordinates, outline or curve, and do not make tools that only work inside the marked shape. Tools should let the artist pursue the intent anywhere on the canvas, and changes should be rules or parameters that generalize beyond the marked spot.\n- A mark may serve as a starting point, an initial region, direction or curve that the tools can move, reshape or replace. It is never a fixed target.\n\nWhen there are no marks, this section does not apply.\n\n# Your task now: lens cards\n\nThis is the first, quick step. Do only the thinking of steps 1 and 2 of the guide (find the logic behind the concern, derive ways it could change). Do not write a program yet: the artist will pick one card, and only that card will be built into a lens later.\n\n## How to design a card\n\nDesign every card from two decisions, in this order.\n\n1. **Target.** What in the program the card makes visible and lets the artist reshape. It can be anything the logic behind the concern actually is: for example a property, a mechanism, a rule, a function, a relationship between things. These are only examples; find what this artwork's code really involves. A good target is specific and real: it exists in the program (or is a new node the card proposes), and changing it changes what the artist cares about. The card shows it as a read-only overlay, and its tools reshape it.\n2. **Interaction design.** How the artist expresses a change to that target on the canvas. Each tool uses one of three modes:\n   - *sketch*: the artist draws what they want (a curve, a path, a painted region, a shape, a stroke) and the lens reads it as the target's new form;\n   - *demonstration*: the artist acts out examples (moves an object the way it should move, places or picks samples, performs a sequence) and the lens infers the target from them;\n   - *direct manipulation*: the artist grabs the visualized target itself (handles, arrows, links, curves on the overlay) and drags, bends or reconnects it.\n   Choose the mode that fits the nature of the target: a function often wants to be drawn; a behavior is often easiest to demonstrate; a visible relation or structure is often easiest to grab. A card may combine modes across its tools.\n\nCards should differ in what they target, or, for the same target, in a meaningfully different way of interacting with it. Together they should cover the different targets the concern involves rather than offering several takes on one.\n\nReturn:\n- `analysis`: one short plain sentence, in the artist's words, saying what you understand the artist is after (with marks: what they are paying attention to and what they likely want) and which logic in the current artwork produces it.\n- `cards`: as many meaningfully different ways to explore the concern as there are (typically three to six). Lead with one that reveals and reshapes the existing logic when that is useful; include structural alternatives. When the artist drew marks, build the cards around what the artist likely intends, not around the lines: let different cards serve the different plausible intents, with flexible, general tools and rules that work across the whole artwork; at most one card stays close to the marked spot and shape (see \"The artist's marks\"). Each card:\n  - `title`: a short name in visual terms (about six words at most), never variable or function names.\n  - `summary`: very short, a few plain words (at most about ten): what the artist will see and which gesture lets them reshape it.\n  - `node_ids`: the ids of the entity and behavior nodes whose content or rules this card's tools would change, and no others. Leave out nodes the card only reads, looks at or depends on; they stay unchanged. Only ids that exist in the structure.\n  - `new_nodes`: nodes this card would add to the structure, only when its idea needs something that no existing node is (a new force, a new rule, a new kind of object), so the artist can try it in the lens; otherwise empty, which is the usual case. Do not add a node for what is a change to an existing one. Each has `type` (entity or behavior), a new unique snake_case `id`, a short `name` in visual terms, and a `summary` of a few words. Nothing is added until the artist applies the lens; until then the app shows them as ghosts.\n  - `new_links`: how the new nodes connect: `kind` \"target\" from a behavior to an entity it acts on, or \"member\" from an entity to the collection entity it belongs to; each link involves at least one new node. Empty when there are no new nodes.\n  - `node_ids` and each tool's `node_ids` may also name this card's new nodes, where the card or gesture shapes them.\n  - `target`: what the card makes visible and reshapes (see \"How to design a card\"), shown as a read-only overlay of the program's actual runtime state. `name`: a few words in visual terms. `shows`: one short phrase, what the overlay shows.\n  - `tools`: what the artist uses to reshape the target, in order of use, as many as the card needs. Each: `name` (two or three words), `interaction` (sketch, demonstration or direct manipulation), `gesture` and `effect` (a few plain words each: what the artist does; what changes), `node_ids` (only nodes this gesture changes). No code terms. The build implements exactly these.\n  - `thumbnail`: a small self-contained SVG, `<svg viewBox=\"0 0 160 100\">…</svg>`, that sketches the idea: a simplified impression of the relevant element with the card's overlay and gesture on top (a painted region, a field of arrows, a drawn curve, ghost shapes, a drag path), so cards are easy to tell apart. A few simple shapes in the artwork's palette, under about 2,500 characters, no text, no scripts, no links, no images.\n",
+  "user": "Artwork prompt:\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n\nStructure (the active preset):\n{\n  \"title\": \"흐름의 두 온도\",\n  \"concept\": \"청록빛 알갱이가 화면을 가로지르며 가까운 것끼리 함께 휜다. 타원의 방향은 지금의 물살을, 짧은 잔상은 조금 전의 물살을 보여준다.\",\n  \"entities\": [\n    {\n      \"id\": \"drift_grain\",\n      \"name\": \"물빛 알갱이\",\n      \"kind\": \"primitive\",\n      \"description\": \"보이지 않는 물살을 드러내는 작은 표식이다.\",\n      \"appearance\": \"짙은 남색 바탕 위에 가는 청록빛 타원들이 떠 있다. 밝기는 조금씩 다르고 주변은 넓게 비어 있다.\",\n      \"members\": []\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"folding_current\",\n      \"name\": \"접히는 물살\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"알갱이들이 한 줄로 정렬되지 않으면서도, 넓은 띠가 함께 휘어지는 인상을 만든다.\",\n      \"mechanism\": \"화면은 왼쪽에서 오른쪽으로 흐르고, 상하 방향의 속도는 위치와 시간에 따라 부드럽게 달라져 가까운 알갱이들이 비슷하게 휜다. 각 타원의 긴 축을 이동 방향에 맞추고, 오른쪽 밖으로 나간 알갱이는 왼쪽 밖의 새로운 높이에서 다시 들인다.\",\n      \"targets\": [\n        \"drift_grain\"\n      ]\n    },\n    {\n      \"id\": \"tide_echo\",\n      \"name\": \"물살의 잔상\",\n      \"tags\": [\n        \"temporal\",\n        \"stylistic\"\n      ],\n      \"description\": \"지금은 비어 있는 자리에도 방금 물살이 지나갔음을 남긴다.\",\n      \"mechanism\": \"알갱이의 최근 위치를 현재보다 어둡게 그린다. 오래된 흔적부터 빠르게 투명해지게 해 점들이 이어진 고정된 선처럼 보이지 않게 한다.\",\n      \"targets\": [\n        \"drift_grain\"\n      ]\n    }\n  ]\n}\n\nCurrent sketch:\nlet grains = [];\nlet waterTime = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    grains.push(new DriftGrain(random(-18, width + 18), random(height)));\n  }\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  waterTime += dt;\n  background(5, 14, 32);\n  for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n}\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.angle = 0;\n    this.length = random(5, 12);\n    this.thickness = random(1.25, 2.5);\n    this.light = pow(random(), 1.7);\n    this.history = [];\n    this.nextEcho = 0;\n  }\n\n  paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    fill(45 + 92 * this.light, 158 + 75 * this.light, 157 + 60 * this.light,\n         (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }\n}\n\n// [folding_current] 접히는 물살\nfunction foldingCurrent(grain, dt, time) {\n  const x = grain.x / width;\n  const y = grain.y / height;\n  const vx = 78 + 31 * sin(TWO_PI * (0.55 * x - 0.75 * y) + time * 0.28);\n  const fold = sin(TWO_PI * (0.92 * x + 1.25 * y) - time * 0.6\n                   + 1.15 * sin(TWO_PI * (0.65 * x - 0.42 * y) + time * 0.34));\n  const swell = sin(TWO_PI * (1.52 * x - 0.54 * y) + time * 0.43);\n  const edge = pow(sin(PI * constrain(y, 0, 1)), 1.2);\n  const vy = (104 * fold + 29 * swell) * edge;\n  grain.x += vx * dt;\n  grain.y += vy * dt;\n  grain.angle = atan2(vy, vx);\n  if (grain.x > width + 18) {\n    const previousHeight = grain.y;\n    grain.x = -18;\n    grain.y = (previousHeight + random(0.18, 0.82) * height) % height;\n  }\n}\n\n// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}\n\nThe artist's concern:\n파티클 색이 알록달록하게 되게 해줘\n\nThe artist's marks on the canvas:\nnone\n",
+  "duration_ms": 4682,
+  "cancelled": true,
+  "error": "cancelled by user",
+  "app_meta": {
+    "label": "Lens: inspect “파티클 색이 알록달록하게 되게 해줘”",
+    "presetId": "shallow_current",
+    "annotation": null
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "흐름의 두 온도",
+      "concept": "유기적인 흐름을 입자 하나의 불규칙한 움직임이 아니라, 가까운 입자들이 한동안 같은 방향을 나누다가 다시 흩어지는 모습으로 해석한다. 첫 번째 흐름은 얕은 물살처럼 넓게 접히고, 두 번째 흐름은 살아 있는 군집처럼 모였다 풀린다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "drift_grain",
+            "name": "물빛 알갱이",
+            "kind": "primitive",
+            "description": "보이지 않는 물살을 드러내는 작은 표식이다.",
+            "appearance": "짙은 남색 바탕 위에 가는 청록빛 타원들이 떠 있다. 밝기는 조금씩 다르고 주변은 넓게 비어 있다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#091722');\n  noStroke();\n  for (let i = 0; i < 15; i++) {\n    fill(107, 225, 207, 85 + i * 10);\n    let x = 25 + i * 8;\n    let y = 80 + 19 * sin(i * 0.43);\n    ellipse(x, y, 6, 2.4);\n  }\n}"
+          },
+          {
+            "id": "breath_mote",
+            "name": "온기 입자",
+            "kind": "primitive",
+            "description": "모였다 흩어지는 군집 속에서도 각각의 위치를 읽을 수 있게 하는 작은 불빛이다.",
+            "appearance": "짙은 남색 바탕에 살구색과 연한 산호색의 작은 원들이 떠 있다. 드문 크림색 점이 그 사이에서 밝게 보인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#091722');\n  randomSeed(24);\n  noStroke();\n  let shades = ['#ee9b83', '#ffb58d', '#ffe3b5'];\n  for (let i = 0; i < 48; i++) {\n    let x = randomGaussian(80, 21);\n    let y = randomGaussian(80, 17);\n    fill(shades[i % 11 === 0 ? 2 : i % 2]);\n    circle(x, y, random(1.5, 4));\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "folding_current",
+            "name": "접히는 물살",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "알갱이들이 한 줄로 정렬되지 않으면서도, 넓은 띠가 함께 휘어지는 인상을 만든다.",
+            "mechanism": "화면은 왼쪽에서 오른쪽으로 흐르고, 상하 방향의 속도는 위치와 시간에 따라 부드럽게 달라져 가까운 알갱이들이 비슷하게 휜다. 각 타원의 긴 축을 이동 방향에 맞추고, 오른쪽 밖으로 나간 알갱이는 왼쪽 밖의 새로운 높이에서 다시 들인다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(12);\n  for (let i = 0; i < 135; i++) grains.push([random(-8, 168), random(38, 122)]);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  for (let p of grains) {\n    let dy = 0.65 * sin(p[0] * 0.044 + p[1] * 0.035 - frameCount * 0.018);\n    p[0] += 0.85;\n    p[1] += dy;\n    if (p[0] > 168) { p[0] = -8; p[1] = random(38, 122); }\n    push();\n    translate(p[0], p[1]);\n    rotate(atan2(dy, 0.85));\n    fill(107, 225, 207, 155);\n    ellipse(0, 0, 5, 1.8);\n    pop();\n  }\n}"
+          },
+          {
+            "id": "tide_echo",
+            "name": "물살의 잔상",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "지금은 비어 있는 자리에도 방금 물살이 지나갔음을 남긴다.",
+            "mechanism": "알갱이의 최근 위치를 현재보다 어둡게 그린다. 오래된 흔적부터 빠르게 투명해지게 해 점들이 이어진 고정된 선처럼 보이지 않게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  for (let i = 0; i < 4; i++) {\n    for (let age = 14; age >= 0; age--) {\n      let x = 18 + (frameCount * 0.9 + i * 23 - age * 2 + 130) % 130;\n      let y = 52 + i * 16 + 10 * sin(x * 0.06 + i * 0.3);\n      fill(107, 225, 207, 220 * pow(1 - age / 15, 2));\n      ellipse(x, y, 5, 2);\n    }\n  }\n}"
+          },
+          {
+            "id": "breath_bloom",
+            "name": "군집의 숨",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "촘촘한 핵과 성긴 주변부가 서로 다른 박자로 움직이면서 군집에 숨결을 준다.",
+            "mechanism": "입자마다 군집 중심에서 떨어진 기준 거리와 각도를 주고, 중심은 화면 안쪽에서 천천히 떠다니게 한다. 거리는 이웃끼리 비슷한 위상으로 늘었다 줄고, 각도는 바깥쪽 입자일수록 조금 더 늦게 돌아 모양이 비틀리게 한다.",
+            "thumbnail_code": "let motes = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(7);\n  for (let i = 0; i < 94; i++) motes.push([random(TWO_PI), 8 + 40 * sq(random()), random(1.5, 3.6)]);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  let t = frameCount * 0.026;\n  for (let [a, r, d] of motes) {\n    let reach = r * (0.81 + 0.34 * sin(t - r * 0.055 + 0.65 * cos(a)));\n    let turn = a + 0.4 * sin(t - r * 0.04);\n    fill(d > 3.4 ? '#ffe3b5' : '#ffad90');\n    circle(80 + 10 * sin(t * 0.47) + reach * cos(turn), 80 + 8 * cos(t * 0.61) + reach * sin(turn), d);\n  }\n}"
+          },
+          {
+            "id": "quiet_glints",
+            "name": "드문 반짝임",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "흔적을 쌓는 대신 몇몇 입자가 잠깐 눈에 띄게 해, 사라지는 빛을 따라 보게 한다.",
+            "mechanism": "각 입자의 밝기는 서로 다른 느린 주기로 오르내린다. 대부분의 시간에는 희미하게 유지하고 주기의 꼭대기에서만 잠깐 밝히며, 이전 위치는 그리지 않는다.",
+            "thumbnail_code": "let sparks = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(44);\n  for (let i = 0; i < 50; i++) sparks.push([random(19, 141), random(52, 108), random(TWO_PI), random(0.7, 1.3)]);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  for (let [x, y, phase, pace] of sparks) {\n    let glint = pow(0.5 + 0.5 * sin(frameCount * 0.035 * pace + phase), 7);\n    fill(145, 237, 217, 45 + 210 * glint);\n    ellipse(x, y, 5, 2);\n  }\n}"
+          },
+          {
+            "id": "split_breath",
+            "name": "갈라지는 숨",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "하나의 몸처럼 보이던 군집이 두 덩어리로 갈라졌다가 다시 섞인다.",
+            "mechanism": "입자를 화면 중앙에서 나란히 움직이는 두 중심에 번갈아 배정하고 각 중심 주변을 느슨하게 돌게 한다. 두 중심의 간격을 천천히 벌렸다가 겹칠 만큼 좁힌 뒤, 겹칠 때 일부 입자의 소속을 서로 바꾼다.",
+            "thumbnail_code": "let motes = [], swapped = false;\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(61);\n  for (let i = 0; i < 76; i++) motes.push([i % 2 ? 1 : -1, random(TWO_PI), random(3, 23)]);\n  noStroke();\n}\nfunction draw() {\n  background('#091722');\n  let t = frameCount * 0.025;\n  let gap = 32 * sq(sin(t));\n  if (gap < 0.05 && !swapped) {\n    for (let i = 0; i < motes.length; i += 3) motes[i][0] *= -1;\n    swapped = true;\n  }\n  if (gap > 2) swapped = false;\n  for (let [side, a, r] of motes) {\n    fill('#ffad90');\n    circle(80 + side * gap + r * cos(a + t * 0.4), 80 + r * sin(a + t * 0.4), 2.5);\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "no_wake",
+            "description": "잔상을 드문 반짝임으로 바꾼다. 이어진 물살보다 암전 속에서 잠깐씩 보이는 개별 입자에 시선이 머문다.",
+            "replaces": [
+              "tide_echo"
+            ],
+            "with": [
+              "quiet_glints"
+            ],
+            "links": []
+          },
+          {
+            "id": "two_centers",
+            "description": "한 군집의 수축과 팽창을 두 군집의 이별과 재회로 바꾼다. 만날 때마다 일부 입자가 섞여 다음 분리는 이전과 조금 다르다.",
+            "replaces": [
+              "breath_bloom"
+            ],
+            "with": [
+              "split_breath"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "shallow_current",
+          "name": "얕은 물살",
+          "concept": "청록빛 알갱이가 화면을 가로지르며 가까운 것끼리 함께 휜다. 타원의 방향은 지금의 물살을, 짧은 잔상은 조금 전의 물살을 보여준다.",
+          "entities": [
+            {
+              "id": "drift_grain",
+              "members": [],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "folding_current",
+              "targets": [
+                "drift_grain"
+              ],
+              "override": {}
+            },
+            {
+              "id": "tide_echo",
+              "targets": [
+                "drift_grain"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "warm_breath",
+          "name": "온기의 숨",
+          "concept": "따뜻한 점들이 화면 한가운데서 서서히 모였다가 빈 공간으로 부풀어 오른다. 바깥쪽 점들이 안쪽과 다른 박자로 돌아, 군집이 한 덩어리로 확대되는 대신 자세를 바꾸는 것처럼 보인다.",
+          "entities": [
+            {
+              "id": "breath_mote",
+              "members": [],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "breath_bloom",
+              "targets": [
+                "breath_mote"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "shallow_current",
+    "outputs": {
+      "shallow_current": {
+        "code": "let grains = [];\nlet waterTime = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    grains.push(new DriftGrain(random(-18, width + 18), random(height)));\n  }\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  waterTime += dt;\n  background(5, 14, 32);\n  for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n}\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.angle = 0;\n    this.length = random(5, 12);\n    this.thickness = random(1.25, 2.5);\n    this.light = pow(random(), 1.7);\n    this.history = [];\n    this.nextEcho = 0;\n  }\n\n  paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    fill(45 + 92 * this.light, 158 + 75 * this.light, 157 + 60 * this.light,\n         (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }\n}\n\n// [folding_current] 접히는 물살\nfunction foldingCurrent(grain, dt, time) {\n  const x = grain.x / width;\n  const y = grain.y / height;\n  const vx = 78 + 31 * sin(TWO_PI * (0.55 * x - 0.75 * y) + time * 0.28);\n  const fold = sin(TWO_PI * (0.92 * x + 1.25 * y) - time * 0.6\n                   + 1.15 * sin(TWO_PI * (0.65 * x - 0.42 * y) + time * 0.34));\n  const swell = sin(TWO_PI * (1.52 * x - 0.54 * y) + time * 0.43);\n  const edge = pow(sin(PI * constrain(y, 0, 1)), 1.2);\n  const vy = (104 * fold + 29 * swell) * edge;\n  grain.x += vx * dt;\n  grain.y += vy * dt;\n  grain.angle = atan2(vy, vx);\n  if (grain.x > width + 18) {\n    const previousHeight = grain.y;\n    grain.x = -18;\n    grain.y = (previousHeight + random(0.18, 0.82) * height) % height;\n  }\n}\n\n// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}",
+        "notes": "별도 조작 없이 재생됩니다. 밝은 타원은 현재 물살의 방향을, 그 뒤의 어두운 잔상은 직전의 방향을 보여줍니다. 잔상은 약 0.24초 안에 사라집니다."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "shallow_current": {
+        "folding_current": {
+          "x": 0,
+          "y": 0
+        },
+        "tide_echo": {
+          "x": 8.246110325318256,
+          "y": 348.95332390381895
+        },
+        "drift_grain": {
+          "x": 330,
+          "y": 125
+        }
+      },
+      "warm_breath": {
+        "breath_bloom": {
+          "x": 0,
+          "y": 0
+        },
+        "breath_mote": {
+          "x": 330,
+          "y": 0
+        }
+      }
+    },
+    "lens": {
+      "presetId": "shallow_current",
+      "concern": "파티클 색이 알록달록하게 되게 해줘",
+      "annotation": null,
+      "analysis": "지금은 알갱이마다 밝기만 조금씩 다른 청록빛인데, 그 안에 여러 색이 어우러지게 하고 싶으신 거예요.",
+      "cards": [
+        {
+          "title": "청록에 새 색 섞기",
+          "summary": "빛깔 띠에 붓질해 알갱이마다 다른 색 입히기.",
+          "node_ids": [
+            "drift_grain"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "target": {
+            "kind": "함수",
+            "name": "알갱이의 빛깔 띠",
+            "what": "알갱이마다 타고난 밝기가 지금은 어두운 청록에서 밝은 청록까지의 색을 고르는데, 이 범위에 여러 빛깔을 넣어도 각 알갱이는 자기 색을 유지해요."
+          },
+          "inspect": {
+            "name": "빛깔과 알갱이",
+            "shows": "실제 알갱이 색과 밝기 분포를 띠로 보여주고, 띠를 짚으면 그 구간의 알갱이가 화면에서 강조돼요."
+          },
+          "tools": [
+            {
+              "name": "빛깔 칠하기",
+              "interaction": "sketch",
+              "gesture": "색을 집어 빛깔 띠의 원하는 구간에 칠해요.",
+              "effect": "그 밝기 구간의 알갱이와 잔상이 함께 새 빛깔을 띠어요.",
+              "node_ids": [
+                "drift_grain"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><g stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M19 29l9-3m62 16l9 2\" stroke=\"#33baa9\"/><path d=\"M48 44l9 3m66-21l9-4\" stroke=\"#f1b56e\"/><path d=\"M68 22l9-4m42 34l9 2\" stroke=\"#ce8ff0\"/></g><path d=\"M22 77h38\" stroke=\"#33baa9\" stroke-width=\"9\"/><path d=\"M60 77h38\" stroke=\"#ce8ff0\" stroke-width=\"9\"/><path d=\"M98 77h38\" stroke=\"#f1b56e\" stroke-width=\"9\"/><path d=\"M65 68q15-12 29-3\" fill=\"none\" stroke=\"#f4e3ff\" stroke-width=\"2\"/></svg>"
+        },
+        {
+          "title": "물살 따라 바뀌는 색",
+          "summary": "알갱이의 기울기에 색을 입혀 물살의 방향 드러내기.",
+          "node_ids": [
+            "current_hues"
+          ],
+          "new_nodes": [
+            {
+              "type": "behavior",
+              "id": "current_hues",
+              "name": "물살의 방향색",
+              "summary": "움직이는 방향에 따라 달라지는 빛깔"
+            }
+          ],
+          "new_links": [
+            {
+              "kind": "target",
+              "from": "current_hues",
+              "to": "drift_grain"
+            }
+          ],
+          "target": {
+            "kind": "관계",
+            "name": "기울기와 빛깔",
+            "what": "오른쪽으로 흐르며 위아래로 기우는 방향에 색을 연결해, 함께 휘는 알갱이 무리가 비슷한 빛깔을 띠게 해요."
+          },
+          "inspect": {
+            "name": "기울기 부채",
+            "shows": "알갱이의 실제 기울기를 부채꼴에 펼쳐 짚은 방향의 알갱이를 강조하고, 새 방향색은 적용 전까지 반투명하게 보여줘요."
+          },
+          "tools": [
+            {
+              "name": "기울기에 색 얹기",
+              "interaction": "direct manipulation",
+              "gesture": "색 조각을 부채꼴 위의 원하는 기울기로 끌어 놓아요.",
+              "effect": "알갱이가 방향을 틀 때 색도 부드럽게 바뀌고, 잔상은 지나간 방향의 색을 보여줘요.",
+              "node_ids": [
+                "current_hues"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><g fill=\"none\" stroke-linecap=\"round\"><path d=\"M38 50L94 22M38 50h64m-64 0l56 28\" stroke=\"#56858f\" stroke-dasharray=\"3 5\"/><path d=\"M94 22q16 28 0 56\" stroke=\"#72cfcb\"/><path d=\"M85 27l12-6m21 8l10-5\" stroke=\"#efa967\" stroke-width=\"4\"/><path d=\"M96 50h12m14-3h10\" stroke=\"#72cfcb\" stroke-width=\"4\"/><path d=\"M87 74l11 5m15-9l10 5\" stroke=\"#d28aff\" stroke-width=\"4\"/><path d=\"M111 86l-11-6\" stroke=\"#edd7ff\"/></g></svg>"
+        },
+        {
+          "title": "물 위에 색 번지기",
+          "summary": "화면에 물감을 칠해 지나가는 알갱이 물들이기.",
+          "node_ids": [
+            "water_color_field"
+          ],
+          "new_nodes": [
+            {
+              "type": "behavior",
+              "id": "water_color_field",
+              "name": "물감 웅덩이",
+              "summary": "칠한 자리를 지날 때 묻어나는 색"
+            }
+          ],
+          "new_links": [
+            {
+              "kind": "target",
+              "from": "water_color_field",
+              "to": "drift_grain"
+            }
+          ],
+          "target": {
+            "kind": "공간 규칙",
+            "name": "자리마다 다른 물빛",
+            "what": "알갱이마다 색을 정해 두는 대신, 화면에 칠해 둔 색이 그 자리를 지나가는 알갱이와 그곳에 남은 잔상을 물들여요."
+          },
+          "inspect": {
+            "name": "물감이 닿는 자리",
+            "shows": "현재는 어디서나 같은 청록 계열임을 보여주고, 색을 칠하면 실제로 섞이는 범위와 그 안에 있는 알갱이를 겹쳐 보여줘요."
+          },
+          "tools": [
+            {
+              "name": "물빛 붓질",
+              "interaction": "sketch",
+              "gesture": "캔버스 어디든 색을 골라 쓸어 칠해요.",
+              "effect": "지나가는 알갱이가 칠한 자리의 색을 띠고 가장자리에서는 청록이나 이웃 색으로 서서히 바뀌어요.",
+              "node_ids": [
+                "water_color_field"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><ellipse cx=\"54\" cy=\"44\" rx=\"34\" ry=\"24\" fill=\"#c676ee\" opacity=\".24\"/><ellipse cx=\"107\" cy=\"59\" rx=\"37\" ry=\"24\" fill=\"#f4ad63\" opacity=\".23\"/><g fill=\"none\" stroke-linecap=\"round\" stroke-width=\"3\"><path d=\"M12 58l8-3m111-28l9 2\" stroke=\"#55d2c4\"/><path d=\"M34 44l9-4m12 12l9-2\" stroke=\"#da9cf4\"/><path d=\"M88 62l8 3m14-13l9 3m2 14l9 2\" stroke=\"#ffbd78\"/><path d=\"M35 35q17-15 36-4\" stroke=\"#e5b4f9\" stroke-width=\"2\" stroke-dasharray=\"3 4\"/></g></svg>"
+        },
+        {
+          "title": "잔상에 무지개 남기기",
+          "summary": "잔상의 시간 띠를 칠해 뒤따르는 색 만들기.",
+          "node_ids": [
+            "tide_echo"
+          ],
+          "new_nodes": [],
+          "new_links": [],
+          "target": {
+            "kind": "함수",
+            "name": "잔상이 나이 드는 색",
+            "what": "지금은 같은 청록빛이 빠르게 흐려질 뿐이지만, 알갱이 본체는 그대로 두고 잔상이 사라지기까지의 짧은 시간에 색 변화를 넣을 수 있어요."
+          },
+          "inspect": {
+            "name": "흔적의 시간 띠",
+            "shows": "알갱이를 짚으면 실제 잔상 조각을 나이와 투명도에 맞춰 띠에 펼치고, 띠를 짚으면 해당 조각을 원래 자리에 표시해요."
+          },
+          "tools": [
+            {
+              "name": "흔적에 색 칠하기",
+              "interaction": "sketch",
+              "gesture": "새 흔적에서 오래된 흔적까지 이어지는 띠 위에 색을 칠해요.",
+              "effect": "모든 알갱이의 잔상이 정해 준 순서로 색을 바꾸며 원래 속도로 흐려져요.",
+              "node_ids": [
+                "tide_echo"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#050e20\"/><g fill=\"none\" stroke-linecap=\"round\"><path d=\"M28 57l7 1\" stroke=\"#b883ef\" stroke-width=\"2\" opacity=\".24\"/><path d=\"M43 58h8\" stroke=\"#d189f5\" stroke-width=\"3\" opacity=\".44\"/><path d=\"M60 55l9-2\" stroke=\"#ee9dcf\" stroke-width=\"3\" opacity=\".65\"/><path d=\"M78 49l10-4\" stroke=\"#f8b675\" stroke-width=\"4\" opacity=\".84\"/><path d=\"M98 40l13-7\" stroke=\"#67ded1\" stroke-width=\"5\"/><path d=\"M31 78h25\" stroke=\"#b883ef\" stroke-width=\"4\"/><path d=\"M56 78h25\" stroke=\"#ee9dcf\" stroke-width=\"4\"/><path d=\"M81 78h26\" stroke=\"#f8b675\" stroke-width=\"4\"/><path d=\"M72 68l-4 10\" stroke=\"#f5d9ec\" stroke-width=\"2\"/></g></svg>"
+        }
+      ],
+      "built": {
+        "1": {
+          "explanation": "‘기울기 부채’에서는 살아 움직이는 알갱이의 기울기를 펼쳐 보여줘요. 부채의 한 방향을 짚으면 그쪽으로 흐르는 알갱이가 화면에서 밝게 표시돼요. ‘기울기에 색 얹기’에서 색 조각을 끌면 흐름의 방향에 따라 색이 부드럽게 이어지고, 잔상에는 지나갈 때의 방향색이 남아요. 적용 전에는 부채에 후보 색이 반투명하게 표시되고, 색 조각을 움직이면 작품에서 바로 미리 볼 수 있어요.",
+          "edits": [
+            {
+              "target": "setup",
+              "code": "function setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    grains.push(new DriftGrain(random(-18, width + 18), random(height)));\n  }\n  hueLensSetup();\n}"
+            },
+            {
+              "target": "draw",
+              "code": "function draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  waterTime += dt;\n  background(5, 14, 32);\n  for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n  if (window.dorinLens?.overlay) hueLensDraw();\n}"
+            },
+            {
+              "target": "DriftGrain.paint",
+              "code": "paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    const rgb = hueRule(angle, this.light);\n    fill(rgb[0], rgb[1], rgb[2], (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }"
+            }
+          ],
+          "added_code": "// [current_hues] 물살의 방향색\nconst huePalette = [[175,143,255],[101,196,255],[100,239,185],[255,207,111],[255,132,173]];\nconst hueLimit = Math.atan2(133,47);\nconst hueDefaults = [-0.96,-0.47,0,0.47,0.96];\nlet hueAngles = hueDefaults.slice();\nlet hueEnabled = false;\nlet hueGrab = -1;\nlet hueFocus = false;\nconst hueCenter = {x:92,y:638};\nconst hueRadius = 124;\n\nfunction hueRule(angle, light, enabled = hueEnabled) {\n  if (!enabled) return [45+92*light,158+75*light,157+60*light];\n  const stops = hueAngles.map((a,i)=>({a,rgb:huePalette[i]})).sort((a,b)=>a.a-b.a);\n  let low = stops[0], high = low;\n  for (const stop of stops) {\n    high = stop;\n    if (angle <= stop.a) break;\n    low = stop;\n  }\n  let f = high.a === low.a ? 0 : constrain((angle-low.a)/(high.a-low.a),0,1);\n  f = f*f*(3-2*f);\n  return low.rgb.map((v,i)=>(v+(high.rgb[i]-v)*f)*(0.69+0.31*light));\n}\n\nfunction hueLensSetup() {\n  if (!window.dorinLens) return;\n  window.dorinLens?.setTools([\n    {id:'inspect',name:'기울기 부채',hint:'부채에서 한 방향을 짚어 같은 기울기의 알갱이를 찾아보세요.',node_ids:['folding_current','current_hues']},\n    {id:'hue_place',name:'기울기에 색 얹기',hint:'부채의 색 조각을 잡고 원하는 방향으로 끌어 놓으세요.',node_ids:['current_hues']}\n  ]);\n  window.dorinLens.capture = () => ({directionColor:hueEnabled, colorAngles:hueAngles.map(a=>Math.round(a*1000)/1000)});\n  window.dorinLens.restore = s => {\n    hueEnabled = s?.directionColor === true;\n    hueAngles = hueDefaults.map((a,i)=>Number.isFinite(s?.colorAngles?.[i]) ? constrain(s.colorAngles[i],-hueLimit,hueLimit) : a);\n    hueGrab = -1;\n  };\n  const release = () => { hueGrab=-1; hueFocusSet(false); };\n  window.addEventListener('dorinlens:tool',release);\n  window.addEventListener('dorinlens:overlay',release);\n  window.addEventListener('pointerup',release);\n  window.addEventListener('pointercancel',release);\n}\n\nfunction hueFocusSet(on) {\n  if (on === hueFocus) return;\n  hueFocus = on;\n  window.dorinLens?.focus(on ? ['current_hues'] : []);\n}\n\nfunction huePoint(a,r) {\n  return [hueCenter.x+Math.cos(a)*r,hueCenter.y+Math.sin(a)*r];\n}\n\nfunction hueHit() {\n  return hueAngles.findIndex(a=>{const p=huePoint(a,hueRadius);return dist(mouseX,mouseY,...p)<13;});\n}\n\nfunction hueLensDraw() {\n  const edit = window.dorinLens?.tool === 'hue_place';\n  const a = Math.atan2(mouseY-hueCenter.y,mouseX-hueCenter.x);\n  const r = dist(mouseX,mouseY,hueCenter.x,hueCenter.y);\n  const hovered = edit ? hueHit() : -1;\n  const probe = hueGrab >= 0 ? hueAngles[hueGrab] : hovered >= 0 ? hueAngles[hovered] : r>12 && r<hueRadius+14 && Math.abs(a)<=hueLimit ? a : null;\n  const near = g => probe !== null && Math.abs(g.angle-probe)<0.11;\n  hueFocusSet(edit && (hovered>=0 || hueGrab>=0));\n  push();\n  noFill();\n  strokeWeight(1);\n  for (const g of grains) if (near(g)) {\n    const rgb = hueRule(g.angle,g.light,true);\n    stroke(...rgb, hueEnabled ? 215 : 112);\n    circle(g.x,g.y,g.length+6);\n  }\n  noStroke();\n  fill(7,20,39,235);\n  rect(20,444,263,332,16);\n  textFont('sans-serif');\n  textSize(14);\n  fill(224,240,249);\n  text('접히는 물살 · 실제 기울기',38,474);\n  text('물살의 방향색 · '+(hueEnabled ? '현재 색 배치' : '후보 색 배치'),38,497);\n  textSize(11);\n  fill(166,194,213);\n  text('↗ 위로',144,537);\n  text('↘ 아래로',144,755);\n  noFill();\n  stroke(132,174,196,90);\n  arc(hueCenter.x,hueCenter.y,hueRadius*2,hueRadius*2,-hueLimit,hueLimit);\n  for (const t of [-hueLimit,0,hueLimit]) line(hueCenter.x,hueCenter.y,...huePoint(t,hueRadius));\n  for (const g of grains) {\n    const rgb = hueRule(g.angle,g.light,true);\n    stroke(...rgb,near(g)?250:hueEnabled?62:35);\n    line(...huePoint(g.angle,43),...huePoint(g.angle,91));\n  }\n  for (let i=0;i<100;i++) {\n    const t=-hueLimit+2*hueLimit*i/100;\n    const next=t+2*hueLimit/100;\n    stroke(...hueRule((t+next)/2,1,true),hueEnabled?235:108);\n    strokeWeight(4);\n    line(...huePoint(t,105),...huePoint(next,105));\n  }\n  if (probe !== null) {\n    stroke(245,250,255,220);\n    strokeWeight(1.5);\n    line(hueCenter.x,hueCenter.y,...huePoint(probe,hueRadius+9));\n    noStroke();\n    fill(224,240,249);\n    text(`${Math.round(probe*180/Math.PI)}° · ${grains.filter(near).length}개`,37,726);\n  }\n  for(let i=0;i<hueAngles.length;i++) {\n    const p=huePoint(hueAngles[i],hueRadius);\n    stroke(232,246,255,(i===hovered||i===hueGrab)?255:95);\n    strokeWeight(1);\n    fill(...huePalette[i],hueEnabled?255:142);\n    circle(...p,edit?17:8);\n  }\n  pop();\n}\n\nfunction hueStart() {\n  if (!window.dorinLens?.overlay || window.dorinLens?.tool !== 'hue_place') return;\n  hueGrab=hueHit();\n  if (hueGrab>=0) {hueFocusSet(true);return false;}\n}\n\nfunction hueDrag() {\n  if (hueGrab<0 || !window.dorinLens?.overlay || window.dorinLens?.tool !== 'hue_place') return;\n  if (dist(mouseX,mouseY,hueCenter.x,hueCenter.y)>12) {\n    const a=constrain(Math.atan2(mouseY-hueCenter.y,Math.max(0,mouseX-hueCenter.x)),-hueLimit,hueLimit);\n    const other=hueAngles.filter((_,i)=>i!==hueGrab);\n    if (other.every(t=>Math.abs(t-a)>=0.10)) {\n      hueAngles[hueGrab]=a;\n      hueEnabled=true;\n    }\n  }\n  return false;\n}\n\nfunction mousePressed() {return hueStart();}\nfunction mouseDragged() {return hueDrag();}\nfunction touchStarted() {return hueStart();}\nfunction touchMoved() {return hueDrag();}\nfunction touchEnded() {hueGrab=-1;hueFocusSet(false);}\n",
+          "code": "let grains = [];\nlet waterTime = 0;\n\n// [current_hues] 물살의 방향색\nconst huePalette = [[175,143,255],[101,196,255],[100,239,185],[255,207,111],[255,132,173]];\nconst hueLimit = Math.atan2(133,47);\nconst hueDefaults = [-0.96,-0.47,0,0.47,0.96];\nlet hueAngles = hueDefaults.slice();\nlet hueEnabled = false;\nlet hueGrab = -1;\nlet hueFocus = false;\nconst hueCenter = {x:92,y:638};\nconst hueRadius = 124;\n\nfunction hueRule(angle, light, enabled = hueEnabled) {\n  if (!enabled) return [45+92*light,158+75*light,157+60*light];\n  const stops = hueAngles.map((a,i)=>({a,rgb:huePalette[i]})).sort((a,b)=>a.a-b.a);\n  let low = stops[0], high = low;\n  for (const stop of stops) {\n    high = stop;\n    if (angle <= stop.a) break;\n    low = stop;\n  }\n  let f = high.a === low.a ? 0 : constrain((angle-low.a)/(high.a-low.a),0,1);\n  f = f*f*(3-2*f);\n  return low.rgb.map((v,i)=>(v+(high.rgb[i]-v)*f)*(0.69+0.31*light));\n}\n\nfunction hueLensSetup() {\n  if (!window.dorinLens) return;\n  window.dorinLens?.setTools([\n    {id:'inspect',name:'기울기 부채',hint:'부채에서 한 방향을 짚어 같은 기울기의 알갱이를 찾아보세요.',node_ids:['folding_current','current_hues']},\n    {id:'hue_place',name:'기울기에 색 얹기',hint:'부채의 색 조각을 잡고 원하는 방향으로 끌어 놓으세요.',node_ids:['current_hues']}\n  ]);\n  window.dorinLens.capture = () => ({directionColor:hueEnabled, colorAngles:hueAngles.map(a=>Math.round(a*1000)/1000)});\n  window.dorinLens.restore = s => {\n    hueEnabled = s?.directionColor === true;\n    hueAngles = hueDefaults.map((a,i)=>Number.isFinite(s?.colorAngles?.[i]) ? constrain(s.colorAngles[i],-hueLimit,hueLimit) : a);\n    hueGrab = -1;\n  };\n  const release = () => { hueGrab=-1; hueFocusSet(false); };\n  window.addEventListener('dorinlens:tool',release);\n  window.addEventListener('dorinlens:overlay',release);\n  window.addEventListener('pointerup',release);\n  window.addEventListener('pointercancel',release);\n}\n\nfunction hueFocusSet(on) {\n  if (on === hueFocus) return;\n  hueFocus = on;\n  window.dorinLens?.focus(on ? ['current_hues'] : []);\n}\n\nfunction huePoint(a,r) {\n  return [hueCenter.x+Math.cos(a)*r,hueCenter.y+Math.sin(a)*r];\n}\n\nfunction hueHit() {\n  return hueAngles.findIndex(a=>{const p=huePoint(a,hueRadius);return dist(mouseX,mouseY,...p)<13;});\n}\n\nfunction hueLensDraw() {\n  const edit = window.dorinLens?.tool === 'hue_place';\n  const a = Math.atan2(mouseY-hueCenter.y,mouseX-hueCenter.x);\n  const r = dist(mouseX,mouseY,hueCenter.x,hueCenter.y);\n  const hovered = edit ? hueHit() : -1;\n  const probe = hueGrab >= 0 ? hueAngles[hueGrab] : hovered >= 0 ? hueAngles[hovered] : r>12 && r<hueRadius+14 && Math.abs(a)<=hueLimit ? a : null;\n  const near = g => probe !== null && Math.abs(g.angle-probe)<0.11;\n  hueFocusSet(edit && (hovered>=0 || hueGrab>=0));\n  push();\n  noFill();\n  strokeWeight(1);\n  for (const g of grains) if (near(g)) {\n    const rgb = hueRule(g.angle,g.light,true);\n    stroke(...rgb, hueEnabled ? 215 : 112);\n    circle(g.x,g.y,g.length+6);\n  }\n  noStroke();\n  fill(7,20,39,235);\n  rect(20,444,263,332,16);\n  textFont('sans-serif');\n  textSize(14);\n  fill(224,240,249);\n  text('접히는 물살 · 실제 기울기',38,474);\n  text('물살의 방향색 · '+(hueEnabled ? '현재 색 배치' : '후보 색 배치'),38,497);\n  textSize(11);\n  fill(166,194,213);\n  text('↗ 위로',144,537);\n  text('↘ 아래로',144,755);\n  noFill();\n  stroke(132,174,196,90);\n  arc(hueCenter.x,hueCenter.y,hueRadius*2,hueRadius*2,-hueLimit,hueLimit);\n  for (const t of [-hueLimit,0,hueLimit]) line(hueCenter.x,hueCenter.y,...huePoint(t,hueRadius));\n  for (const g of grains) {\n    const rgb = hueRule(g.angle,g.light,true);\n    stroke(...rgb,near(g)?250:hueEnabled?62:35);\n    line(...huePoint(g.angle,43),...huePoint(g.angle,91));\n  }\n  for (let i=0;i<100;i++) {\n    const t=-hueLimit+2*hueLimit*i/100;\n    const next=t+2*hueLimit/100;\n    stroke(...hueRule((t+next)/2,1,true),hueEnabled?235:108);\n    strokeWeight(4);\n    line(...huePoint(t,105),...huePoint(next,105));\n  }\n  if (probe !== null) {\n    stroke(245,250,255,220);\n    strokeWeight(1.5);\n    line(hueCenter.x,hueCenter.y,...huePoint(probe,hueRadius+9));\n    noStroke();\n    fill(224,240,249);\n    text(`${Math.round(probe*180/Math.PI)}° · ${grains.filter(near).length}개`,37,726);\n  }\n  for(let i=0;i<hueAngles.length;i++) {\n    const p=huePoint(hueAngles[i],hueRadius);\n    stroke(232,246,255,(i===hovered||i===hueGrab)?255:95);\n    strokeWeight(1);\n    fill(...huePalette[i],hueEnabled?255:142);\n    circle(...p,edit?17:8);\n  }\n  pop();\n}\n\nfunction hueStart() {\n  if (!window.dorinLens?.overlay || window.dorinLens?.tool !== 'hue_place') return;\n  hueGrab=hueHit();\n  if (hueGrab>=0) {hueFocusSet(true);return false;}\n}\n\nfunction hueDrag() {\n  if (hueGrab<0 || !window.dorinLens?.overlay || window.dorinLens?.tool !== 'hue_place') return;\n  if (dist(mouseX,mouseY,hueCenter.x,hueCenter.y)>12) {\n    const a=constrain(Math.atan2(mouseY-hueCenter.y,Math.max(0,mouseX-hueCenter.x)),-hueLimit,hueLimit);\n    const other=hueAngles.filter((_,i)=>i!==hueGrab);\n    if (other.every(t=>Math.abs(t-a)>=0.10)) {\n      hueAngles[hueGrab]=a;\n      hueEnabled=true;\n    }\n  }\n  return false;\n}\n\nfunction mousePressed() {return hueStart();}\nfunction mouseDragged() {return hueDrag();}\nfunction touchStarted() {return hueStart();}\nfunction touchMoved() {return hueDrag();}\nfunction touchEnded() {hueGrab=-1;hueFocusSet(false);}\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  for (let i = 0; i < 235; i++) {\n    grains.push(new DriftGrain(random(-18, width + 18), random(height)));\n  }\n  hueLensSetup();\n}\n\nfunction draw() {\n  const dt = min(deltaTime / 1000, 0.04);\n  waterTime += dt;\n  background(5, 14, 32);\n  for (const grain of grains) foldingCurrent(grain, dt, waterTime);\n  for (const grain of grains) tideEcho(grain, waterTime);\n  for (const grain of grains) grain.paint(grain.x, grain.y, grain.angle, 1);\n  if (window.dorinLens?.overlay) hueLensDraw();\n}\n\n// [drift_grain] 물빛 알갱이\nclass DriftGrain {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.angle = 0;\n    this.length = random(5, 12);\n    this.thickness = random(1.25, 2.5);\n    this.light = pow(random(), 1.7);\n    this.history = [];\n    this.nextEcho = 0;\n  }\n\n  paint(x, y, angle, echo) {\n    push();\n    translate(x, y);\n    rotate(angle);\n    const rgb = hueRule(angle, this.light);\n    fill(rgb[0], rgb[1], rgb[2], (158 + 90 * this.light) * echo);\n    ellipse(0, 0, this.length, this.thickness);\n    pop();\n  }\n}\n\n// [folding_current] 접히는 물살\nfunction foldingCurrent(grain, dt, time) {\n  const x = grain.x / width;\n  const y = grain.y / height;\n  const vx = 78 + 31 * sin(TWO_PI * (0.55 * x - 0.75 * y) + time * 0.28);\n  const fold = sin(TWO_PI * (0.92 * x + 1.25 * y) - time * 0.6\n                   + 1.15 * sin(TWO_PI * (0.65 * x - 0.42 * y) + time * 0.34));\n  const swell = sin(TWO_PI * (1.52 * x - 0.54 * y) + time * 0.43);\n  const edge = pow(sin(PI * constrain(y, 0, 1)), 1.2);\n  const vy = (104 * fold + 29 * swell) * edge;\n  grain.x += vx * dt;\n  grain.y += vy * dt;\n  grain.angle = atan2(vy, vx);\n  if (grain.x > width + 18) {\n    const previousHeight = grain.y;\n    grain.x = -18;\n    grain.y = (previousHeight + random(0.18, 0.82) * height) % height;\n  }\n}\n\n// [tide_echo] 물살의 잔상\nfunction tideEcho(grain, time) {\n  const lifetime = 0.24;\n  const h = grain.history;\n  while (h.length && time - h[0].time >= lifetime) h.shift();\n  for (const p of h) {\n    const remaining = 1 - (time - p.time) / lifetime;\n    grain.paint(p.x, p.y, p.angle, 0.32 * remaining ** 3);\n  }\n  if (time >= grain.nextEcho) {\n    h.push({ x: grain.x, y: grain.y, angle: grain.angle, time });\n    grain.nextEcho = time + 0.034;\n  }\n}"
+        }
+      },
+      "active": null
+    }
+  }
+}

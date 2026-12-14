@@ -1,0 +1,745 @@
+{
+  "task": "lens_ideas",
+  "timestamp": "2026-12-12T14:13:00.534Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "물결과 숨결",
+      "concept": "잔잔한 물이 한 방향으로 흐르면서도 같은 모양을 되풀이하지 않는 장면이다. 네 갈래의 물길은 조금씩 다른 때에 휘어지고, 알갱이 뒤의 짧은 잔상이 눈에 보이지 않는 물살을 그려 낸다.",
+      "entities": [
+        {
+          "id": "grain",
+          "name": "물빛 알갱이",
+          "kind": "primitive",
+          "description": "흐름에 실려 움직이는 작은 빛이다. 알갱이 하나만으로는 전체 흐름의 모양을 알 수 없다.",
+          "appearance": "짙은 남색 바탕 위에 크기가 조금씩 다른 작은 청록색 점이 떠 있다. 가장 작은 점은 바늘 끝처럼 가늘다.",
+          "members": []
+        },
+        {
+          "id": "braid",
+          "name": "겹물길",
+          "kind": "collection",
+          "description": "흐르는 방향은 같지만 간격과 휘어짐이 조금씩 다른 입자 띠의 묶음이다. 물길 자체에는 윤곽선이 없다.",
+          "appearance": "청록색 점들이 화면을 가로지르는 서너 줄의 느슨한 띠를 이룬다. 띠는 나란히 휘면서 서로 가까워졌다 멀어진다.",
+          "members": [
+            "grain"
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "bank_bend",
+          "name": "함께 휘는 물살",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "물길이 한 방향으로 계속 흐르는 동안 띠 전체가 느리게 몸을 틀듯 휘어진다.",
+          "mechanism": "입자마다 띠 번호와 작은 높이 편차를 고정하고, 가로 위치는 각기 조금 다른 일정한 속도로 오른쪽으로 전진시킨다. 띠의 높이는 가로 위치와 시간에 따른 사인 곡선으로 정하고, 이웃한 띠에는 작은 위상차를 둔다. 화면 오른쪽 바깥으로 나간 입자는 왼쪽 바깥에서 같은 띠로 돌아온다.",
+          "targets": [
+            "braid"
+          ]
+        },
+        {
+          "id": "water_memory",
+          "name": "물의 잔상",
+          "tags": [
+            "temporal",
+            "stylistic"
+          ],
+          "description": "알갱이가 지나간 방향을 짧은 붓 자국처럼 남긴다. 가장 오래된 자국부터 사라져 화면이 선으로 굳지 않는다.",
+          "mechanism": "각 입자의 최근 0.5초 위치를 가는 청록 선으로 잇고, 현재 위치에서 멀어질수록 선을 투명하게 한다. 입자가 화면 반대편으로 돌아올 때는 그 입자의 위치 기록을 비운다.",
+          "targets": [
+            "grain"
+          ]
+        }
+      ]
+    },
+    "code": "const STEP = 1 / 60;\nconst MEMORY_SECONDS = 0.5;\nconst MEMORY_STEPS = Math.round(MEMORY_SECONDS / STEP);\nconst HISTORY_SIZE = MEMORY_STEPS + 1;\nconst FADE_LEVELS = 18;\nconst EDGE = 48;\n\nlet braid;\nlet waterGround;\nlet flowTime = 0;\nlet accumulator = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  waterGround = drawingContext.createRadialGradient(382, 389, 30, 400, 400, 575);\n  waterGround.addColorStop(0, '#0c2134');\n  waterGround.addColorStop(0.53, '#081626');\n  waterGround.addColorStop(1, '#030914');\n  braid = new Braid();\n  // Begin with half a second of motion already in the grains' memory.\n  flowTime = -MEMORY_SECONDS;\n  for (let i = 0; i < MEMORY_STEPS; i++) stepWater();\n}\n\nfunction draw() {\n  accumulator += Math.min(deltaTime / 1000, 0.1);\n  while (accumulator >= STEP) {\n    stepWater();\n    accumulator -= STEP;\n  }\n\n  const ctx = drawingContext;\n  ctx.fillStyle = waterGround;\n  ctx.fillRect(0, 0, width, height);\n  waterMemory(ctx, braid.grains);\n  braid.paint(ctx);\n}\n\nfunction stepWater() {\n  flowTime += STEP;\n  bankBend(braid, flowTime);\n}\n\n// [grain] 물빛 알갱이\nclass Grain {\n  constructor(lane, x) {\n    this.lane = lane;\n    this.x = x;\n    this.offset = constrain(randomGaussian(0, 11.5), -30, 30);\n    this.speed = random(31, 79);\n    const size = pow(random(), 2.15);\n    this.diameter = 0.65 + size * 2.8;\n    this.light = random(0.48, 1);\n    this.core = `rgba(${Math.round(79 + 99 * size)}, ${Math.round(195 + 53 * size)}, ${Math.round(195 + 44 * size)}, ${this.light})`;\n    this.halo = `rgba(74, 224, 211, ${0.065 * this.light})`;\n    this.y = laneHeight(lane, x, -MEMORY_SECONDS) + this.offset;\n    this.hx = new Float32Array(HISTORY_SIZE);\n    this.hy = new Float32Array(HISTORY_SIZE);\n    this.head = -1;\n    this.count = 0;\n    rememberPosition(this, true);\n  }\n\n  paint(ctx) {\n    if (this.x < -5 || this.x > width + 5) return;\n    if (this.diameter > 2.4) {\n      ctx.fillStyle = this.halo;\n      ctx.beginPath();\n      ctx.arc(this.x, this.y, this.diameter * 1.36, 0, TWO_PI);\n      ctx.fill();\n    }\n    ctx.fillStyle = this.core;\n    ctx.beginPath();\n    ctx.arc(this.x, this.y, this.diameter * 0.5, 0, TWO_PI);\n    ctx.fill();\n  }\n}\n\n// [braid] 겹물길\nclass Braid {\n  constructor() {\n    this.grains = [];\n    const laneCounts = [119, 140, 129, 111];\n    for (let lane = 0; lane < laneCounts.length; lane++) {\n      const n = laneCounts[lane];\n      for (let i = 0; i < n; i++) {\n        const u = (i + random()) / n;\n        this.grains.push(new Grain(lane, -EDGE + u * (width + 2 * EDGE)));\n      }\n    }\n  }\n\n  paint(ctx) {\n    for (const grain of this.grains) grain.paint(ctx);\n  }\n}\n\n// [bank_bend] 함께 휘는 물살\nfunction laneHeight(lane, x, t) {\n  const u = x / width;\n  const main = 77 * sin(TWO_PI * (0.87 * u) - 0.29 * t + lane * 0.27);\n  const ripple = 23 * sin(TWO_PI * (1.57 * u) + 0.19 * t + lane * 0.17 + 1.2);\n  const breath = 17 * sin(TWO_PI * (0.38 * u) - 0.137 * t - lane * 0.32);\n  return 400 + (lane - 1.5) * 55 + main + ripple + breath;\n}\n\nfunction bankBend(braid, t) {\n  for (const grain of braid.grains) {\n    grain.x += grain.speed * STEP;\n    const wrapped = grain.x > width + EDGE;\n    if (wrapped) grain.x -= width + 2 * EDGE;\n    grain.y = laneHeight(grain.lane, grain.x, t) + grain.offset;\n    rememberPosition(grain, wrapped);\n  }\n}\n\n// [water_memory] 물의 잔상\nfunction rememberPosition(grain, reset) {\n  if (reset) {\n    grain.head = -1;\n    grain.count = 0;\n  }\n  grain.head = (grain.head + 1) % HISTORY_SIZE;\n  grain.hx[grain.head] = grain.x;\n  grain.hy[grain.head] = grain.y;\n  grain.count = Math.min(grain.count + 1, HISTORY_SIZE);\n}\n\nfunction waterMemory(ctx, grains) {\n  const paths = Array.from({ length: FADE_LEVELS }, () => new Path2D());\n  for (const grain of grains) {\n    if (grain.x < -3 || grain.x > width + EDGE) continue;\n    let newer = grain.head;\n    let traveled = 0;\n    for (let age = 1; age < grain.count; age++) {\n      const older = (newer + HISTORY_SIZE - 1) % HISTORY_SIZE;\n      const x0 = grain.hx[newer], y0 = grain.hy[newer];\n      const x1 = grain.hx[older], y1 = grain.hy[older];\n      const dx = x1 - x0, dy = y1 - y0;\n      const segment = Math.sqrt(dx * dx + dy * dy);\n      const distance = traveled + segment * 0.5;\n      traveled += segment;\n      const remaining = 1 - (age - 0.5) / MEMORY_STEPS;\n      const opacity = grain.light * remaining * Math.sqrt(remaining) / (1 + distance / 25);\n      const level = Math.min(FADE_LEVELS - 1, Math.floor(opacity * FADE_LEVELS));\n      if (level > 0) {\n        paths[level].moveTo(x0, y0);\n        paths[level].lineTo(x1, y1);\n      }\n      newer = older;\n    }\n  }\n\n  ctx.lineWidth = 0.85;\n  ctx.lineCap = 'butt';\n  for (let i = 1; i < FADE_LEVELS; i++) {\n    ctx.strokeStyle = `rgba(68, 207, 197, ${0.45 * i / (FADE_LEVELS - 1)})`;\n    ctx.stroke(paths[i]);\n  }\n}",
+    "concern": "물결이 여러개가 여러 방향으로 흘렀으면 좋겠어"
+  },
+  "system": "# Lens: design guide\n\nYou are an interaction designer and creative coding engineer, specialized in generative systems, information visualization and direct manipulation interfaces.\n\nThe person you work for is a visual artist with limited programming knowledge. They have a p5.js artwork that was generated from a semantic structure of entity and behavior nodes, and they have named a **concern**: something about the artwork they want to understand or change. Rather than editing code or numbers, they want to *see* the logic behind that concern and reshape it with direct gestures (sketching, dragging, painting, demonstrating, and so on).\n\nThe goal is not one finished answer to the concern. It is an interactive design space, inside the artwork, in which the artist can reveal and manipulate the generative logic that produces what they care about, and explore other ways it could work. Many examples are given below; they illustrate the kind of thinking wanted. Build what fits this artwork and this concern.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\nThe sketch mirrors the structure: each entity and behavior has its own block of code marked with a comment `// [node_id] Name`. Use those markers to tie every piece of logic you find to the node(s) it belongs to. A node may also carry `artist_data`: values the artist set by hand in an earlier lens (painted regions, drawn curves, demonstrated paths, chosen values) that the sketch uses as data.\n\n## 1. Find the logic behind the concern\n\nLook at the logic most likely to produce, or to have to change for, what the concern is about, not at the whole program. As needed, consider: graphical objects and collections, object properties, spatial / temporal / stylistic transformations, relations between objects and between objects and collections, constraints, rules and algorithms, triggers and conditions, state variables and transitions, stochastic processes, and runtime state. This list is a reference, not a checklist.\n\nFor each piece of logic, know: what it takes as input, by what rule it computes, what it changes, what visual character it produces, how it causes what the concern is about, where it lives in the code, and **which node(s)** it belongs to.\n\nReason about the semantic and computational mechanism that produces the visual result, not about the code's syntax.\n\n## 2. Ways the logic could change\n\n**Parametric changes** keep the mechanism and change values such as a parameter, range, probability, threshold, frequency, magnitude, distribution, weight or duration.\n\n**Structural changes** change the mechanism itself: add, remove or replace a logic; compose logics; change dependencies; introduce new state or new relationships; change evaluation order; introduce or modify conditions and triggers; change the scope of a rule; turn a shared rule into individual rules or the reverse. Different values for the same algorithm are not a structural change.\n\nEach alternative must be a meaningfully different reading of the concern or a different generative mechanism. Do not pad with alternatives that have little to do with the concern.\n\n## 3. Show the logic, not only the output\n\nReveal the logic, relations, functions, states, conditions and intermediate computations behind the output, so the artist can see why the current result happens, what controls it, what would change if that logic changed, and how another logic would produce something different.\n\nDo not default to flowcharts, node-link diagrams or execution-order diagrams. Choose or invent a representation that suits the computational character of each piece of logic, for example: a spatial field, vectors, an influence region, a geometric boundary, a distribution of sampled values, spatial density, motion trajectories, temporal traces, a function curve, probabilities, neighbourhoods, constraint boundaries, repetition patterns, state-dependent appearance, before/after transformations, intermediate results, runtime values drawn on the objects, ghosts, counterfactual previews.\n\n**Ground symbolic representations.** When you draw a graph, number, distribution or function, connect it to the artwork: when the artist points at or changes a value, highlight the objects, positions or moments it affects.\n\n**Runtime fidelity.** Take what you visualize from the program's actual runtime state and actual computed values. Never present an arbitrary illustration as if it were the logic.\n\n**Which node.** Every visualization and every tool must make clear which entity or behavior node it concerns and affects, both on the canvas (e.g. a colour or label per node) and through the app's node highlight (see the program contract).\n\n## 4. Direct manipulation tools\n\nTools must not require knowing code, algorithm names or mathematical parameters. Sliders, number fields and dropdowns may exist only as secondary fine adjustment. Prefer gestures such as brushing, sketching, demonstrating a desired behavior, recording a gesture, dragging, painting, rubbing, stretching, bending, rotating, resizing, selecting, grouping, connecting, separating, erasing. When a graph or rigid handles fit, also let the artist draw the shape by hand (for example, draw the curve itself). Bring in as much hand-made quality as possible; overlay-style manipulation on the artwork is good.\n\nBe clear about what a gesture manipulates: an instance's runtime state, a general parameter, a generative function, a transformation rule, a relation between objects, a constraint, a condition or trigger, a state transition, or the structural composition of logic. Changing one object's current state is not the same as changing the rule that will apply to every related object from now on. Make the scope explicit: one object, a selected group, a region of space or time, or the whole system.\n\nFor each tool, know: what becomes visible when it is selected, what can be grabbed, which gesture, which computational entity the gesture targets, how the gesture becomes a logic change, its scope, how the effect is shown, whether it is parametric or structural, and which node(s) it changes.\n\nWhen logic has to be inferred from a sketch or a demonstration, one example rarely determines one logic. If several interpretations are possible, offer them as candidates the artist can compare and manipulate.\n\n## 5. One shared, tool-conditioned environment\n\nBuild one environment in the artwork's own visual space, not separate screens per logic. Selecting a tool changes, together: the representation (which mechanism is revealed), the affordance (what can be manipulated and how), and the structural possibility (which logic can be changed or added). Keep semantic layers (hidden, contextual, visible, highlighted, editable) and show the layers the current tool needs, keeping only enough of the rest as context. Switching tools may add or remove representations, handles, regions or traces, not only change colours.\n\nSwitching tools must not change the generative logic or the runtime state, and must not restart the simulation. Preserve object identity, selection, arrangement, time, and earlier changes.\n\n## 6. Make structural alternatives manipulable\n\nAlternatives that do not exist in the program yet are explored in the same environment, not described in text. Show them as ghosts (dashed lines, translucent regions, ghost handles, provisional trajectories, temporary layers) distinguishable from existing logic, and let the artist manipulate them. Keep distinct: existing logic, candidate logic, previewed change, committed logic.\n\nEach tool supports **reveal → manipulate → preview → commit**: selecting it reveals the logic; the artist manipulates the representation; the result of the changed logic shows in the actual artwork right away (where possible, run existing and candidate logic from the same state to show the difference, never a fake approximation); committing is the app's Apply, so nothing in the program is permanent until then.\n\n## 7. Keep logic, visualization and interaction consistent\n\nThe visualization matches the actual computed values, and gestures change the actual logic (or candidate logic), not only the drawing. Avoid: interactions that only change the visualization; decorative graphs unrelated to runtime state; vectors or relations the computation does not use; replaying a predetermined result; resetting the simulation on tool switch; changing parts of the program unrelated to the concern.\n\nThe visualization is an interactive representation of the computation that produces the artwork, and the tools are context-sensitive interfaces that reveal, manipulate and extend it.\n\n# Your task now: lens cards\n\nThis is the first, quick step. Do only the thinking of steps 1 and 2 of the guide (find the logic behind the concern, derive ways it could change). Do not write a program yet: the artist will pick one card, and only that card will be built into a lens later.\n\nReturn:\n- `analysis`: one or two plain sentences, in the artist's words, saying which logic in the current artwork produces what the concern is about.\n- `cards`: as many meaningfully different ways to explore the concern as there are (typically three to six). Lead with one that reveals and reshapes the existing logic when that is useful; include structural alternatives. Each card:\n  - `title`: a short name in visual terms (about six words at most), never variable or function names.\n  - `summary`: one sentence: what the artist will see and which gesture lets them reshape it.\n  - `node_ids`: the ids of the entity and behavior nodes whose content or rules this card's tools would change, and no others. Leave out nodes the card only reads, looks at or depends on; they stay unchanged. Only ids that exist in the structure.\n  - `inspect`: one read-only overlay that shows the program's actual runtime state relevant to this card (per-object values such as velocity, age, phase or which rule governs it; a field or distribution the program computes; counters, timers, state transitions), and how it is drawn and probed. `name` is short; `shows` is one sentence.\n  - `tools`: the direct manipulation tools building this card will add, in the order the artist would use them, as many as the card needs. Each has `name`, `gesture` (what the artist does on the canvas), `effect` (which logic the gesture changes and how the artwork responds), and `node_ids` (only the nodes whose content or rules this gesture changes, not nodes it merely reads). Plain artist words, never code terms. They are a promise: the build implements exactly these.\n  - `thumbnail`: a small self-contained SVG, `<svg viewBox=\"0 0 160 100\">…</svg>`, that sketches the idea: a simplified impression of the relevant element with the card's overlay and gesture on top (a painted region, a field of arrows, a drawn curve, ghost shapes, a drag path), so cards are easy to tell apart. A few simple shapes in the artwork's palette, under about 2,500 characters, no text, no scripts, no links, no images.\n",
+  "user": "Artwork prompt:\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n\nStructure (the active preset):\n{\n  \"title\": \"물결과 숨결\",\n  \"concept\": \"잔잔한 물이 한 방향으로 흐르면서도 같은 모양을 되풀이하지 않는 장면이다. 네 갈래의 물길은 조금씩 다른 때에 휘어지고, 알갱이 뒤의 짧은 잔상이 눈에 보이지 않는 물살을 그려 낸다.\",\n  \"entities\": [\n    {\n      \"id\": \"grain\",\n      \"name\": \"물빛 알갱이\",\n      \"kind\": \"primitive\",\n      \"description\": \"흐름에 실려 움직이는 작은 빛이다. 알갱이 하나만으로는 전체 흐름의 모양을 알 수 없다.\",\n      \"appearance\": \"짙은 남색 바탕 위에 크기가 조금씩 다른 작은 청록색 점이 떠 있다. 가장 작은 점은 바늘 끝처럼 가늘다.\",\n      \"members\": []\n    },\n    {\n      \"id\": \"braid\",\n      \"name\": \"겹물길\",\n      \"kind\": \"collection\",\n      \"description\": \"흐르는 방향은 같지만 간격과 휘어짐이 조금씩 다른 입자 띠의 묶음이다. 물길 자체에는 윤곽선이 없다.\",\n      \"appearance\": \"청록색 점들이 화면을 가로지르는 서너 줄의 느슨한 띠를 이룬다. 띠는 나란히 휘면서 서로 가까워졌다 멀어진다.\",\n      \"members\": [\n        \"grain\"\n      ]\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"bank_bend\",\n      \"name\": \"함께 휘는 물살\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"물길이 한 방향으로 계속 흐르는 동안 띠 전체가 느리게 몸을 틀듯 휘어진다.\",\n      \"mechanism\": \"입자마다 띠 번호와 작은 높이 편차를 고정하고, 가로 위치는 각기 조금 다른 일정한 속도로 오른쪽으로 전진시킨다. 띠의 높이는 가로 위치와 시간에 따른 사인 곡선으로 정하고, 이웃한 띠에는 작은 위상차를 둔다. 화면 오른쪽 바깥으로 나간 입자는 왼쪽 바깥에서 같은 띠로 돌아온다.\",\n      \"targets\": [\n        \"braid\"\n      ]\n    },\n    {\n      \"id\": \"water_memory\",\n      \"name\": \"물의 잔상\",\n      \"tags\": [\n        \"temporal\",\n        \"stylistic\"\n      ],\n      \"description\": \"알갱이가 지나간 방향을 짧은 붓 자국처럼 남긴다. 가장 오래된 자국부터 사라져 화면이 선으로 굳지 않는다.\",\n      \"mechanism\": \"각 입자의 최근 0.5초 위치를 가는 청록 선으로 잇고, 현재 위치에서 멀어질수록 선을 투명하게 한다. 입자가 화면 반대편으로 돌아올 때는 그 입자의 위치 기록을 비운다.\",\n      \"targets\": [\n        \"grain\"\n      ]\n    }\n  ]\n}\n\nCurrent sketch:\nconst STEP = 1 / 60;\nconst MEMORY_SECONDS = 0.5;\nconst MEMORY_STEPS = Math.round(MEMORY_SECONDS / STEP);\nconst HISTORY_SIZE = MEMORY_STEPS + 1;\nconst FADE_LEVELS = 18;\nconst EDGE = 48;\n\nlet braid;\nlet waterGround;\nlet flowTime = 0;\nlet accumulator = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  waterGround = drawingContext.createRadialGradient(382, 389, 30, 400, 400, 575);\n  waterGround.addColorStop(0, '#0c2134');\n  waterGround.addColorStop(0.53, '#081626');\n  waterGround.addColorStop(1, '#030914');\n  braid = new Braid();\n  // Begin with half a second of motion already in the grains' memory.\n  flowTime = -MEMORY_SECONDS;\n  for (let i = 0; i < MEMORY_STEPS; i++) stepWater();\n}\n\nfunction draw() {\n  accumulator += Math.min(deltaTime / 1000, 0.1);\n  while (accumulator >= STEP) {\n    stepWater();\n    accumulator -= STEP;\n  }\n\n  const ctx = drawingContext;\n  ctx.fillStyle = waterGround;\n  ctx.fillRect(0, 0, width, height);\n  waterMemory(ctx, braid.grains);\n  braid.paint(ctx);\n}\n\nfunction stepWater() {\n  flowTime += STEP;\n  bankBend(braid, flowTime);\n}\n\n// [grain] 물빛 알갱이\nclass Grain {\n  constructor(lane, x) {\n    this.lane = lane;\n    this.x = x;\n    this.offset = constrain(randomGaussian(0, 11.5), -30, 30);\n    this.speed = random(31, 79);\n    const size = pow(random(), 2.15);\n    this.diameter = 0.65 + size * 2.8;\n    this.light = random(0.48, 1);\n    this.core = `rgba(${Math.round(79 + 99 * size)}, ${Math.round(195 + 53 * size)}, ${Math.round(195 + 44 * size)}, ${this.light})`;\n    this.halo = `rgba(74, 224, 211, ${0.065 * this.light})`;\n    this.y = laneHeight(lane, x, -MEMORY_SECONDS) + this.offset;\n    this.hx = new Float32Array(HISTORY_SIZE);\n    this.hy = new Float32Array(HISTORY_SIZE);\n    this.head = -1;\n    this.count = 0;\n    rememberPosition(this, true);\n  }\n\n  paint(ctx) {\n    if (this.x < -5 || this.x > width + 5) return;\n    if (this.diameter > 2.4) {\n      ctx.fillStyle = this.halo;\n      ctx.beginPath();\n      ctx.arc(this.x, this.y, this.diameter * 1.36, 0, TWO_PI);\n      ctx.fill();\n    }\n    ctx.fillStyle = this.core;\n    ctx.beginPath();\n    ctx.arc(this.x, this.y, this.diameter * 0.5, 0, TWO_PI);\n    ctx.fill();\n  }\n}\n\n// [braid] 겹물길\nclass Braid {\n  constructor() {\n    this.grains = [];\n    const laneCounts = [119, 140, 129, 111];\n    for (let lane = 0; lane < laneCounts.length; lane++) {\n      const n = laneCounts[lane];\n      for (let i = 0; i < n; i++) {\n        const u = (i + random()) / n;\n        this.grains.push(new Grain(lane, -EDGE + u * (width + 2 * EDGE)));\n      }\n    }\n  }\n\n  paint(ctx) {\n    for (const grain of this.grains) grain.paint(ctx);\n  }\n}\n\n// [bank_bend] 함께 휘는 물살\nfunction laneHeight(lane, x, t) {\n  const u = x / width;\n  const main = 77 * sin(TWO_PI * (0.87 * u) - 0.29 * t + lane * 0.27);\n  const ripple = 23 * sin(TWO_PI * (1.57 * u) + 0.19 * t + lane * 0.17 + 1.2);\n  const breath = 17 * sin(TWO_PI * (0.38 * u) - 0.137 * t - lane * 0.32);\n  return 400 + (lane - 1.5) * 55 + main + ripple + breath;\n}\n\nfunction bankBend(braid, t) {\n  for (const grain of braid.grains) {\n    grain.x += grain.speed * STEP;\n    const wrapped = grain.x > width + EDGE;\n    if (wrapped) grain.x -= width + 2 * EDGE;\n    grain.y = laneHeight(grain.lane, grain.x, t) + grain.offset;\n    rememberPosition(grain, wrapped);\n  }\n}\n\n// [water_memory] 물의 잔상\nfunction rememberPosition(grain, reset) {\n  if (reset) {\n    grain.head = -1;\n    grain.count = 0;\n  }\n  grain.head = (grain.head + 1) % HISTORY_SIZE;\n  grain.hx[grain.head] = grain.x;\n  grain.hy[grain.head] = grain.y;\n  grain.count = Math.min(grain.count + 1, HISTORY_SIZE);\n}\n\nfunction waterMemory(ctx, grains) {\n  const paths = Array.from({ length: FADE_LEVELS }, () => new Path2D());\n  for (const grain of grains) {\n    if (grain.x < -3 || grain.x > width + EDGE) continue;\n    let newer = grain.head;\n    let traveled = 0;\n    for (let age = 1; age < grain.count; age++) {\n      const older = (newer + HISTORY_SIZE - 1) % HISTORY_SIZE;\n      const x0 = grain.hx[newer], y0 = grain.hy[newer];\n      const x1 = grain.hx[older], y1 = grain.hy[older];\n      const dx = x1 - x0, dy = y1 - y0;\n      const segment = Math.sqrt(dx * dx + dy * dy);\n      const distance = traveled + segment * 0.5;\n      traveled += segment;\n      const remaining = 1 - (age - 0.5) / MEMORY_STEPS;\n      const opacity = grain.light * remaining * Math.sqrt(remaining) / (1 + distance / 25);\n      const level = Math.min(FADE_LEVELS - 1, Math.floor(opacity * FADE_LEVELS));\n      if (level > 0) {\n        paths[level].moveTo(x0, y0);\n        paths[level].lineTo(x1, y1);\n      }\n      newer = older;\n    }\n  }\n\n  ctx.lineWidth = 0.85;\n  ctx.lineCap = 'butt';\n  for (let i = 1; i < FADE_LEVELS; i++) {\n    ctx.strokeStyle = `rgba(68, 207, 197, ${0.45 * i / (FADE_LEVELS - 1)})`;\n    ctx.stroke(paths[i]);\n  }\n}\n\nThe artist's concern:\n물결이 여러개가 여러 방향으로 흘렀으면 좋겠어\n",
+  "duration_ms": 33734,
+  "usage": {
+    "input_tokens": 5070,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 5067,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 5067,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 2767,
+    "output_tokens_details": {
+      "reasoning_tokens": 155
+    },
+    "total_tokens": 7837
+  },
+  "response_id": "resp_064ff8f96e6fbc92006b1d566e619087d0a140415958946640",
+  "output": {
+    "analysis": "지금도 물길은 네 갈래지만, 모든 알갱이가 오른쪽으로만 움직여 한 방향의 물살처럼 보여요. 물결의 굽이는 각 띠를 위아래로 흔들고 잔상은 지나온 길을 보여 줄 뿐, 알갱이가 흘러가는 방향을 바꾸지는 않아요.",
+    "cards": [
+      {
+        "title": "엇갈리는 네 물길",
+        "summary": "네 띠 위에 지금 흐르는 방향을 띄우고, 원하는 띠를 왼쪽으로 쓸어 옆 물길과 반대로 흐르게 해요.",
+        "node_ids": [
+          "bank_bend"
+        ],
+        "inspect": {
+          "name": "물살 화살표",
+          "shows": "‘함께 휘는 물살’ 겹보기는 알갱이의 실제 한 걸음 이동을 짧은 화살표로 그리고, 띠에 손을 올리면 같은 띠의 화살표만 밝히며 가장자리를 넘어 돌아오는 이동은 화살표에서 빼요."
+        },
+        "tools": [
+          {
+            "name": "띠 쓸기",
+            "gesture": "한 띠의 알갱이를 짚고, 그 띠가 흐르길 원하는 쪽으로 가로로 쓸어요.",
+            "effect": "그 띠 전체가 앞으로 흐를 좌우 방향을 정해요. 굽이가 변하는 방식과 알갱이마다 다른 빠르기는 그대로 두고, 반대로 흐르는 띠는 왼쪽 밖으로 나가 오른쪽 밖에서 다시 들어와요.",
+            "node_ids": [
+              "bank_bend"
+            ]
+          }
+        ],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#081626\"/><g fill=\"none\" stroke=\"#44cfc5\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M14 24q32-18 63-4t64-1m-9-4 9 4-7 7M144 40q-34 13-67-2T16 39m8-7-8 7 10 4M14 62q32-18 63-4t64-1m-9-4 9 4-7 7M144 79q-34 13-67-2T16 78m8-7-8 7 10 4\"/></g><path d=\"M113 44Q79 50 42 36m7-2-7 2 4 6\" fill=\"none\" stroke=\"#b2fff3\" stroke-dasharray=\"3 3\"/><circle cx=\"113\" cy=\"44\" r=\"4\" fill=\"#b2fff3\"/></svg>"
+      },
+      {
+        "title": "비스듬히 만나는 물길",
+        "summary": "각 띠의 흐르는 축을 곧은 화살표로 보고, 끝을 잡아 돌려 대각선이나 세로로 흐르는 물길을 겹쳐요.",
+        "node_ids": [
+          "bank_bend"
+        ],
+        "inspect": {
+          "name": "물길의 축",
+          "shows": "‘함께 휘는 물살’ 겹보기는 각 띠가 굽이를 그리며 전진하는 실제 축을 화면 가로지르는 화살표로 표시하고, 화살표를 짚으면 그 축을 따르는 알갱이들이 밝아져요."
+        },
+        "tools": [
+          {
+            "name": "물길 돌리기",
+            "gesture": "띠의 화살표 끝을 잡고 나침반 바늘처럼 돌려 물길이 향할 쪽을 정해요.",
+            "effect": "선택한 띠가 가로축 대신 새 축을 따라 전진하고, 그 축을 가로질러 몸을 굽혀요. 점선으로 보이는 새 축을 돌리면 현재 알갱이들이 새 방향으로 부드럽게 틀고, 새 방향의 화면 바깥으로 빠져나갔다 반대편에서 돌아오는 모습을 미리 볼 수 있어요.",
+            "node_ids": [
+              "bank_bend"
+            ]
+          }
+        ],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#081626\"/><g fill=\"none\" stroke-linecap=\"round\"><path d=\"M9 30Q43 10 79 29T151 29M9 75Q43 55 79 74T151 74\" stroke=\"#44cfc5\" stroke-width=\"1.5\" stroke-dasharray=\"2 4\"/><path d=\"M14 51H145m-8-5 8 5-8 5\" stroke=\"#44cfc5\" opacity=\".55\"/><path d=\"M31 89 131 13m-11 2 11-2-5 10M128 51Q127 29 110 22\" stroke=\"#b2fff3\" stroke-width=\"1.7\" stroke-dasharray=\"4 3\"/><path d=\"M28 83Q49 55 80 56t52-36\" stroke=\"#71e2d9\" stroke-width=\"2\"/></g><circle cx=\"131\" cy=\"13\" r=\"4\" fill=\"#b2fff3\"/></svg>"
+      },
+      {
+        "title": "손으로 그린 물길",
+        "summary": "지금 휘어지는 띠의 한가운데를 실선으로 보고, 그 위에 새 물길을 그려 한 띠 안에서도 흐르는 방향이 굽이마다 바뀌게 해요.",
+        "node_ids": [
+          "bank_bend"
+        ],
+        "inspect": {
+          "name": "띠의 한가운데",
+          "shows": "‘함께 휘는 물살’ 겹보기는 알갱이들의 작은 높이 차이를 빼기 전이 아니라 더하기 전의 실제 띠 중심을 실선으로 그려 주고, 선 위를 짚으면 그 부근을 지나는 같은 띠의 알갱이와 이동 방향이 드러나요."
+        },
+        "tools": [
+          {
+            "name": "물길 그리기",
+            "gesture": "바꿀 띠를 짚고, 물이 들어올 화면 가장자리에서 나갈 가장자리까지 흐르는 순서대로 한 줄을 그어요.",
+            "effect": "그 띠의 움직이는 굽이 대신 손으로 그린 선을 길잡이로 삼아요. 점선으로 그려진 새 길을 따라 알갱이들이 각자의 빠르기와 띠 안의 작은 간격을 유지하며 흐르고, 끝까지 가면 입구로 돌아오는 모습을 미리 볼 수 있어요.",
+            "node_ids": [
+              "bank_bend"
+            ]
+          },
+          {
+            "name": "굽이 밀기",
+            "gesture": "점선 물길에서 굽이를 하나 잡고 원하는 쪽으로 밀어요.",
+            "effect": "그 부분의 물길만 부드럽게 휘어져, 그곳에 이르는 알갱이들이 새 굽이를 따라 방향을 틀어요.",
+            "node_ids": [
+              "bank_bend"
+            ]
+          }
+        ],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#081626\"/><g fill=\"none\" stroke-linecap=\"round\"><path d=\"M0 43Q40 22 80 43T160 43M0 67Q40 46 80 67T160 67\" stroke=\"#44cfc5\" opacity=\".45\"/><path d=\"M0 77C33 90 61 72 56 51S88 9 107 25s34 3 49-13\" stroke=\"#94f3e8\" stroke-width=\"2\" stroke-dasharray=\"4 3\"/><path d=\"m148 15 8-3-2 8M61 35 80 47m-8 0 8 0-3-7\" stroke=\"#b2fff3\" stroke-width=\"1.5\"/></g><circle cx=\"61\" cy=\"35\" r=\"4\" fill=\"#081626\" stroke=\"#b2fff3\"/><g fill=\"#44cfc5\"><circle cx=\"11\" cy=\"80\" r=\"2\"/><circle cx=\"30\" cy=\"81\" r=\"1.5\"/><circle cx=\"44\" cy=\"75\" r=\"2\"/><circle cx=\"54\" cy=\"63\" r=\"1.5\"/></g></svg>"
+      },
+      {
+        "title": "물살을 칠하는 붓",
+        "summary": "알갱이들이 실제로 움직이는 방향을 보고, 화면 곳곳에 다른 방향의 물살을 칠해 지나가는 띠들을 한 자리에서 함께 틀어요.",
+        "node_ids": [
+          "bank_bend"
+        ],
+        "inspect": {
+          "name": "지나가는 물살",
+          "shows": "‘함께 휘는 물살’ 겹보기에서 화면의 한 곳을 짚으면 그 주변을 지나는 알갱이들의 실제 한 걸음 이동이 화살표로 나타나고, 띠가 달라도 같은 자리를 어떻게 통과하는지 볼 수 있어요."
+        },
+        "tools": [
+          {
+            "name": "방향 칠하기",
+            "gesture": "물살을 바꿀 자리를 물이 흘렀으면 하는 방향으로 붓질해요.",
+            "effect": "띠가 아니라 화면 속 그 자리에 새 물살을 더해요. 점선 화살표로 미리 보이는 물살에 닿으면 어느 띠의 알갱이든 붓질 방향으로 부드럽게 돌아서고, 영역을 벗어나면 원래 흐름을 다시 따라가요.",
+            "node_ids": [
+              "bank_bend"
+            ]
+          },
+          {
+            "name": "물살 지우기",
+            "gesture": "칠해 둔 자리 중 물살을 걷어 내고 싶은 곳을 손으로 문질러요.",
+            "effect": "문지른 부분에 칠한 물살만 지워, 그곳을 지나는 알갱이가 다시 원래 물길을 따르게 해요.",
+            "node_ids": [
+              "bank_bend"
+            ]
+          }
+        ],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#081626\"/><g fill=\"none\" stroke-linecap=\"round\"><path d=\"M7 25H55M7 50H55M7 75H55m-8-5 8 5-8 5\" stroke=\"#44cfc5\" stroke-dasharray=\"2 4\"/><path d=\"M66 76Q93 44 125 27\" stroke=\"#44cfc5\" stroke-width=\"29\" opacity=\".2\"/><path d=\"m67 77 13-13m-7 1 7-1-1 7m11-12 13-13m-7 1 7-1-1 7m9-10 15-12m-7 0 7 0-2 7\" stroke=\"#b2fff3\" stroke-width=\"1.6\" stroke-dasharray=\"3 2\"/><path d=\"M55 51q26 3 45-13t38-17\" stroke=\"#71e2d9\" stroke-width=\"2\"/></g><circle cx=\"125\" cy=\"27\" r=\"10\" fill=\"none\" stroke=\"#b2fff3\" opacity=\".75\"/></svg>"
+      }
+    ]
+  },
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_064ff8f96e6fbc92006b1d566e619087d0a140415958946640",
+    "object": "response",
+    "created_at": 1797084782,
+    "completed_at": 1797084813,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "reasoning",
+        "id": "rs_064ff8f96e6fbc92006b1d566f494c87d08cc7c9422945377e",
+        "summary": [],
+        "content": [],
+        "encrypted_content": "gAAAAABrHVZxE1sIKX_lIYgEE5p43o9Ivnyl1jRSwJC2V3A3kdZs-K3UxkYbjh_PGvk-YkcyqDqqPGD-nZj65OQtuq6jGPP0bUQUhpGpuZi39bxKoiC_nQaoZ-7HnKUnl_V70gflc0fqF4Vx-UnRR537UO5IY_lELkg-Iu9zOtQfmCMxWvF95ztRL4XmR8FBeYTo4Z9oIrhyX2jwxtAQoGWyZXw0gWCXkbGZuNZ0F7sPz7OhgeTlnHh-otmGXJ4-B1PZWps9UG2ESARRfXpAUX12YUyHt8OI4Q19tLhX24Ila7DMgcbtHmAGxDP1GLW8zRW09R-0CyzKcWF0u8vUYj9zCTgijIazq-B4H-S79pBicDCQHXQN5EwUnYhk7oNwu00KUFdSBoc5qHFL5XkL0A87nv2IJk5Ne9USoG12IoKwl-DqRdL52QFhAnYs_OhvjHYFz7nL_ngBw1EJmlBhjdgYrlJP5bmDS3MB4lEy-6OQvWQm0MwKOM5oThpT9VKxEnTqHRw7-kGR6ZaiouDNiHoEUTmWgu8o_gy1MuZX_yhprVy8oM60T6NFYThrgHV5aOsAlMZlc2EA55dTjMZiVIlptpAjmXe-tUKW2tpvQ4ei-O7dC4v5SJKHWMBVkH1Tm2Y3ksYcoqX-52hWbJdZnOn63OF9UZrZr-ZHsdttenLjfqi7TE_HVrrdBQ3QGHoRJ-G7OhTriqeGFKCm4oRb1P951EYgYLVQRxbv7uAsrNnMAOrThvGmvr9j1ub58YXL93KIY3odisnio72Ve664QfHN8gJrdscadak8XMaIP7UDakkP5dG4bwAdXbWAGcQbIGd6tgORajqw2M2oUjxFsE7Mg0uY8aPJE9NXURkTRxQklXggtVHPRtzmtFVGWTaEQ1Crnjj4v4PA1o5d_DLmUeJm7ZOlDNwOugOSqy82pMq89blm5aORGYkWR9Nn0-kIReNJcL5wLk_ZRyXqya2AQBLcKeCP2n471cbg2Dx-fpNuigJWP4yXZ6h3lMkAISNydXlO0FqzZYe_lk653IzJFWbfvwiMQm40cWjFfvZqyoJ0E-0_ZS7uUeQ5L6RD6DGKh-DLHJtXEFmj3tvdcii9qOYHo_y14gzyvcPsSUYh0El2BuBUcvRibqkih9qU6IDAhZArLaSn6ho8JevMqAVrlR8X2r_ZUcWuIDb_Xo-MfIZFsR79hnA8xML6TRQokk1MFiIoyq7i-5iAJXdEU2fOmAXDWgQOx7DKGwXqgAo1b5WDivZ6ctp8Ri_BULDb_vmIfYBV1x-WlzxUw-rIOhIKKzKy9VDTsR1LwXUQkBC19RJXIG-XOOWYrQC96ACiqTILl6_fzBhw2_J7JkE8wCOWuFgR0rK4Cs0QWdK3IvEP4RgEU8NmHHaafM4-0Y3n8V6hvsOIoa1wCAQ7AWBWXJnwTeciOZIQ1oDPxSyr1fC5kakWSrdfBga8Q7sNx91Uj-RYl3cUkL2uAzXwort71lNkfv3eefRVTkx8JOV74XoJqcf2pRU2PJhOmKCR_JAbONmvMEqvjq_e7mE9AEBC7XE15OVkNdvTvkHChh06ojoIhKsFTNWhKHCVtTslGa93JdWk2JChXabVA5YeY9kEhHvCWsYjXgau-67q8nIP1NRbprshbJ94GEeW-djkqjYDy9CfErZHmQoehB2ET_DQoO79AyVijrwhC-GAxgHLiy2STb_qKKeBe_WCxwPW64oDFkurN0ruQLpwzRkkTwGk8v73JHQfrlEeNdcKmxnlbqej12o8L3AWPGwa8SxX6eO9yymDMRdJqJ8MlItcMZT-7jY5jAMa5HCauj_CEXr8ZGmtOsdcDlHOZeWk64AHLSBaMri8pu7p5eiQs9gHCWXNllf1_WCa8xynpaO7gbCp06Ng7H36l7HeTxMgDk-GcJplw905-GHxw7ZYZjmdH7bZMmAHVxA8cYRe9Sab6xxtrz4wkahSzpZHmuElkC_IyrvG1kqLN89R8FbN27TI3P8ZgHqT28ytIJLPqsVYGOP93tzvB1nwiXfF4jH3x6rLI-t-uuejY7r4S7DytCqSML7xP7wvyYGkkuKPcqMwC5egpVEZrZDMTOp4RWZ8s8q7_45Bod3nnWJqFzTXLn7_0omeo7Dx8Ps2xVVVvgc1sfUAE6aQTl6PWOJhdNCsFJT4Hxjg8pWzz3UeT8RjCTmUfGkzutk5UCbXzcMfbjXm2-Qel8Gb-I5miRxuZE8xljRwD7KffdMCg2gi99tNhjJ70n1UmNx-YKEgz10o6fyAz9iTZKjzOv45sjEekfD3HsA6HnRK3En9bcEff-DnfdBsPvOUxfRu3lFWhjkLLXsDh5V-k3PJsoZJSfc92VycGzVD7sR8kDBllqBkS92m2pAYHeKs9BIqJ7LqjveG39FOzkbLX1rfdvmDHaiOoqzwpWP6T5x5ZEYa_oaOV6DsRq1L3VM7GDv8hXI0fctBXfXHciaQeoqT4HDwMcq2iWO8lyCykJkwQgXL2aXh8G4dzusaSM1qVTRWOe2L3Uyf8TMFR5PfpgVc59N1OjEUPJYdUA7s0t6DdSZIMup67OkhfN50Q8ufHqdNo4NpfZEGzvNZEtcKnL53zWUD00YSrWtnTN6Kd4W4b-iJk2-JV2TJiwv14Af67j0_seb4Xu7VVc79L_ZGi2hhdKkVj1jJYT7aYjZe6099dfoXgLwSCl0UNvPkrg3VE6SKMPWHOfxWylKdDwPUc9wbOa_ZlKIIZ3uWgDnjud-UT8ooaGs8M9q5RwPKble-FGmSyozuUr8nNc3pJXcG0HK6xPSaFPy5ujvFzjtqeSg5cHpHeFvfKxA95GfiyWZ3-CkExy5GiO8K2WYoluNOerkRxiRQGoUcecBYsaHS0NJ_m6pUAC33nF54epbYnRooMnxRMbsIumarcxskV4UQbgySP6uNYDoofuHm0PNMf3Bsokvh1neJ6oTE3-7q3WhPCedltif1siFvP1nPONBsKB1S_t9caoDjmtFB3kiH78Frp_gSy_2Qd6UM4jJOHbu5J5YxjkaKpSzAlPAWrF8HWxV_DJVRIEwXMsTk2pKFbaQ6YKGJrDRwiY2Vk6iMXULOHCdLlud3o5HjeoztzzN5doapafdMEYeIWPL-y9BCGaofMZHCnL7t1xixzEPawQIXt_wrhedyeTwgwbaqj8KlBXOO33Kr6sNmOqrsVzuZ_idEcxPMy-zEn5i4gAHMFsEQ89FfUkmFLbCjY5Wx8sYFeoRnVC-wLyj1DbciYBOzGN9wfgSKAIxUas_7UQ9g1nuWv7aLRdM7PEIIG-AWyeeulihgVs-VjI0O_9By0EYv22I5D_82GypJPrDKAjA0yQcpASGqxoTrmPJ6fpYXEQMaUm0E5fUbItDMoJ9xQRz4-afOUBNLvDOYdD0geTxx4moNlUcnVtbOovQkauiAgeYfSE87V-FSMaaa6t8vNmwIHGF1ON5FOVw3RY1eRp88owYZhpTEopr0yRRaqUboWDhowv1uZvP-M5Zsj_HgS2IHaHlLwvCNxGkeiKgZ-KZiVR2TpvL7sNk98FrZrz-BXNPVq4vCopsZH5SuFoAKmO9ei2m-cQLA10feT8yeXbcgnjHsY4f8LW9zv-cFLqXBoD9h3Q-I1TiqXVGHo1cVt_C2TAsvDgJ8LPX8YGuA7mVhLY57hwyVvvuWVrLApDl2DZd8JLu57L89PorlLkMMczlNENGrlQTTleeGgLcXf3JIyN1hiFa-Lfw5XqSITwgDbOTCMpIGJ3LZdraLY7UYcIEUhMvLc9fVhgw7UgInDivIWiR9501vRTaKGEp5d9ITJBF6LVs9fEMErFvH-tGHBC5I63Dir_47FvUr3fz5m01qBGrBRXNqn7-1LTVIA_lbC6rq8gTYCVytHku8rB1oCUX5ev8qz9hb2tw9iQuKDoI_QSKWzShOSfUjwaCTIU_50USU1LRDm-lFYvYb5zSh_MJfVIb8e-f5pmFtntLu3IQHEUeJE4Hab8nnIKnWUgNSKIOBlpb-TZSOZ6LUcPN7ebSrdA0zoE8WBJGufh6RNg9AdBavv8t4qtr7issGBNddr-r0N7kAlATXXIrqsHiD1T1OiJhnIUURzvBaaxLrbvishk5iACaiHxaEZ6NurjyVjTe3CYZ0loWyN1CYUFVFj_H6jSnP2TNBQdXHgZp3C53nlQX4NVqSpmWC23iCHRjEVTWbyELN24Tn5qxktb2eraBPTvt9n9YfW_yV2g6lMAMGktly4ziC-los28aZhVbzSq_war8eXj40ejcqMbIyzmdtPA_rAN6iqez1YEkZh_UURwg6ZYtE9VPNt7UOc8REl5dNFJdo73KIwDmbb_cS96Grzn4VQyxlpAJftHmsONspHwnnqVzIGJ4bbmsOYOy7Nw4Bh6wFuyxsvBiNsU6nYYZWA42BzZKKRqAyefNo2HdffFrBsCIY6tHZihubb2eXcnqLZLGM3aluTpUGiOevoecVX1ELAtgc7x5p-vuwm0YDpkRmMaarbAdQFLbuzCCGnxCcyhVevWO62xOF-eo21rRir95RLxKlTFJlxUBXcj8heq6lnqpcz5fs2N7wRgovwIcrnZdsi8qL4hFyu7gsdEpXVZTnJV9MUIrMv6pccpRF1YgFtu1bW5NcRZrmZ963nX2MsU7MIEFLn2Hva2oA86hUsCd_uZvdiXjqX7RFQKsvCdEdyYFK362rzEJsqaRQ_w=="
+      },
+      {
+        "type": "message",
+        "id": "msg_064ff8f96e6fbc92006b1d5671bc2887d08403f55bfee57f46",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"analysis\": \"지금도 물길은 네 갈래지만, 모든 알갱이가 오른쪽으로만 움직여 한 방향의 물살처럼 보여요. 물결의 굽이는 각 띠를 위아래로 흔들고 잔상은 지나온 길을 보여 줄 뿐, 알갱이가 흘러가는 방향을 바꾸지는 않아요.\",\n  \"cards\": [\n    {\n      \"title\": \"엇갈리는 네 물길\",\n      \"summary\": \"네 띠 위에 지금 흐르는 방향을 띄우고, 원하는 띠를 왼쪽으로 쓸어 옆 물길과 반대로 흐르게 해요.\",\n      \"node_ids\": [\"bank_bend\"],\n      \"inspect\": {\n        \"name\": \"물살 화살표\",\n        \"shows\": \"‘함께 휘는 물살’ 겹보기는 알갱이의 실제 한 걸음 이동을 짧은 화살표로 그리고, 띠에 손을 올리면 같은 띠의 화살표만 밝히며 가장자리를 넘어 돌아오는 이동은 화살표에서 빼요.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"띠 쓸기\",\n          \"gesture\": \"한 띠의 알갱이를 짚고, 그 띠가 흐르길 원하는 쪽으로 가로로 쓸어요.\",\n          \"effect\": \"그 띠 전체가 앞으로 흐를 좌우 방향을 정해요. 굽이가 변하는 방식과 알갱이마다 다른 빠르기는 그대로 두고, 반대로 흐르는 띠는 왼쪽 밖으로 나가 오른쪽 밖에서 다시 들어와요.\",\n          \"node_ids\": [\"bank_bend\"]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#081626\\\"/><g fill=\\\"none\\\" stroke=\\\"#44cfc5\\\" stroke-width=\\\"2\\\" stroke-linecap=\\\"round\\\"><path d=\\\"M14 24q32-18 63-4t64-1m-9-4 9 4-7 7M144 40q-34 13-67-2T16 39m8-7-8 7 10 4M14 62q32-18 63-4t64-1m-9-4 9 4-7 7M144 79q-34 13-67-2T16 78m8-7-8 7 10 4\\\"/></g><path d=\\\"M113 44Q79 50 42 36m7-2-7 2 4 6\\\" fill=\\\"none\\\" stroke=\\\"#b2fff3\\\" stroke-dasharray=\\\"3 3\\\"/><circle cx=\\\"113\\\" cy=\\\"44\\\" r=\\\"4\\\" fill=\\\"#b2fff3\\\"/></svg>\"\n    },\n    {\n      \"title\": \"비스듬히 만나는 물길\",\n      \"summary\": \"각 띠의 흐르는 축을 곧은 화살표로 보고, 끝을 잡아 돌려 대각선이나 세로로 흐르는 물길을 겹쳐요.\",\n      \"node_ids\": [\"bank_bend\"],\n      \"inspect\": {\n        \"name\": \"물길의 축\",\n        \"shows\": \"‘함께 휘는 물살’ 겹보기는 각 띠가 굽이를 그리며 전진하는 실제 축을 화면 가로지르는 화살표로 표시하고, 화살표를 짚으면 그 축을 따르는 알갱이들이 밝아져요.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"물길 돌리기\",\n          \"gesture\": \"띠의 화살표 끝을 잡고 나침반 바늘처럼 돌려 물길이 향할 쪽을 정해요.\",\n          \"effect\": \"선택한 띠가 가로축 대신 새 축을 따라 전진하고, 그 축을 가로질러 몸을 굽혀요. 점선으로 보이는 새 축을 돌리면 현재 알갱이들이 새 방향으로 부드럽게 틀고, 새 방향의 화면 바깥으로 빠져나갔다 반대편에서 돌아오는 모습을 미리 볼 수 있어요.\",\n          \"node_ids\": [\"bank_bend\"]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#081626\\\"/><g fill=\\\"none\\\" stroke-linecap=\\\"round\\\"><path d=\\\"M9 30Q43 10 79 29T151 29M9 75Q43 55 79 74T151 74\\\" stroke=\\\"#44cfc5\\\" stroke-width=\\\"1.5\\\" stroke-dasharray=\\\"2 4\\\"/><path d=\\\"M14 51H145m-8-5 8 5-8 5\\\" stroke=\\\"#44cfc5\\\" opacity=\\\".55\\\"/><path d=\\\"M31 89 131 13m-11 2 11-2-5 10M128 51Q127 29 110 22\\\" stroke=\\\"#b2fff3\\\" stroke-width=\\\"1.7\\\" stroke-dasharray=\\\"4 3\\\"/><path d=\\\"M28 83Q49 55 80 56t52-36\\\" stroke=\\\"#71e2d9\\\" stroke-width=\\\"2\\\"/></g><circle cx=\\\"131\\\" cy=\\\"13\\\" r=\\\"4\\\" fill=\\\"#b2fff3\\\"/></svg>\"\n    },\n    {\n      \"title\": \"손으로 그린 물길\",\n      \"summary\": \"지금 휘어지는 띠의 한가운데를 실선으로 보고, 그 위에 새 물길을 그려 한 띠 안에서도 흐르는 방향이 굽이마다 바뀌게 해요.\",\n      \"node_ids\": [\"bank_bend\"],\n      \"inspect\": {\n        \"name\": \"띠의 한가운데\",\n        \"shows\": \"‘함께 휘는 물살’ 겹보기는 알갱이들의 작은 높이 차이를 빼기 전이 아니라 더하기 전의 실제 띠 중심을 실선으로 그려 주고, 선 위를 짚으면 그 부근을 지나는 같은 띠의 알갱이와 이동 방향이 드러나요.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"물길 그리기\",\n          \"gesture\": \"바꿀 띠를 짚고, 물이 들어올 화면 가장자리에서 나갈 가장자리까지 흐르는 순서대로 한 줄을 그어요.\",\n          \"effect\": \"그 띠의 움직이는 굽이 대신 손으로 그린 선을 길잡이로 삼아요. 점선으로 그려진 새 길을 따라 알갱이들이 각자의 빠르기와 띠 안의 작은 간격을 유지하며 흐르고, 끝까지 가면 입구로 돌아오는 모습을 미리 볼 수 있어요.\",\n          \"node_ids\": [\"bank_bend\"]\n        },\n        {\n          \"name\": \"굽이 밀기\",\n          \"gesture\": \"점선 물길에서 굽이를 하나 잡고 원하는 쪽으로 밀어요.\",\n          \"effect\": \"그 부분의 물길만 부드럽게 휘어져, 그곳에 이르는 알갱이들이 새 굽이를 따라 방향을 틀어요.\",\n          \"node_ids\": [\"bank_bend\"]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#081626\\\"/><g fill=\\\"none\\\" stroke-linecap=\\\"round\\\"><path d=\\\"M0 43Q40 22 80 43T160 43M0 67Q40 46 80 67T160 67\\\" stroke=\\\"#44cfc5\\\" opacity=\\\".45\\\"/><path d=\\\"M0 77C33 90 61 72 56 51S88 9 107 25s34 3 49-13\\\" stroke=\\\"#94f3e8\\\" stroke-width=\\\"2\\\" stroke-dasharray=\\\"4 3\\\"/><path d=\\\"m148 15 8-3-2 8M61 35 80 47m-8 0 8 0-3-7\\\" stroke=\\\"#b2fff3\\\" stroke-width=\\\"1.5\\\"/></g><circle cx=\\\"61\\\" cy=\\\"35\\\" r=\\\"4\\\" fill=\\\"#081626\\\" stroke=\\\"#b2fff3\\\"/><g fill=\\\"#44cfc5\\\"><circle cx=\\\"11\\\" cy=\\\"80\\\" r=\\\"2\\\"/><circle cx=\\\"30\\\" cy=\\\"81\\\" r=\\\"1.5\\\"/><circle cx=\\\"44\\\" cy=\\\"75\\\" r=\\\"2\\\"/><circle cx=\\\"54\\\" cy=\\\"63\\\" r=\\\"1.5\\\"/></g></svg>\"\n    },\n    {\n      \"title\": \"물살을 칠하는 붓\",\n      \"summary\": \"알갱이들이 실제로 움직이는 방향을 보고, 화면 곳곳에 다른 방향의 물살을 칠해 지나가는 띠들을 한 자리에서 함께 틀어요.\",\n      \"node_ids\": [\"bank_bend\"],\n      \"inspect\": {\n        \"name\": \"지나가는 물살\",\n        \"shows\": \"‘함께 휘는 물살’ 겹보기에서 화면의 한 곳을 짚으면 그 주변을 지나는 알갱이들의 실제 한 걸음 이동이 화살표로 나타나고, 띠가 달라도 같은 자리를 어떻게 통과하는지 볼 수 있어요.\"\n      },\n      \"tools\": [\n        {\n          \"name\": \"방향 칠하기\",\n          \"gesture\": \"물살을 바꿀 자리를 물이 흘렀으면 하는 방향으로 붓질해요.\",\n          \"effect\": \"띠가 아니라 화면 속 그 자리에 새 물살을 더해요. 점선 화살표로 미리 보이는 물살에 닿으면 어느 띠의 알갱이든 붓질 방향으로 부드럽게 돌아서고, 영역을 벗어나면 원래 흐름을 다시 따라가요.\",\n          \"node_ids\": [\"bank_bend\"]\n        },\n        {\n          \"name\": \"물살 지우기\",\n          \"gesture\": \"칠해 둔 자리 중 물살을 걷어 내고 싶은 곳을 손으로 문질러요.\",\n          \"effect\": \"문지른 부분에 칠한 물살만 지워, 그곳을 지나는 알갱이가 다시 원래 물길을 따르게 해요.\",\n          \"node_ids\": [\"bank_bend\"]\n        }\n      ],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#081626\\\"/><g fill=\\\"none\\\" stroke-linecap=\\\"round\\\"><path d=\\\"M7 25H55M7 50H55M7 75H55m-8-5 8 5-8 5\\\" stroke=\\\"#44cfc5\\\" stroke-dasharray=\\\"2 4\\\"/><path d=\\\"M66 76Q93 44 125 27\\\" stroke=\\\"#44cfc5\\\" stroke-width=\\\"29\\\" opacity=\\\".2\\\"/><path d=\\\"m67 77 13-13m-7 1 7-1-1 7m11-12 13-13m-7 1 7-1-1 7m9-10 15-12m-7 0 7 0-2 7\\\" stroke=\\\"#b2fff3\\\" stroke-width=\\\"1.6\\\" stroke-dasharray=\\\"3 2\\\"/><path d=\\\"M55 51q26 3 45-13t38-17\\\" stroke=\\\"#71e2d9\\\" stroke-width=\\\"2\\\"/></g><circle cx=\\\"125\\\" cy=\\\"27\\\" r=\\\"10\\\" fill=\\\"none\\\" stroke=\\\"#b2fff3\\\" opacity=\\\".75\\\"/></svg>\"\n    }\n  ]\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "lens_ideas",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "analysis",
+            "cards"
+          ],
+          "properties": {
+            "analysis": {
+              "type": "string"
+            },
+            "cards": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "title",
+                  "summary",
+                  "node_ids",
+                  "inspect",
+                  "tools",
+                  "thumbnail"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "node_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "inspect": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "shows"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "shows": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "gesture",
+                        "effect",
+                        "node_ids"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "gesture": {
+                          "type": "string",
+                          "description": "What the artist does on the canvas."
+                        },
+                        "effect": {
+                          "type": "string",
+                          "description": "Which logic the gesture changes and how the artwork responds."
+                        },
+                        "node_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "thumbnail": {
+                    "type": "string",
+                    "description": "<svg viewBox=\"0 0 160 100\">…</svg>"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "medium",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 5070,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 5067,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 5067,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 2767,
+      "output_tokens_details": {
+        "reasoning_tokens": 155
+      },
+      "total_tokens": 7837
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "app_meta": {
+    "label": "Lens: inspect “물결이 여러개가 여러 방향으로 흘렀으면 좋겠어”",
+    "presetId": "flowing_channels"
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "물결과 숨결",
+      "concept": "파티클 하나의 움직임보다, 작은 움직임들이 모여 살아 있는 흐름처럼 보이는 순간에 초점을 둔다. 한 장면에서는 입자가 지나간 자리가 물길을 드러내고, 다른 장면에서는 입자가 잠시 모이는 자리가 무리의 맥박을 드러낸다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "grain",
+            "name": "물빛 알갱이",
+            "kind": "primitive",
+            "description": "흐름에 실려 움직이는 작은 빛이다. 알갱이 하나만으로는 전체 흐름의 모양을 알 수 없다.",
+            "appearance": "짙은 남색 바탕 위에 크기가 조금씩 다른 작은 청록색 점이 떠 있다. 가장 작은 점은 바늘 끝처럼 가늘다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1524');\n  noStroke();\n  let grains = [[52, 72, 3], [66, 86, 2], [80, 77, 5],\n                [94, 90, 3], [108, 73, 2]];\n  for (let [x, y, d] of grains) {\n    fill('#78d6c2');\n    circle(x, y, d);\n  }\n}"
+          },
+          {
+            "id": "braid",
+            "name": "겹물길",
+            "kind": "collection",
+            "description": "흐르는 방향은 같지만 간격과 휘어짐이 조금씩 다른 입자 띠의 묶음이다. 물길 자체에는 윤곽선이 없다.",
+            "appearance": "청록색 점들이 화면을 가로지르는 서너 줄의 느슨한 띠를 이룬다. 띠는 나란히 휘면서 서로 가까워졌다 멀어진다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1524');\n  randomSeed(9);\n  noStroke();\n  for (let j = 0; j < 4; j++) {\n    for (let i = 0; i < 35; i++) {\n      let x = random(8, 152);\n      let y = 61 + j * 12 + 14 * sin(x * .037 + j * .3);\n      fill('#78d6c2');\n      circle(x, y + random(-3, 3), random(1, 3));\n    }\n  }\n}"
+          },
+          {
+            "id": "shoal",
+            "name": "부유 무리",
+            "kind": "collection",
+            "description": "입자들이 단단한 몸체 없이 잠시 같은 덩어리로 읽히는 군집이다. 무리 사이의 빈 공간도 입자만큼 중요하다.",
+            "appearance": "청록색 점들이 크기가 다른 세 덩어리로 모여 있다. 가장자리로 갈수록 점이 드물어지고, 덩어리 사이에는 짙은 남색 여백이 남는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1524');\n  randomSeed(12);\n  noStroke();\n  for (let [cx, cy, r] of [[49, 55, 32], [106, 79, 26], [74, 115, 19]]) {\n    for (let i = 0; i < r * 3; i++) {\n      let a = random(TWO_PI), d = r * pow(random(), 1.3);\n      fill(120, 214, 194, 220 - 130 * d / r);\n      circle(cx + cos(a) * d, cy + sin(a) * d * .72, random(1, 3));\n    }\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "bank_bend",
+            "name": "함께 휘는 물살",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "물길이 한 방향으로 계속 흐르는 동안 띠 전체가 느리게 몸을 틀듯 휘어진다.",
+            "mechanism": "입자마다 띠 번호와 작은 높이 편차를 고정하고, 가로 위치는 각기 조금 다른 일정한 속도로 오른쪽으로 전진시킨다. 띠의 높이는 가로 위치와 시간에 따른 사인 곡선으로 정하고, 이웃한 띠에는 작은 위상차를 둔다. 화면 오른쪽 바깥으로 나간 입자는 왼쪽 바깥에서 같은 띠로 돌아온다.",
+            "thumbnail_code": "let seeds = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(4);\n  noStroke();\n  for (let i = 0; i < 112; i++) {\n    seeds.push([random(180), i % 4, random(-2, 2), random(.6, 1.2)]);\n  }\n}\nfunction draw() {\n  background('#0b1524');\n  fill('#78d6c2');\n  for (let [x0, j, dy, v] of seeds) {\n    let x = (x0 + frameCount * v) % 180 - 10;\n    let y = 58 + j * 14 + 15 * sin(x * .04 - frameCount * .016 + j * .32);\n    circle(x, y + dy, 2.4);\n  }\n}"
+          },
+          {
+            "id": "water_memory",
+            "name": "물의 잔상",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "알갱이가 지나간 방향을 짧은 붓 자국처럼 남긴다. 가장 오래된 자국부터 사라져 화면이 선으로 굳지 않는다.",
+            "mechanism": "각 입자의 최근 0.5초 위치를 가는 청록 선으로 잇고, 현재 위치에서 멀어질수록 선을 투명하게 한다. 입자가 화면 반대편으로 돌아올 때는 그 입자의 위치 기록을 비운다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#0b1524');\n  let t = millis() * .001;\n  for (let j = 0; j < 8; j++) {\n    let x = (j * 31 + t * 62) % 220 - 28;\n    let y = dx => 58 + (j % 3) * 17 + 15 * sin((x + dx) * .04 - t);\n    strokeWeight(1.3);\n    for (let k = 0; k < 12; k++) {\n      stroke(120, 214, 194, 160 * (1 - k / 12));\n      line(x - k * 2.5, y(-k * 2.5), x - (k + 1) * 2.5, y(-(k + 1) * 2.5));\n    }\n    noStroke();\n    fill('#78d6c2');\n    circle(x, y(0), 3);\n  }\n}"
+          },
+          {
+            "id": "shoal_breath",
+            "name": "세 무리의 호흡",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "무리마다 다른 때에 오므라들고 풀어진다. 입자는 한곳에 박혀 있지 않지만 자기 무리를 떠나지도 않는다.",
+            "mechanism": "세 무리의 중심을 화면 안쪽에 삼각형으로 놓고, 각 중심을 작은 타원 위에서 서로 다른 속도로 움직인다. 입자는 소속 중심을 각자 정해진 기본 반경과 각속도로 돌며, 기본 반경은 작은 값이 더 자주 나오게 분포시킨다. 같은 무리의 반경에는 공통 배율을 적용해 서서히 늘이고 줄이되, 무리마다 그 주기의 시작점을 어긋나게 한다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(5);\n  noStroke();\n  for (let j = 0; j < 3; j++) {\n    for (let i = 0; i < 66 - j * 12; i++) {\n      grains.push([j, random(TWO_PI), (30 - j * 4) * pow(random(), 1.25), random(.25, .8)]);\n    }\n  }\n}\nfunction draw() {\n  background('#0b1524');\n  fill(120, 214, 194, 165);\n  let t = millis() * .001;\n  let centers = [[46, 53], [110, 76], [71, 114]];\n  for (let [j, a, r, v] of grains) {\n    let p = t * (.46 + j * .14) + j * 2.1;\n    let d = r * (1 + .32 * sin(t * .95 + j * 2.1));\n    let [x, y] = centers[j];\n    circle(x + 8 * cos(p) + d * cos(a + t * v), y + 5 * sin(p) + d * sin(a + t * v), 2.2);\n  }\n}"
+          },
+          {
+            "id": "crowd_glow",
+            "name": "모일 때 나는 빛",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "점들이 가까워지는 순간에만 무리 속에서 따뜻한 빛이 올라온다. 빛의 위치는 중심점이 아니라 실제로 입자가 몰린 자리에서 결정된다.",
+            "mechanism": "각 입자에서 화면 짧은 변의 약 4% 안에 있는 다른 입자의 수를 센다. 이웃이 늘수록 색을 옅은 청록에서 밝은 살구색으로 바꾸고, 이웃 수를 짧게 평균 내어 색이 깜빡이지 않게 한다.",
+            "thumbnail_code": "let seeds = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(11);\n  noStroke();\n  for (let i = 0; i < 58; i++) seeds.push([random(TWO_PI), random(5, 32)]);\n}\nfunction draw() {\n  background('#0b1524');\n  let t = millis() * .001;\n  let pts = seeds.map(([a, r], i) => {\n    let d = r * (1 + .56 * sin(t * 1.6 + (i % 2) * .6));\n    return [80 + d * cos(a + t * .3), 80 + d * sin(a + t * .3)];\n  });\n  for (let [x, y] of pts) {\n    let n = pts.filter(([u, v]) => sq(u - x) + sq(v - y) < 42).length - 1;\n    fill(lerpColor(color(120, 214, 194, 135), color('#ffc498'), constrain(n / 9, 0, 1)));\n    circle(x, y, 2.8);\n  }\n}"
+          },
+          {
+            "id": "upstream_shine",
+            "name": "거슬러 오는 빛",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "입자는 계속 오른쪽으로 흐르지만 표면을 스치는 빛은 왼쪽으로 간다. 지나온 자리를 보여주는 대신 한 물길에서 두 방향을 느끼게 한다.",
+            "mechanism": "오른쪽에서 왼쪽으로 천천히 이동하는 넓은 밝기 띠 하나를 겹물길 전체에 적용한다. 띠의 중심에 가까운 입자일수록 옅은 민트색으로 밝히고, 띠가 화면을 벗어나면 오른쪽 바깥에서 다시 시작한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#0b1524');\n  let t = millis() * .001;\n  let light = 185 - (t * 42) % 210;\n  for (let i = 0; i < 80; i++) {\n    let x = (i * 27 + t * 42) % 176 - 8;\n    let y = 61 + (i % 4) * 12 + 11 * sin(x * .04 - t);\n    let w = exp(-sq((x - light) / 22));\n    fill(lerpColor(color(78, 164, 156, 125), color('#d3ffe3'), w));\n    circle(x, y, 2.6);\n  }\n}"
+          },
+          {
+            "id": "fleeting_ties",
+            "name": "스치는 인연",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "무리 전체가 달아오르는 대신, 서로 스치는 두 입자 사이에만 가는 실이 잠깐 생긴다.",
+            "mechanism": "같은 무리 안에서 서로가 가장 가까운 이웃인 두 입자만 잇는다. 거리가 화면 짧은 변의 약 6% 이내일 때 가는 청록 선을 그리며, 그 한계에 가까울수록 선을 투명하게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#0b1524');\n  let t = millis() * .001;\n  for (let i = 0; i < 6; i++) {\n    let x = 40 + (i % 3) * 40, y = 58 + floor(i / 3) * 42;\n    let a = t * .55 + i, d = 3.5 + 3 * sin(t * 2 + i);\n    let dx = d * cos(a), dy = d * sin(a);\n    stroke(120, 214, 194, 210 * constrain(1 - 2 * d / 10, 0, 1));\n    line(x - dx, y - dy, x + dx, y + dy);\n    noStroke();\n    fill('#78d6c2');\n    circle(x - dx, y - dy, 2.5);\n    circle(x + dx, y + dy, 2.5);\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "reverse_light",
+            "description": "잔상을 걷어내고 물살을 거슬러 가는 빛을 얹는다. 입자의 궤적보다 물살과 빛이 엇갈리는 방향이 두드러진다.",
+            "replaces": [
+              "water_memory"
+            ],
+            "with": [
+              "upstream_shine"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "upstream_shine",
+                "to": "braid"
+              }
+            ]
+          },
+          {
+            "id": "brief_encounters",
+            "description": "밀집한 곳이 살구색으로 빛나는 대신, 가까워진 두 입자 사이에만 가는 실이 나타난다. 무리의 맥박보다 만남과 헤어짐에 시선이 간다.",
+            "replaces": [
+              "crowd_glow"
+            ],
+            "with": [
+              "fleeting_ties"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "flowing_channels",
+          "name": "흐르는 물길",
+          "concept": "잔잔한 물이 한 방향으로 흐르면서도 같은 모양을 되풀이하지 않는 장면이다. 네 갈래의 물길은 조금씩 다른 때에 휘어지고, 알갱이 뒤의 짧은 잔상이 눈에 보이지 않는 물살을 그려 낸다.",
+          "entities": [
+            {
+              "id": "grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "braid",
+              "members": [
+                "grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "bank_bend",
+              "targets": [
+                "braid"
+              ],
+              "override": {}
+            },
+            {
+              "id": "water_memory",
+              "targets": [
+                "grain"
+              ],
+              "override": {}
+            }
+          ]
+        },
+        {
+          "id": "breathing_shoals",
+          "name": "숨 쉬는 무리",
+          "concept": "한쪽으로 흘러가는 대신, 세 무리가 조금씩 떠돌며 제각기 다른 박자로 오므라들고 풀어진다. 잔상이 없는 어두운 여백 사이로 입자가 모일 때만 살구빛이 올라와, 시선이 한 무리에서 다음 무리로 옮겨 간다.",
+          "entities": [
+            {
+              "id": "grain",
+              "members": [],
+              "override": {}
+            },
+            {
+              "id": "shoal",
+              "members": [
+                "grain"
+              ],
+              "override": {}
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "shoal_breath",
+              "targets": [
+                "shoal"
+              ],
+              "override": {}
+            },
+            {
+              "id": "crowd_glow",
+              "targets": [
+                "shoal"
+              ],
+              "override": {}
+            }
+          ]
+        }
+      ]
+    },
+    "activeId": "flowing_channels",
+    "outputs": {
+      "flowing_channels": {
+        "code": "const STEP = 1 / 60;\nconst MEMORY_SECONDS = 0.5;\nconst MEMORY_STEPS = Math.round(MEMORY_SECONDS / STEP);\nconst HISTORY_SIZE = MEMORY_STEPS + 1;\nconst FADE_LEVELS = 18;\nconst EDGE = 48;\n\nlet braid;\nlet waterGround;\nlet flowTime = 0;\nlet accumulator = 0;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  waterGround = drawingContext.createRadialGradient(382, 389, 30, 400, 400, 575);\n  waterGround.addColorStop(0, '#0c2134');\n  waterGround.addColorStop(0.53, '#081626');\n  waterGround.addColorStop(1, '#030914');\n  braid = new Braid();\n  // Begin with half a second of motion already in the grains' memory.\n  flowTime = -MEMORY_SECONDS;\n  for (let i = 0; i < MEMORY_STEPS; i++) stepWater();\n}\n\nfunction draw() {\n  accumulator += Math.min(deltaTime / 1000, 0.1);\n  while (accumulator >= STEP) {\n    stepWater();\n    accumulator -= STEP;\n  }\n\n  const ctx = drawingContext;\n  ctx.fillStyle = waterGround;\n  ctx.fillRect(0, 0, width, height);\n  waterMemory(ctx, braid.grains);\n  braid.paint(ctx);\n}\n\nfunction stepWater() {\n  flowTime += STEP;\n  bankBend(braid, flowTime);\n}\n\n// [grain] 물빛 알갱이\nclass Grain {\n  constructor(lane, x) {\n    this.lane = lane;\n    this.x = x;\n    this.offset = constrain(randomGaussian(0, 11.5), -30, 30);\n    this.speed = random(31, 79);\n    const size = pow(random(), 2.15);\n    this.diameter = 0.65 + size * 2.8;\n    this.light = random(0.48, 1);\n    this.core = `rgba(${Math.round(79 + 99 * size)}, ${Math.round(195 + 53 * size)}, ${Math.round(195 + 44 * size)}, ${this.light})`;\n    this.halo = `rgba(74, 224, 211, ${0.065 * this.light})`;\n    this.y = laneHeight(lane, x, -MEMORY_SECONDS) + this.offset;\n    this.hx = new Float32Array(HISTORY_SIZE);\n    this.hy = new Float32Array(HISTORY_SIZE);\n    this.head = -1;\n    this.count = 0;\n    rememberPosition(this, true);\n  }\n\n  paint(ctx) {\n    if (this.x < -5 || this.x > width + 5) return;\n    if (this.diameter > 2.4) {\n      ctx.fillStyle = this.halo;\n      ctx.beginPath();\n      ctx.arc(this.x, this.y, this.diameter * 1.36, 0, TWO_PI);\n      ctx.fill();\n    }\n    ctx.fillStyle = this.core;\n    ctx.beginPath();\n    ctx.arc(this.x, this.y, this.diameter * 0.5, 0, TWO_PI);\n    ctx.fill();\n  }\n}\n\n// [braid] 겹물길\nclass Braid {\n  constructor() {\n    this.grains = [];\n    const laneCounts = [119, 140, 129, 111];\n    for (let lane = 0; lane < laneCounts.length; lane++) {\n      const n = laneCounts[lane];\n      for (let i = 0; i < n; i++) {\n        const u = (i + random()) / n;\n        this.grains.push(new Grain(lane, -EDGE + u * (width + 2 * EDGE)));\n      }\n    }\n  }\n\n  paint(ctx) {\n    for (const grain of this.grains) grain.paint(ctx);\n  }\n}\n\n// [bank_bend] 함께 휘는 물살\nfunction laneHeight(lane, x, t) {\n  const u = x / width;\n  const main = 77 * sin(TWO_PI * (0.87 * u) - 0.29 * t + lane * 0.27);\n  const ripple = 23 * sin(TWO_PI * (1.57 * u) + 0.19 * t + lane * 0.17 + 1.2);\n  const breath = 17 * sin(TWO_PI * (0.38 * u) - 0.137 * t - lane * 0.32);\n  return 400 + (lane - 1.5) * 55 + main + ripple + breath;\n}\n\nfunction bankBend(braid, t) {\n  for (const grain of braid.grains) {\n    grain.x += grain.speed * STEP;\n    const wrapped = grain.x > width + EDGE;\n    if (wrapped) grain.x -= width + 2 * EDGE;\n    grain.y = laneHeight(grain.lane, grain.x, t) + grain.offset;\n    rememberPosition(grain, wrapped);\n  }\n}\n\n// [water_memory] 물의 잔상\nfunction rememberPosition(grain, reset) {\n  if (reset) {\n    grain.head = -1;\n    grain.count = 0;\n  }\n  grain.head = (grain.head + 1) % HISTORY_SIZE;\n  grain.hx[grain.head] = grain.x;\n  grain.hy[grain.head] = grain.y;\n  grain.count = Math.min(grain.count + 1, HISTORY_SIZE);\n}\n\nfunction waterMemory(ctx, grains) {\n  const paths = Array.from({ length: FADE_LEVELS }, () => new Path2D());\n  for (const grain of grains) {\n    if (grain.x < -3 || grain.x > width + EDGE) continue;\n    let newer = grain.head;\n    let traveled = 0;\n    for (let age = 1; age < grain.count; age++) {\n      const older = (newer + HISTORY_SIZE - 1) % HISTORY_SIZE;\n      const x0 = grain.hx[newer], y0 = grain.hy[newer];\n      const x1 = grain.hx[older], y1 = grain.hy[older];\n      const dx = x1 - x0, dy = y1 - y0;\n      const segment = Math.sqrt(dx * dx + dy * dy);\n      const distance = traveled + segment * 0.5;\n      traveled += segment;\n      const remaining = 1 - (age - 0.5) / MEMORY_STEPS;\n      const opacity = grain.light * remaining * Math.sqrt(remaining) / (1 + distance / 25);\n      const level = Math.min(FADE_LEVELS - 1, Math.floor(opacity * FADE_LEVELS));\n      if (level > 0) {\n        paths[level].moveTo(x0, y0);\n        paths[level].lineTo(x1, y1);\n      }\n      newer = older;\n    }\n  }\n\n  ctx.lineWidth = 0.85;\n  ctx.lineCap = 'butt';\n  for (let i = 1; i < FADE_LEVELS; i++) {\n    ctx.strokeStyle = `rgba(68, 207, 197, ${0.45 * i / (FADE_LEVELS - 1)})`;\n    ctx.stroke(paths[i]);\n  }\n}",
+        "notes": "별도 조작 없이 감상하는 스케치입니다. 네 갈래 물길이 조금씩 다른 박자로 휘고, 청록색 알갱이마다 최근 0.5초의 움직임이 짧은 잔상으로 남습니다."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "flowing_channels": {
+        "bank_bend": {
+          "x": 12.881868071756259,
+          "y": -18.24931310165472
+        },
+        "water_memory": {
+          "x": 19.57818137867298,
+          "y": 355.80945643079605
+        },
+        "grain": {
+          "x": 401.92376340063913,
+          "y": 190.48282936476096
+        },
+        "braid": {
+          "x": 664.4140290846877,
+          "y": -53.79057962029657
+        }
+      }
+    },
+    "lens": {
+      "presetId": "flowing_channels",
+      "concern": "물결이 여러개가 여러 방향으로 흘렀으면 좋겠어",
+      "analysis": "지금은 네 물길이 서로 조금 다른 박자로 휘지만, 알갱이는 모두 오른쪽으로 흘러요. 그래서 물결 모양은 여럿이어도, 알갱이 뒤에 남는 짧은 잔상은 한쪽으로 흐르는 물처럼 보여요.",
+      "cards": [
+        {
+          "title": "마주 흐르는 네 물길",
+          "summary": "네 물길의 굽이는 그대로 두고, 각 띠의 방향 손잡이를 왼쪽이나 오른쪽으로 끌어 서로 마주 흐르게 해요.",
+          "node_ids": [
+            "grain",
+            "braid",
+            "bank_bend",
+            "water_memory"
+          ],
+          "inspect": {
+            "name": "물살의 화살표",
+            "shows": "지금 계산된 네 물길의 중심선을 가늘게 그리고, 한 띠를 가리키면 소속 알갱이를 밝히며 방금 기록된 두 위치 사이의 실제 움직임을 짧은 화살표로 보여 줘요."
+          },
+          "tools": [
+            {
+              "name": "흐름 뒤집기",
+              "gesture": "띠 위의 화살표 손잡이를 잡고, 흘려보내고 싶은 쪽으로 끌어요.",
+              "effect": "고른 띠의 알갱이만 각자의 빠르기와 높이 편차를 유지하며 왼쪽이나 오른쪽으로 흘러요; 어느 쪽으로 나가든 반대편으로 돌아오고, 돌아오는 순간에는 잔상이 화면을 가로질러 이어지지 않아요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#081626\"/><g fill=\"none\" stroke=\"#287775\" stroke-width=\"1.5\"><path d=\"M6 24Q42 7 79 23T154 22M6 43Q42 26 79 42T154 41M6 62Q42 45 79 61T154 60M6 81Q42 64 79 80T154 79\"/></g><g fill=\"none\" stroke=\"#91eee0\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M34 17L57 17l-6-5m6 5-6 5M122 48H99l6-5m-6 5 6 5M36 55h23l-6-5m6 5-6 5M124 86h-23l6-5m-6 5 6 5\"/></g><circle cx=\"99\" cy=\"48\" r=\"9\" fill=\"none\" stroke=\"#65caba\" stroke-dasharray=\"2 3\"/></svg>"
+        },
+        {
+          "title": "비스듬히 스치는 물길",
+          "summary": "띠마다 숨은 흐름축을 드러내고, 그 축을 돌리거나 옮겨 가로·세로·사선 물길이 한 화면에서 스치게 해요.",
+          "node_ids": [
+            "grain",
+            "braid",
+            "bank_bend",
+            "water_memory"
+          ],
+          "inspect": {
+            "name": "물길의 뼈대",
+            "shows": "각 띠가 실제로 전진하는 축과 지금 시간에 계산된 굽이를 겹쳐 그리고, 축을 가리키면 그 띠의 알갱이와 화면 밖에서 돌아오는 양끝을 밝혀요."
+          },
+          "tools": [
+            {
+              "name": "물길 돌리기",
+              "gesture": "고른 띠의 축 끝 손잡이를 잡고 중심 주위를 돌려요.",
+              "effect": "옅은 새 축을 따라 그 띠만 자기 방향으로 전진하도록 미리 봐요; 굽이도 축과 함께 돌아가되 제 박자를 유지하고, 알갱이가 새 물길 끝에서 돌아올 때는 잔상이 끊겨요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            },
+            {
+              "name": "교차점 옮기기",
+              "gesture": "축 가운데를 잡고 화면 위에서 밀어 옮겨요.",
+              "effect": "고른 띠의 방향은 그대로 두고 물길 전체를 옮겨, 다른 띠와 어디서 만나거나 얼마나 떨어져 흐를지 정해요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#081626\"/><g fill=\"none\" stroke=\"#2c8782\" stroke-width=\"1.5\"><path d=\"M8 35Q40 25 75 35T152 35M8 65Q40 55 75 65T152 65\"/><path d=\"M28 94Q71 78 77 54T129 7\" stroke=\"#83ebdb\" stroke-width=\"2\"/></g><path d=\"M24 91L135 10\" fill=\"none\" stroke=\"#72cfc7\" stroke-dasharray=\"4 4\"/><path d=\"M112 12Q137 22 142 46l-7-6m7 6 3-8\" fill=\"none\" stroke=\"#b6fff0\"/><circle cx=\"80\" cy=\"50\" r=\"4\" fill=\"#081626\" stroke=\"#a9f7e7\"/><circle cx=\"135\" cy=\"10\" r=\"4\" fill=\"#a9f7e7\"/></svg>"
+        },
+        {
+          "title": "붓끝으로 놓는 샛물",
+          "summary": "알갱이가 지금 어디로 움직이는지 보면서, 화면 위에 여러 방향의 물살을 칠해 같은 띠에서도 서로 다른 길로 흘러가게 해요.",
+          "node_ids": [
+            "grain",
+            "braid",
+            "bank_bend",
+            "water_memory"
+          ],
+          "inspect": {
+            "name": "지금 흐르는 자리",
+            "shows": "붓을 댄 자리 주변의 알갱이에 마지막 두 기록으로 구한 이동 화살표를 붙이고, 미리보기 중에는 점선 화살표로 칠한 방향을 따로 표시해 실제 움직임과 구분해요."
+          },
+          "tools": [
+            {
+              "name": "물살 칠하기",
+              "gesture": "샛물이 흐르길 바라는 방향으로 화면 위에 붓질해요; 굽은 샛물은 한 획으로 휘어 그려요.",
+              "effect": "칠한 곳을 지나는 알갱이는 어느 띠에서 왔든 붓질 방향으로 돌아요; 붓질 가장자리에서는 원래 물살과 부드럽게 섞이고, 밖으로 나오면 새 위치에서 원래 물살의 움직임을 다시 따라가요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            },
+            {
+              "name": "물살 걷어내기",
+              "gesture": "되돌리고 싶은 부분만 지우개로 문질러요.",
+              "effect": "문지른 자리의 방향 덧칠만 지워, 다음에 그곳을 지나는 알갱이가 원래 물살을 따르게 해요; 이미 지나온 알갱이의 잔상은 그대로 옅어져요.",
+              "node_ids": [
+                "bank_bend"
+              ]
+            }
+          ],
+          "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#081626\"/><g fill=\"none\" stroke=\"#245d62\"><path d=\"M4 31Q43 22 78 32T156 31M4 51Q43 42 78 52T156 51M4 71Q43 62 78 72T156 71\"/></g><g fill=\"none\" stroke=\"#42cfc3\" stroke-linecap=\"round\" opacity=\".23\" stroke-width=\"17\"><path d=\"M29 76Q42 38 70 18M86 39Q105 74 139 73\"/></g><g fill=\"none\" stroke=\"#9af6e6\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M29 76Q42 38 70 18l-9 1m9-1-3 8M86 39Q105 74 139 73l-7-5m7 5-8 5\" stroke-dasharray=\"3 3\"/></g><g fill=\"#8debdc\"><circle cx=\"38\" cy=\"55\" r=\"2\"/><circle cx=\"50\" cy=\"38\" r=\"2\"/><circle cx=\"100\" cy=\"58\" r=\"2\"/><circle cx=\"118\" cy=\"70\" r=\"2\"/></g><circle cx=\"70\" cy=\"18\" r=\"8\" fill=\"none\" stroke=\"#9af6e6\"/></svg>"
+        }
+      ],
+      "built": {
+        "2": {
+          "explanation": "‘지금 흐르는 자리’에서 실선은 알갱이의 마지막 두 위치로 읽은 실제 움직임이고, 점선은 그 자리에 칠한 방향이에요. ‘물살 칠하기’로 굽은 샛물을 그리면 어느 띠의 알갱이든 붓질 가장자리부터 서서히 방향을 틀고, 칠한 곳을 벗어나면 새 위치에서 원래 물살을 따라가요. ‘물살 걷어내기’로 방향만 지워도 이미 지나온 잔상은 자연스럽게 옅어지며, 바뀐 물살은 적용하기 전까지 미리보기로 남아요.",
+          "code": "const STEP = 1 / 60;\nconst MEMORY_SECONDS = 0.5;\nconst MEMORY_STEPS = Math.round(MEMORY_SECONDS / STEP);\nconst HISTORY_SIZE = MEMORY_STEPS + 1;\nconst FADE_LEVELS = 18;\nconst EDGE = 48;\nconst FIELD_SIDE = 61;\nconst PAINT_RADIUS = 47;\nconst RUB_RADIUS = 40;\nconst FULL_CORE = 0.35;\nconst PROBE_RADIUS = 82;\nconst ARROW_SCALE = 19;\nconst INSPECT_NODES = ['grain', 'braid', 'bank_bend', 'water_memory'];\nconst INK = '#ffcc8d';\nconst MEASURED = '#a5f9ed';\nconst NATIVE = '#9bb8e0';\n\nlet braid;\nlet waterGround;\nlet flowTime = 0;\nlet accumulator = 0;\nlet currentX = new Float32Array(FIELD_SIDE * FIELD_SIDE);\nlet currentY = new Float32Array(FIELD_SIDE * FIELD_SIDE);\nlet lensPointer = null;\nlet lensGesture = null;\nlet lensFocusKey = '';\n\nfunction setup() {\n  const canvas = createCanvas(800, 800);\n  pixelDensity(1);\n  waterGround = drawingContext.createRadialGradient(382, 389, 30, 400, 400, 575);\n  waterGround.addColorStop(0, '#0c2134');\n  waterGround.addColorStop(0.53, '#081626');\n  waterGround.addColorStop(1, '#030914');\n  braid = new Braid();\n  // Begin with half a second of motion already in the grains' memory.\n  flowTime = -MEMORY_SECONDS;\n  for (let i = 0; i < MEMORY_STEPS; i++) stepWater();\n\n  window.dorinLens?.setTools([\n    {id: 'inspect', name: '지금 흐르는 자리', hint: '알갱이 가까이 가리켜 실제 이동(실선)과 칠한 방향(점선)을 비교해요.', node_ids: INSPECT_NODES},\n    {id: 'paint_current', name: '물살 칠하기', hint: '물이 흐를 방향으로 끌어요. 샛물이 굽어도 한 획으로 이을 수 있어요.', node_ids: ['bank_bend']},\n    {id: 'rub_current', name: '물살 걷어내기', hint: '되돌릴 부분을 문질러 방향만 걷어내요. 잔상은 그대로 옅어져요.', node_ids: ['bank_bend']}\n  ]);\n  if (window.dorinLens) window.dorinLens.capture = lensSnapshot;\n  lensBindPointer(canvas.elt);\n  const finishGesture = () => {\n    lensGesture = null;\n    lensSetFocus([]);\n  };\n  window.addEventListener('dorinlens:tool', finishGesture);\n  window.addEventListener('dorinlens:overlay', finishGesture);\n}\n\nfunction draw() {\n  accumulator += Math.min(deltaTime / 1000, 0.1);\n  while (accumulator >= STEP) {\n    stepWater();\n    accumulator -= STEP;\n  }\n\n  const ctx = drawingContext;\n  ctx.fillStyle = waterGround;\n  ctx.fillRect(0, 0, width, height);\n  waterMemory(ctx, braid.grains);\n  braid.paint(ctx);\n  if (window.dorinLens?.overlay) lensDraw(ctx);\n}\n\nfunction stepWater() {\n  flowTime += STEP;\n  bankBend(braid, flowTime);\n}\n\n// [grain] 물빛 알갱이\nclass Grain {\n  constructor(lane, x) {\n    this.lane = lane;\n    this.x = x;\n    this.offset = constrain(randomGaussian(0, 11.5), -30, 30);\n    this.speed = random(31, 79);\n    const size = pow(random(), 2.15);\n    this.diameter = 0.65 + size * 2.8;\n    this.light = random(0.48, 1);\n    this.core = `rgba(${Math.round(79 + 99 * size)}, ${Math.round(195 + 53 * size)}, ${Math.round(195 + 44 * size)}, ${this.light})`;\n    this.halo = `rgba(74, 224, 211, ${0.065 * this.light})`;\n    this.drift = 0;\n    this.y = laneHeight(lane, x, -MEMORY_SECONDS) + this.offset;\n    this.hx = new Float32Array(HISTORY_SIZE);\n    this.hy = new Float32Array(HISTORY_SIZE);\n    this.head = -1;\n    this.count = 0;\n    rememberPosition(this, true);\n  }\n\n  paint(ctx) {\n    if (this.x < -5 || this.x > width + 5) return;\n    if (this.diameter > 2.4) {\n      ctx.fillStyle = this.halo;\n      ctx.beginPath();\n      ctx.arc(this.x, this.y, this.diameter * 1.36, 0, TWO_PI);\n      ctx.fill();\n    }\n    ctx.fillStyle = this.core;\n    ctx.beginPath();\n    ctx.arc(this.x, this.y, this.diameter * 0.5, 0, TWO_PI);\n    ctx.fill();\n  }\n}\n\n// [braid] 겹물길\nclass Braid {\n  constructor() {\n    this.grains = [];\n    const laneCounts = [119, 140, 129, 111];\n    for (let lane = 0; lane < laneCounts.length; lane++) {\n      const n = laneCounts[lane];\n      for (let i = 0; i < n; i++) {\n        const u = (i + random()) / n;\n        this.grains.push(new Grain(lane, -EDGE + u * (width + 2 * EDGE)));\n      }\n    }\n  }\n\n  paint(ctx) {\n    for (const grain of this.grains) grain.paint(ctx);\n  }\n}\n\n// [bank_bend] 함께 휘는 물살\nfunction laneHeight(lane, x, t) {\n  const u = x / width;\n  const main = 77 * sin(TWO_PI * (0.87 * u) - 0.29 * t + lane * 0.27);\n  const ripple = 23 * sin(TWO_PI * (1.57 * u) + 0.19 * t + lane * 0.17 + 1.2);\n  const breath = 17 * sin(TWO_PI * (0.38 * u) - 0.137 * t - lane * 0.32);\n  return 400 + (lane - 1.5) * 55 + main + ripple + breath;\n}\n\nfunction bankBend(braid, t) {\n  for (const grain of braid.grains) {\n    const field = sampleCurrent(grain.x, grain.y);\n    if (field.w === 0) {\n      grain.x += grain.speed * STEP;\n      const wrapped = grain.x > width + EDGE;\n      if (wrapped) {\n        grain.x -= width + 2 * EDGE;\n        grain.drift = 0;\n      }\n      grain.y = laneHeight(grain.lane, grain.x, t) + grain.offset + grain.drift;\n      const returned = grain.y < -EDGE || grain.y > height + EDGE;\n      if (returned) {\n        grain.drift = 0;\n        grain.y = laneHeight(grain.lane, grain.x, t) + grain.offset;\n      }\n      rememberPosition(grain, wrapped || returned);\n    } else {\n      const move = currentStep(grain, t, field);\n      grain.x += move.x;\n      grain.y += move.y;\n      let wrapped = false;\n      if (grain.x > width + EDGE) {\n        grain.x -= width + 2 * EDGE;\n        wrapped = true;\n      } else if (grain.x < -EDGE) {\n        grain.x += width + 2 * EDGE;\n        wrapped = true;\n      }\n      const home = laneHeight(grain.lane, grain.x, t) + grain.offset;\n      if (wrapped || grain.y < -EDGE || grain.y > height + EDGE) {\n        grain.y = home;\n        grain.drift = 0;\n        rememberPosition(grain, true);\n      } else {\n        grain.drift = grain.y - home;\n        rememberPosition(grain, false);\n      }\n    }\n  }\n}\n\n// [bank_bend] 방향 붓질: belt motion blended with a shared, spatial field.\nconst EMPTY_CURRENT = {x: 0, y: 0, w: 0};\nfunction sampleCurrent(x, y) {\n  const u = (x + EDGE) * (FIELD_SIDE - 1) / (width + 2 * EDGE);\n  const v = (y + EDGE) * (FIELD_SIDE - 1) / (height + 2 * EDGE);\n  if (u <= 0 || v <= 0 || u >= FIELD_SIDE - 1 || v >= FIELD_SIDE - 1) return EMPTY_CURRENT;\n  const ix = Math.floor(u), iy = Math.floor(v);\n  const i = iy * FIELD_SIDE + ix;\n  const j = i + FIELD_SIDE;\n  const a = u - ix, b = v - iy;\n  const vx = (1 - b) * ((1 - a) * currentX[i] + a * currentX[i + 1]) + b * ((1 - a) * currentX[j] + a * currentX[j + 1]);\n  const vy = (1 - b) * ((1 - a) * currentY[i] + a * currentY[i + 1]) + b * ((1 - a) * currentY[j] + a * currentY[j + 1]);\n  const len = Math.hypot(vx, vy);\n  return len < 0.000001 ? EMPTY_CURRENT : {x: vx, y: vy, w: Math.min(1, len)};\n}\n\nfunction currentStep(grain, nextTime, field) {\n  const dx = grain.speed * STEP;\n  const dy = laneHeight(grain.lane, grain.x + dx, nextTime) - laneHeight(grain.lane, grain.x, nextTime - STEP);\n  return {\n    baseX: dx, baseY: dy,\n    x: dx * (1 - field.w) + dx * field.x,\n    y: dy * (1 - field.w) + dx * field.y\n  };\n}\n\n// [water_memory] 물의 잔상\nfunction rememberPosition(grain, reset) {\n  if (reset) {\n    grain.head = -1;\n    grain.count = 0;\n  }\n  grain.head = (grain.head + 1) % HISTORY_SIZE;\n  grain.hx[grain.head] = grain.x;\n  grain.hy[grain.head] = grain.y;\n  grain.count = Math.min(grain.count + 1, HISTORY_SIZE);\n}\n\nfunction waterMemory(ctx, grains) {\n  const paths = Array.from({ length: FADE_LEVELS }, () => new Path2D());\n  for (const grain of grains) {\n    if (grain.x < -3 || grain.x > width + EDGE) continue;\n    let newer = grain.head;\n    let traveled = 0;\n    for (let age = 1; age < grain.count; age++) {\n      const older = (newer + HISTORY_SIZE - 1) % HISTORY_SIZE;\n      const x0 = grain.hx[newer], y0 = grain.hy[newer];\n      const x1 = grain.hx[older], y1 = grain.hy[older];\n      const dx = x1 - x0, dy = y1 - y0;\n      const segment = Math.sqrt(dx * dx + dy * dy);\n      const distance = traveled + segment * 0.5;\n      traveled += segment;\n      const remaining = 1 - (age - 0.5) / MEMORY_STEPS;\n      const opacity = grain.light * remaining * Math.sqrt(remaining) / (1 + distance / 25);\n      const level = Math.min(FADE_LEVELS - 1, Math.floor(opacity * FADE_LEVELS));\n      if (level > 0) {\n        paths[level].moveTo(x0, y0);\n        paths[level].lineTo(x1, y1);\n      }\n      newer = older;\n    }\n  }\n\n  ctx.lineWidth = 0.85;\n  ctx.lineCap = 'butt';\n  for (let i = 1; i < FADE_LEVELS; i++) {\n    ctx.strokeStyle = `rgba(68, 207, 197, ${0.45 * i / (FADE_LEVELS - 1)})`;\n    ctx.stroke(paths[i]);\n  }\n}\n\nfunction lensTool() {\n  return window.dorinLens?.tool || 'inspect';\n}\n\nfunction lensSetFocus(ids) {\n  const key = ids.join(',');\n  if (key !== lensFocusKey) {\n    lensFocusKey = key;\n    window.dorinLens?.focus(ids);\n  }\n}\n\nfunction lensSnapshot() {\n  const cells = [];\n  for (let i = 0; i < currentX.length; i++) {\n    const x = Math.round(currentX[i] * 1000) / 1000;\n    const y = Math.round(currentY[i] * 1000) / 1000;\n    if (x || y) cells.push([i, x, y]);\n  }\n  return {painted_current: {rule: cells.length ? 'local_over_lane' : 'lane', grid: FIELD_SIDE, cells}};\n}\n\nfunction lensBindPointer(elt) {\n  elt.style.touchAction = 'none';\n  function locate(e) {\n    const r = elt.getBoundingClientRect();\n    const x = (e.clientX - r.left) * width / r.width;\n    const y = (e.clientY - r.top) * height / r.height;\n    lensPointer = x >= 0 && x <= width && y >= 0 && y <= height ? {x, y} : null;\n    return {x: Math.max(0, Math.min(width, x)), y: Math.max(0, Math.min(height, y))};\n  }\n  elt.addEventListener('pointerdown', e => {\n    if (lensGesture || e.button !== 0) return;\n    const p = locate(e);\n    const tool = lensTool();\n    if (!window.dorinLens?.overlay || (tool !== 'paint_current' && tool !== 'rub_current')) return;\n    e.preventDefault();\n    elt.setPointerCapture(e.pointerId);\n    lensGesture = {\n      id: e.pointerId, point: p, tool,\n      beforeX: currentX.slice(), beforeY: currentY.slice(),\n      coverage: new Float32Array(currentX.length), dir: null\n    };\n    if (tool === 'rub_current') lensStamp(lensGesture, p.x, p.y, 0, 0);\n    lensSetFocus(['bank_bend']);\n  });\n  elt.addEventListener('pointermove', e => {\n    if (lensGesture && e.pointerId !== lensGesture.id) return;\n    const p = locate(e);\n    if (lensGesture && window.dorinLens?.overlay && lensTool() === lensGesture.tool) {\n      e.preventDefault();\n      lensStrokeTo(lensGesture, p);\n    }\n  });\n  elt.addEventListener('pointerup', e => {\n    if (lensGesture && e.pointerId !== lensGesture.id) return;\n    const p = locate(e);\n    if (lensGesture && window.dorinLens?.overlay && lensTool() === lensGesture.tool) lensStrokeTo(lensGesture, p);\n    lensGesture = null;\n    if (e.pointerType !== 'mouse') lensPointer = null;\n  });\n  const cancel = e => {\n    if (lensGesture?.id === e.pointerId) lensGesture = null;\n    if (e.pointerType !== 'mouse') lensPointer = null;\n  };\n  elt.addEventListener('pointercancel', cancel);\n  elt.addEventListener('lostpointercapture', cancel);\n  elt.addEventListener('pointerleave', () => { if (!lensGesture) lensPointer = null; });\n}\n\n// [bank_bend] Brush editing: the closest part of this pass supplies its direction.\nfunction lensStrokeTo(g, p) {\n  const dx = p.x - g.point.x, dy = p.y - g.point.y;\n  const d = Math.hypot(dx, dy);\n  if (d < 0.75) return;\n  const ux = dx / d, uy = dy / d;\n  if (g.tool === 'paint_current') g.dir = {x: ux, y: uy};\n  const n = Math.ceil(d / 5);\n  for (let i = 0; i <= n; i++) lensStamp(g, g.point.x + dx * i / n, g.point.y + dy * i / n, ux, uy);\n  g.point = p;\n}\n\nfunction lensStamp(g, x, y, ux, uy) {\n  const erase = g.tool === 'rub_current';\n  const radius = erase ? RUB_RADIUS : PAINT_RADIUS;\n  const sx = (width + 2 * EDGE) / (FIELD_SIDE - 1);\n  const sy = (height + 2 * EDGE) / (FIELD_SIDE - 1);\n  const x0 = Math.max(1, Math.ceil((x + EDGE - radius) / sx));\n  const x1 = Math.min(FIELD_SIDE - 2, Math.floor((x + EDGE + radius) / sx));\n  const y0 = Math.max(1, Math.ceil((y + EDGE - radius) / sy));\n  const y1 = Math.min(FIELD_SIDE - 2, Math.floor((y + EDGE + radius) / sy));\n  for (let iy = y0; iy <= y1; iy++) {\n    for (let ix = x0; ix <= x1; ix++) {\n      const r = Math.hypot(ix * sx - EDGE - x, iy * sy - EDGE - y) / radius;\n      if (r >= 1) continue;\n      const q = Math.max(0, (r - FULL_CORE) / (1 - FULL_CORE));\n      const k = 1 - q * q * (3 - 2 * q);\n      const i = iy * FIELD_SIDE + ix;\n      if (k + 0.000001 < g.coverage[i]) continue;\n      g.coverage[i] = k;\n      currentX[i] = g.beforeX[i] * (1 - k) + (erase ? 0 : ux * k);\n      currentY[i] = g.beforeY[i] * (1 - k) + (erase ? 0 : uy * k);\n    }\n  }\n}\n\nfunction lensDraw(ctx) {\n  const tool = lensTool();\n  const inspect = tool !== 'paint_current' && tool !== 'rub_current';\n  const erase = tool === 'rub_current';\n  const p = lensPointer || lensGesture?.point || {x: width * 0.47, y: laneHeight(1, width * 0.47, flowTime)};\n  ctx.save();\n  ctx.lineJoin = 'round';\n  ctx.lineCap = 'round';\n  if (inspect) {\n    lensInspect(ctx, p);\n  } else {\n    lensDrawField(ctx);\n    lensBrushView(ctx, p, erase);\n  }\n  ctx.restore();\n}\n\nfunction lensInspect(ctx, p) {\n  const nearby = [];\n  for (const grain of braid.grains) {\n    const d = Math.hypot(grain.x - p.x, grain.y - p.y);\n    if (d <= PROBE_RADIUS && grain.count >= 2) nearby.push({grain, d});\n  }\n  nearby.sort((a, b) => a.d - b.d);\n  const nearest = nearby[0];\n  const selected = nearest && nearest.d <= 25;\n  lensSetFocus(lensPointer && selected ? ['grain', 'water_memory', 'bank_bend', 'braid'] : []);\n  lensRing(ctx, p, PROBE_RADIUS, MEASURED, 0.38, [2, 6]);\n  const count = Math.min(26, nearby.length);\n  if (selected) lensRecordedTrail(ctx, nearest.grain);\n  for (let i = count - 1; i >= 0; i--) {\n    const g = nearby[i].grain;\n    const h = g.head;\n    const prev = (h + HISTORY_SIZE - 1) % HISTORY_SIZE;\n    const f = sampleCurrent(g.x, g.y);\n    if (f.w) {\n      const s = g.speed * STEP * ARROW_SCALE / Math.hypot(f.x, f.y);\n      lensArrow(ctx, g.x, g.y, f.x * s, f.y * s, INK, Math.max(0.32, f.w), true, 2.8);\n    }\n    const opacity = i === 0 && selected ? 1 : 0.75;\n    lensArrow(ctx, g.hx[h], g.hy[h], (g.hx[h] - g.hx[prev]) * ARROW_SCALE, (g.hy[h] - g.hy[prev]) * ARROW_SCALE, MEASURED, opacity, false, i === 0 && selected ? 1.45 : 0.85);\n  }\n  if (selected) {\n    const g = nearest.grain;\n    lensRing(ctx, g, 4, MEASURED, 1, []);\n    lensTag(ctx, g.x + 9, g.y - 13, `겹물길 ${g.lane + 1} · 기록 ${g.count}칸`, MEASURED);\n  }\n  lensLegend(ctx, '지금 흐르는 자리 · 읽기 전용', [\n    [MEASURED, '실선  마지막 두 기록의 이동 ×19  [grain · water_memory]'],\n    [INK, '점선  칠한 방향만 따랐을 때 ×19  [bank_bend]'],\n    [NATIVE, '가까운 알갱이를 가리키면 저장된 자국과 소속 물길을 표시  [braid]']\n  ]);\n}\n\nfunction lensRecordedTrail(ctx, g) {\n  ctx.save();\n  ctx.strokeStyle = MEASURED;\n  ctx.globalAlpha = 0.63;\n  ctx.lineWidth = 1.25;\n  ctx.beginPath();\n  for (let k = 0; k < g.count; k++) {\n    const i = (g.head - k + HISTORY_SIZE) % HISTORY_SIZE;\n    if (!k) ctx.moveTo(g.hx[i], g.hy[i]);\n    else ctx.lineTo(g.hx[i], g.hy[i]);\n  }\n  ctx.stroke();\n  ctx.restore();\n}\n\n// [bank_bend] Every tint and dashed field arrow is sampled from the rule in use.\nfunction lensDrawField(ctx) {\n  ctx.save();\n  ctx.fillStyle = INK;\n  for (let y = 6; y < height; y += 12) {\n    for (let x = 6; x < width; x += 12) {\n      const f = sampleCurrent(x, y);\n      if (f.w < 0.003) continue;\n      ctx.globalAlpha = 0.15 * f.w;\n      ctx.fillRect(x - 6, y - 6, 12, 12);\n    }\n  }\n  ctx.restore();\n  for (let y = 16; y < height; y += 32) {\n    for (let x = 16; x < width; x += 32) {\n      const f = sampleCurrent(x, y);\n      if (f.w < 0.045) continue;\n      lensArrow(ctx, x, y, f.x * 24, f.y * 24, INK, 0.22 + f.w * 0.65, true, 1.4);\n    }\n  }\n}\n\nfunction lensBrushView(ctx, p, erase) {\n  const radius = erase ? RUB_RADIUS : PAINT_RADIUS;\n  const handleColor = erase ? NATIVE : INK;\n  const activelyPointing = Boolean(lensPointer || lensGesture);\n  lensSetFocus(activelyPointing ? ['bank_bend'] : []);\n  lensRing(ctx, p, radius, handleColor, 0.94, [5, 5]);\n  lensRing(ctx, p, radius * FULL_CORE, handleColor, 0.67, [2, 4]);\n  if (!erase && lensGesture?.dir) {\n    const d = lensGesture.dir;\n    lensArrow(ctx, p.x, p.y, d.x * 29, d.y * 29, INK, 0.95, true, 2);\n  }\n  const near = [];\n  for (const g of braid.grains) {\n    if (g.x < 0 || g.x > width || g.y < 0 || g.y > height) continue;\n    const d = Math.hypot(g.x - p.x, g.y - p.y);\n    if (d <= radius + 15) near.push({g, d});\n  }\n  near.sort((a, b) => a.d - b.d);\n  for (let i = Math.min(8, near.length) - 1; i >= 0; i--) {\n    const g = near[i].g;\n    const f = sampleCurrent(g.x, g.y);\n    const move = currentStep(g, flowTime + STEP, f);\n    if (f.w > 0) lensArrow(ctx, g.x, g.y, move.baseX * ARROW_SCALE, move.baseY * ARROW_SCALE, NATIVE, 0.85, true, 1.6);\n    lensArrow(ctx, g.x, g.y, move.x * ARROW_SCALE, move.y * ARROW_SCALE, MEASURED, 0.93, false, 1.25);\n  }\n  lensTag(ctx, p.x + radius + 7, p.y + 18, erase ? '안쪽은 지우고, 바깥쪽은 옅게' : '안쪽은 방향을 놓고, 바깥쪽은 섞기', handleColor);\n  lensLegend(ctx, erase ? '물살 걷어내기 · 닿은 자리만' : '물살 칠하기 · 모든 띠에 닿는 자리', [\n    [INK, '호박빛 점선과 번짐  칠한 방향과 섞이는 정도  [bank_bend]'],\n    [MEASURED, '민트 실선  이 알갱이의 다음 이동 ×19  [bank_bend]'],\n    [NATIVE, '푸른 점선  같은 자리에서 덧칠이 없다면  [bank_bend]'],\n    [handleColor, erase ? '원을 문질러 덧칠만 지워요. 지나온 자국은 건드리지 않아요.' : '빈 원에서 끌기 시작해 방향을 놓아요. 칠한 곳을 벗어나면 새 위치에서 원래 물살을 따라요.']\n  ]);\n}\n\nfunction lensArrow(ctx, x, y, dx, dy, color, alpha, dashed, lineWidth) {\n  const n = Math.hypot(dx, dy);\n  if (n < 0.8) return;\n  const tx = x + dx, ty = y + dy;\n  const ux = dx / n, uy = dy / n;\n  const head = Math.min(5.5, n * 0.37);\n  ctx.save();\n  ctx.strokeStyle = color;\n  ctx.globalAlpha = alpha;\n  ctx.lineWidth = lineWidth;\n  ctx.setLineDash(dashed ? [3, 3] : []);\n  ctx.beginPath();\n  ctx.moveTo(x, y);\n  ctx.lineTo(tx, ty);\n  ctx.stroke();\n  ctx.setLineDash([]);\n  ctx.beginPath();\n  ctx.moveTo(tx - ux * head - uy * head * 0.55, ty - uy * head + ux * head * 0.55);\n  ctx.lineTo(tx, ty);\n  ctx.lineTo(tx - ux * head + uy * head * 0.55, ty - uy * head - ux * head * 0.55);\n  ctx.stroke();\n  ctx.restore();\n}\n\nfunction lensRing(ctx, p, r, color, alpha, dash) {\n  ctx.save();\n  ctx.setLineDash(dash);\n  ctx.globalAlpha = alpha;\n  ctx.strokeStyle = color;\n  ctx.lineWidth = 1;\n  ctx.beginPath();\n  ctx.arc(p.x, p.y, r, 0, TWO_PI);\n  ctx.stroke();\n  ctx.restore();\n}\n\nfunction lensTag(ctx, x, y, label, color) {\n  ctx.save();\n  ctx.font = '12px system-ui, sans-serif';\n  ctx.textBaseline = 'middle';\n  const w = ctx.measureText(label).width + 16;\n  x = Math.max(8, Math.min(width - w - 8, x));\n  y = Math.max(12, Math.min(height - 12, y));\n  ctx.fillStyle = 'rgba(4, 14, 27, 0.93)';\n  ctx.fillRect(x, y - 10, w, 20);\n  ctx.fillStyle = color;\n  ctx.fillText(label, x + 8, y);\n  ctx.restore();\n}\n\nfunction lensLegend(ctx, title, rows) {\n  ctx.save();\n  ctx.font = '12px system-ui, sans-serif';\n  const w = Math.max(316, ...rows.map(row => ctx.measureText(row[1]).width + 30));\n  ctx.fillStyle = 'rgba(4, 14, 27, 0.92)';\n  ctx.fillRect(17, 16, w, 44 + 18 * rows.length);\n  ctx.fillStyle = '#e5f4f3';\n  ctx.font = '600 15px system-ui, sans-serif';\n  ctx.fillText(title, 29, 38);\n  ctx.font = '12px system-ui, sans-serif';\n  for (let i = 0; i < rows.length; i++) {\n    ctx.fillStyle = rows[i][0];\n    ctx.fillText(rows[i][1], 29, 59 + i * 18);\n  }\n  ctx.fillStyle = '#b8c8d6';\n  ctx.fillText('적용 전 미리보기 · 렌즈를 끄면 작품만 보여요', 29, 62 + rows.length * 18);\n  ctx.restore();\n}"
+        }
+      },
+      "active": null
+    }
+  }
+}
