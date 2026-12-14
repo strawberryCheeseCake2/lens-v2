@@ -12,3 +12,6 @@ The artist's concern:
 
 The artist's marks on the canvas:
 {{annotation}}
+
+The artist's own card:
+{{custom}}

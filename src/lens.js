@@ -1,13 +1,17 @@
 // Lens: pure helpers shared by the app and by history restore.
 //
 // lens session = { presetId, concern, annotation, analysis, cards, built: { [cardIndex]: { code, explanation, zoom?, zoomHistory? } }, active }
-// zoom (semantic zoom of a built lens) = { id, query, axis, levels, suggested, current, base: { code, state }, built: { [level]: { code, explanation } } }
-//   levels: most abstract first, each { name, summary, node_ids, inspect, tools, thumbnail }; suggested: the level the model
-//   recommends first; current: the level picked (null until the artist picks one; then the base program is shown); base: the program zoomed from and what
-//   the artist had set in it (capture() JSON text or null). Every level is built as edits to base.code.
+// zoom (semantic zoom of a built lens) = { id, query, axis, aspects, from, options, current, base: { code, state }, built: { [key]: { code, explanation } } }
+//   A tree of choices, coarsest first, laid out one level at a time. A key names one option by its path of indices ('2' = option 2
+//   of the coarsest level, '2.0' = option 0 of the level opened under it). options: { [parent key, '' for the coarsest]: { list, suggested } },
+//   each option { name, summary, node_ids, inspect, tools, thumbnail }; a level is laid out when its parent is picked (list empty: nothing finer).
+//   current: the key picked (null until the artist picks one; then the base program is shown). from: the card shown when zooming (as the model saw it).
+//   base: the program zoomed from and what the artist had set in it (capture() JSON text or null). An option is built as edits to the program
+//   of the choice above it, or to base.code when that is not built.
 // annotation = the artist's marks on the artwork with the concern, or null (see src/annotate.js)
-// card = { title, summary, node_ids, new_nodes: [{ type, id, name, summary }], new_links: [{ kind, from, to }], inspect: { name, shows },
-//          tools: [{ name, gesture, effect, node_ids }], thumbnail }   new_nodes: what the card would add (ghosts until applied)
+// card = { title, summary, node_ids, new_nodes: [{ type, id, name, summary }], new_links: [{ kind, from, to }],
+//          target: { name, shows } (shown read-only as the Inspect tool),
+//          tools: [{ name, interaction, gesture, effect, node_ids }], thumbnail }   interaction: sketch | demonstration | direct manipulation   new_nodes: what the card would add (ghosts until applied)
 import { cleanOverride, removeFromPreset } from './structure.js';
 
 const MAX_SVG = 8000;
@@ -35,7 +39,7 @@ export function normalizeCards(result, knownIds) {
         summary: c.summary || '',
         node_ids: known(c.node_ids),
         ...proposed,
-        inspect: c.inspect || null,
+        target: c.target || null,
         tools: knownTools(c.tools, known),
         thumbnail: c.thumbnail || '',
       };
@@ -67,30 +71,54 @@ function knownTools(tools, known) {
   return (tools || []).map((t) => ({ ...t, node_ids: known(t.node_ids) }));
 }
 
-export function newZoom(result, { query, base, knownIds }) {
+// The options of one zoom level, as returned by lens_zoom (older logs return them as `levels`).
+export function zoomLevel(result, knownIds) {
   const known = (ids) => [...new Set((ids || []).filter((id) => knownIds.has(id)))];
-  const levels = (result.levels || []).map((l) => ({
-    name: l.name || 'Level',
-    summary: l.summary || '',
-    node_ids: known(l.node_ids),
-    inspect: l.inspect || null,
-    tools: knownTools(l.tools, known),
-    thumbnail: l.thumbnail || '',
+  const list = (result.options || result.levels || []).map((o) => ({
+    name: o.name || 'Option',
+    summary: o.summary || '',
+    node_ids: known(o.node_ids),
+    inspect: o.inspect || null,
+    tools: knownTools(o.tools, known),
+    thumbnail: o.thumbnail || '',
   }));
-  const start = Math.min(Math.max(0, Math.round(Number(result.start) || 0)), Math.max(0, levels.length - 1));
-  // A vague query comes back as aspects to choose from instead of levels; picking one zooms again on it.
-  const aspects = levels.length ? [] : (result.aspects || []).filter((a) => a?.axis).map((a) => ({ axis: a.axis, summary: a.summary || '', thumbnail: a.thumbnail || '' }));
+  const suggested = Math.min(Math.max(0, Math.round(Number(result.start) || 0)), Math.max(0, list.length - 1));
+  return { list, suggested };
+}
+
+export function newZoom(result, { id, query, base, from, knownIds }) {
+  const level = zoomLevel(result, knownIds);
+  // A vague query comes back as aspects to choose from instead of options; picking one zooms again on it.
+  const aspects = level.list.length ? [] : (result.aspects || []).filter((a) => a?.axis).map((a) => ({ axis: a.axis, summary: a.summary || '', thumbnail: a.thumbnail || '' }));
   return {
-    id: Math.random().toString(36).slice(2),
+    id: id || Math.random().toString(36).slice(2),
     query,
     axis: result.axis || query || '',
     aspects,
-    levels,
-    suggested: start,
+    from: from ?? null,
+    options: aspects.length ? {} : { '': level },
     current: null,
     base,
     built: {},
   };
+}
+
+export const zoomParent = (key) => key.split('.').slice(0, -1).join('.');
+// The option a key names, or null.
+export function zoomOption(z, key) {
+  if (!z || key == null || key === '') return null;
+  return z.options[zoomParent(key)]?.list[Number(key.split('.').pop())] || null;
+}
+// The keys from the coarsest level down to key: '2.0.1' → ['2', '2.0', '2.0.1'].
+export function zoomKeys(key) {
+  if (!key) return [];
+  const parts = key.split('.');
+  return parts.map((_, i) => parts.slice(0, i + 1).join('.'));
+}
+// The program an option is built on: that of the nearest built choice above it, or the program zoomed from.
+export function zoomBaseFor(z, key) {
+  const above = zoomKeys(zoomParent(key)).reverse().find((k) => z.built[k]);
+  return above ? { code: z.built[above].code, state: null, key: above } : { code: z.base.code, state: z.base.state, key: null };
 }
 
 // Zooms left are kept on the built card (zoomHistory, most recent first) so they can be revisited as they were.
@@ -138,7 +166,8 @@ export function newEditOptions(result, vars) {
 export function shownCardForLLM(card, built) {
   const z = built?.zoom;
   if (!z || z.current == null) return cardForLLM(card);
-  return { ...cardForLLM(card), zoom: { axis: z.axis, level: z.levels[z.current] } };
+  const choices = zoomKeys(z.current).map((k) => zoomOption(z, k)?.name);
+  return { ...cardForLLM(card), zoom: { axis: z.axis, choices, option: zoomOption(z, z.current) } };
 }
 
 // Returns the session with built[index] replaced by fn(built[index]) (unchanged when there is none).
@@ -305,20 +334,21 @@ export function applyLensResult(plan, presetId, result, scope = 'preset', saved 
   return { plan: { ...plan, palette, presets }, changed, idMap, forkOf };
 }
 
-// The lens an apply came from, as a fork keeps it: the card as shown (a zoom level folded in), the program shown
-// (without its zoom, edit options or undo), and what the artist had set with its tools when they applied.
+// The lens an apply came from, as a fork keeps it: the card and its own program, with its zoom tree (every option laid
+// out or built, the one shown when it was applied, and past zooms), so the main lens and its zooms open again as they were.
+// `shown` names the zoom choices that were shown ("A › B"), '' for the main lens. Edit options and undo are left out.
 export function savedLensOf(session, index, state) {
   const card = session?.cards?.[index];
   const built = session?.built?.[index];
-  const program = shownProgram(built);
-  if (!card || !program || program.base) return null;
+  if (!card || !shownProgram(built)) return null;
+  const strip = ({ prev, editOptions, ...p }) => p;
+  const stripZoom = (z) => ({ ...z, built: Object.fromEntries(Object.entries(z.built || {}).map(([k, p]) => [k, strip(p)])) });
+  const prog = strip(built);
+  if (prog.zoom) prog.zoom = stripZoom(prog.zoom);
+  if (prog.zoomHistory) prog.zoomHistory = prog.zoomHistory.map(stripZoom);
   const z = built.zoom;
-  const level = z && z.current != null ? z.levels[z.current] : null;
-  const shownCard = level
-    ? { ...card, title: `${card.title} · ${level.name}`, summary: level.summary, node_ids: level.node_ids, inspect: level.inspect, tools: level.tools, thumbnail: level.thumbnail || card.thumbnail }
-    : card;
-  const { prev, editOptions, zoom, zoomHistory, base, ...prog } = program;
-  return { concern: session.concern || '', card: shownCard, program: prog, state: state ?? null, saved_at: new Date().toISOString() };
+  const shown = z && z.current != null ? zoomKeys(z.current).map((k) => zoomOption(z, k)?.name).filter(Boolean).join(' › ') : '';
+  return { concern: session.concern || '', card, program: prog, shown, state: state ?? null, saved_at: new Date().toISOString() };
 }
 
 // The lenses saved with a node, newest first (older plans kept one, as `lens`).
@@ -334,11 +364,21 @@ export function withoutLens(item, index) {
 
 function mapSavedLens(saved, map) {
   const m = (ids) => (ids || []).map((id) => map[id] || id);
-  const card = { ...saved.card, node_ids: m(saved.card.node_ids), tools: (saved.card.tools || []).map((t) => ({ ...t, node_ids: m(t.node_ids) })) };
-  return { ...saved, card, program: { ...saved.program, code: renameNodeMarks(saved.program.code, map) }, id_map: { ...(saved.id_map || {}), ...map } };
+  const mapCard = (c) => (c ? { ...c, node_ids: m(c.node_ids), tools: (c.tools || []).map((t) => ({ ...t, node_ids: m(t.node_ids) })) } : c);
+  const mapProg = (p) => (p ? { ...p, code: renameNodeMarks(p.code, map) } : p);
+  const mapZoom = (z) => ({
+    ...z,
+    base: z.base && { ...z.base, code: renameNodeMarks(z.base.code, map) },
+    options: Object.fromEntries(Object.entries(z.options || {}).map(([k, o]) => [k, { ...o, list: (o.list || []).map(mapCard) }])),
+    built: Object.fromEntries(Object.entries(z.built || {}).map(([k, p]) => [k, mapProg(p)])),
+  });
+  const program = mapProg(saved.program);
+  if (program.zoom) program.zoom = mapZoom(program.zoom);
+  if (program.zoomHistory) program.zoomHistory = program.zoomHistory.map(mapZoom);
+  return { ...saved, card: mapCard(saved.card), program, id_map: { ...(saved.id_map || {}), ...map } };
 }
 
-// A lens session that opens a fork's saved lens, built and active.
+// A lens session that opens a fork's saved lens, built and active, with its zooms (at the choice that was shown).
 export function sessionFromSaved(presetId, lens) {
   return { presetId, concern: lens.concern, annotation: null, analysis: '', cards: [lens.card], built: { 0: { ...lens.program } }, active: 0, saved: true, id_map: lens.id_map || {} };
 }

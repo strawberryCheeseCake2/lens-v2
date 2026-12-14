@@ -10,7 +10,7 @@ The artist's concern when the lens was made:
 The card the lens was built from:
 {{card}}
 
-Base program (the lens program the artist zoomed from):
+Base program (the program of the choice just above, or the lens the artist zoomed from):
 {{code}}
 
 What the artist has set so far:
@@ -19,8 +19,11 @@ What the artist has set so far:
 Zoom axis:
 {{axis}}
 
-All levels (most abstract first):
-{{levels}}
+Choices above (coarsest first):
+{{path}}
 
-The level to build:
+Other options at this level:
+{{siblings}}
+
+The option to build:
 {{level}}

@@ -3,7 +3,7 @@ import SketchFrame from './SketchFrame.jsx';
 import LensFrame from './LensFrame.jsx';
 import { Elapsed } from './Jobs.jsx';
 import AnnotationLayer from './AnnotationLayer.jsx';
-import { shownProgram, svgDataUrl } from '../lens.js';
+import { shownProgram, svgDataUrl, zoomBaseFor, zoomKeys, zoomOption } from '../lens.js';
 import { COLORS, buildAnnotation } from '../annotate.js';
 
 // The lens workspace: a large canvas, a concern box, cards, and the built lens with its tools.
@@ -22,6 +22,8 @@ export default function LensPanel({
   onRepair,
   onZoom,
   onZoomLevel,
+  onCustomCard,
+  onCustomZoomOption,
   onExitZoom,
   onRevisitZoom,
   onForgetZoom,
@@ -60,8 +62,6 @@ export default function LensPanel({
   const [zoomQuery, setZoomQuery] = useState('');
   const [zoomOpen, setZoomOpen] = useState(true);
   const pastZooms = built?.zoomHistory || [];
-  const [sliderValue, setSliderValue] = useState(zoom?.current ?? zoom?.suggested ?? 0);
-  const sliderTimer = useRef(null);
   // What the artist set in each program (by its code), kept as it changes and restored whenever that program runs again:
   // leaving and revisiting a zoom, going back to the lens, or Original/compare.
   const savedStates = useRef(new Map());
@@ -102,21 +102,12 @@ export default function LensPanel({
     if (jobs.zoom) return;
     onZoom(aspect.axis, zoom?.base?.state ?? (await captureState()), true);
   };
-  const pickLevel = async (level) => {
-    setSliderValue(level);
-    if (!zoom || level === zoom.current) return;
-    onZoomLevel(level, await captureState());
-  };
-  // Until the artist picks a level the slider rests on the recommended one; nothing is built before a pick.
-  useEffect(() => {
-    clearTimeout(sliderTimer.current);
-    setSliderValue(zoom?.current ?? zoom?.suggested ?? 0);
-  }, [zoom?.id, zoom?.current]);
-  // Dragging the slider passes through levels; only the one it rests on is picked (and built if needed).
-  const onSlide = (level) => {
-    setSliderValue(level);
-    clearTimeout(sliderTimer.current);
-    sliderTimer.current = setTimeout(() => pickLevel(level), 450);
+  // Picking an option builds it on the program of the choice above (with what the artist set there) and opens the finer level under it.
+  const pickOption = async (key) => {
+    if (!zoom || key === zoom.current) return;
+    const base = zoomBaseFor(zoom, key);
+    const state = program?.code === base.code ? await captureState() : savedStates.current.get(base.code) ?? base.state ?? null;
+    onZoomLevel(key, state);
   };
   // Editing the tools in words: options are laid out first (program.editOptions), and the one picked is built.
   // The program shown is changed (one undo); the base of a zoom is not edited.
@@ -130,7 +121,17 @@ export default function LensPanel({
     onEdit(request, tools, tool, await captureState());
     setEditRequest('');
   };
-  const levelJob = (i) => jobs.levels.find((j) => j.meta.zoomId === zoom?.id && j.meta.level === i);
+  // The artist's own option at a level: built on the same program as the other options there.
+  const addOwnOption = async (parent, idea) => {
+    const base = zoomBaseFor(zoom, parent ? `${parent}.new` : 'new');
+    const state = program?.code === base.code ? await captureState() : savedStates.current.get(base.code) ?? base.state ?? null;
+    onCustomZoomOption(parent, idea, state);
+  };
+  const customJob = (parent) => (jobs.customOptions || []).find((j) => j.meta.zoomId === zoom?.id && j.meta.customAt === parent);
+  const levelJob = (key) => jobs.levels.find((j) => j.meta.zoomId === zoom?.id && j.meta.level === key);
+  const layoutJob = (key) => (jobs.zoomLevels || []).find((j) => j.meta.zoomId === zoom?.id && j.meta.parent === key);
+  // The levels shown: the coarsest, then the one under each choice on the path to the option picked.
+  const zoomRows = zoom ? ['', ...zoomKeys(zoom.current)] : [];
   const currentLevelJob = zoom ? levelJob(zoom.current) : null;
 
   const apply = async () => {
@@ -322,9 +323,9 @@ export default function LensPanel({
                   <span className="muted small">past zooms</span>
                   {pastZooms.map((z) => (
                     <span key={z.id} className="lens-zoom-chip">
-                      <button className="ghost small" onClick={() => onRevisitZoom(z.id)} title={`Go back to this zoom as you left it${z.current != null && z.levels[z.current] ? ` (level “${z.levels[z.current].name}”)` : ''}`}>
+                      <button className="ghost small" onClick={() => onRevisitZoom(z.id)} title={`Go back to this zoom as you left it${zoomOption(z, z.current) ? ` (“${zoomOption(z, z.current).name}”)` : ''}`}>
                         ↺ {z.axis || z.query || 'zoom'}
-                        {z.current != null && z.levels[z.current] ? <span className="muted"> · {z.levels[z.current].name}</span> : null}
+                        {zoomOption(z, z.current) ? <span className="muted"> · {zoomOption(z, z.current).name}</span> : null}
                       </button>
                       <button className="ghost small" onClick={() => onForgetZoom(z.id)} title="Forget this zoom">
                         ×
@@ -342,14 +343,14 @@ export default function LensPanel({
                   {zoomOpen ? '▾' : '▸'}
                 </button>
                 <span className="lens-label">zoom</span> <strong>{zoom.axis}</strong>
-                {!zoomOpen && zoom.current != null && zoom.levels[zoom.current] && <span className="muted small">· {zoom.levels[zoom.current].name}</span>}
+                {!zoomOpen && zoom.current != null && <span className="muted small">· {zoomKeys(zoom.current).map((k) => zoomOption(zoom, k)?.name).join(' › ')}</span>}
                 <span className="spacer" />
                 <button className="ghost small" onClick={onExitZoom} title="Go back to the card's lens; this zoom is kept under past zooms">
                   ← back to lens
                 </button>
               </div>
               {zoomOpen && (
-              <>
+              <div className="lens-zoom-body">
               {zoom.aspects?.length > 0 && (
                 <>
                   <div className="muted small">Zoom on which aspect?</div>
@@ -367,46 +368,59 @@ export default function LensPanel({
                   </div>
                 </>
               )}
-              {zoom.levels.length > 0 && (
-              <>
-              <div className="lens-zoom-slider">
-                <span className="muted small">overview</span>
-                <input
-                  type="range"
-                  className={zoom.current == null ? 'unpicked' : ''}
-                  min={0}
-                  max={Math.max(0, zoom.levels.length - 1)}
-                  step={1}
-                  value={sliderValue}
-                  onChange={(e) => onSlide(Number(e.target.value))}
-                />
-                <span className="muted small">detail</span>
+              {zoomRows.map((parent, depth) => {
+                const level = zoom.options[parent];
+                const picked = zoomKeys(zoom.current)[depth] ?? null;
+                if (!level) {
+                  return layoutJob(parent) ? (
+                    <div key={parent} className="lens-zoom-row muted small">
+                      <span className="lens-zoom-lv">LV {depth + 1}</span> laying out finer choices… <Elapsed since={layoutJob(parent).started} />
+                    </div>
+                  ) : null;
+                }
+                if (!level.list.length) {
+                  return depth > 0 ? (
+                    <div key={parent} className="lens-zoom-row muted small">
+                      <span className="lens-zoom-lv">LV {depth + 1}</span> nothing finer: this is the most detailed choice.
+                    </div>
+                  ) : null;
+                }
+                return (
+                  <div key={parent} className="lens-zoom-row">
+                    <span className="lens-zoom-lv">LV {depth + 1}</span>
+                    <div className="lens-zoom-levels" style={{ gridTemplateColumns: `repeat(${level.list.length + 1}, 1fr)` }}>
+                      {level.list.map((o, i) => {
+                        const key = parent ? `${parent}.${i}` : String(i);
+                        const src = svgDataUrl(o.thumbnail);
+                        return (
+                          <button
+                            key={key}
+                            className={`lens-zoom-level ${key === zoom.current ? 'on' : key === picked ? 'path' : ''}`}
+                            onClick={() => pickOption(key)}
+                            title={zoom.built[key] ? 'Show this choice' : 'Generate this choice and lay out finer ones under it'}
+                          >
+                            <span className="lens-zoom-thumb">{src ? <img src={src} alt="" /> : null}</span>
+                            <span className="lens-zoom-name">
+                              <span className={`lens-zoom-dot ${zoom.built[key] ? 'built' : levelJob(key) ? 'building' : ''}`} />
+                              {o.name}
+                              {depth === 0 && zoom.current == null && i === level.suggested && <span className="lens-zoom-rec">추천</span>}
+                            </span>
+                            <span className="lens-zoom-sum">{o.summary}</span>
+                          </button>
+                        );
+                      })}
+                      <OwnChoice
+                        className="lens-zoom-level lens-own"
+                        placeholder="Your own choice at this level…"
+                        job={customJob(parent)}
+                        onSubmit={(idea) => addOwnOption(parent, idea)}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+              {zoom.options['']?.list.length > 0 && zoom.current == null && <div className="muted small">Pick a choice to generate it; finer choices open under it.</div>}
               </div>
-              <div className="lens-zoom-levels" style={{ gridTemplateColumns: `repeat(${zoom.levels.length}, 1fr)` }}>
-                {zoom.levels.map((l, i) => {
-                  const src = svgDataUrl(l.thumbnail);
-                  return (
-                    <button
-                      key={i}
-                      className={`lens-zoom-level ${i === zoom.current ? 'on' : ''} ${zoom.current == null && i === sliderValue ? 'aim' : ''}`}
-                      onClick={() => pickLevel(i)}
-                      title={zoom.built[i] ? 'Show this level' : 'Generate this level'}
-                    >
-                      <span className="lens-zoom-thumb">{src ? <img src={src} alt="" /> : null}</span>
-                      <span className="lens-zoom-name">
-                        <span className={`lens-zoom-dot ${zoom.built[i] ? 'built' : levelJob(i) ? 'building' : ''}`} />
-                        {l.name}
-                        {i === zoom.suggested && <span className="lens-zoom-rec">추천</span>}
-                      </span>
-                      <span className="lens-zoom-sum">{l.summary}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              </>
-              )}
-              {zoom.levels.length > 0 && zoom.current == null && <div className="muted small">Pick a level to generate it.</div>}
-              </>
               )}
             </div>
           )}
@@ -426,11 +440,11 @@ export default function LensPanel({
               />
             ) : zoom && !program && !compare ? (
               <div className="muted pad">
-                {currentLevelJob ? 'Generating this zoom level…' : 'This zoom level is not generated yet.'}
+                {currentLevelJob ? 'Generating this zoom choice…' : 'This zoom choice is not generated yet.'}
                 {!currentLevelJob && (
                   <div>
                     <button className="primary accent" onClick={() => onZoomLevel(zoom.current, null, true)}>
-                      Generate this level
+                      Generate this choice
                     </button>
                   </div>
                 )}
@@ -445,7 +459,7 @@ export default function LensPanel({
             )}
             {currentLevelJob && (
               <div className="lens-busy">
-                building “{zoom.levels[zoom.current].name}”… <Elapsed since={currentLevelJob.started} />
+                building “{zoomOption(zoom, zoom.current)?.name}”… <Elapsed since={currentLevelJob.started} />
               </div>
             )}
             {editJob && showLens && (
@@ -506,9 +520,9 @@ export default function LensPanel({
                 ← all cards
               </button>
               <div className="lens-card-title">{card.title}</div>
-              {zoom && zoom.current != null && zoom.levels[zoom.current] && (
+              {zoom && zoomOption(zoom, zoom.current) && (
                 <div className="small">
-                  <span className="lens-label">zoom level</span> <strong>{zoom.levels[zoom.current].name}</strong>
+                  <span className="lens-label">zoom</span> <strong>{zoomKeys(zoom.current).map((k) => zoomOption(zoom, k)?.name).join(' › ')}</strong>
                 </div>
               )}
               {program?.explanation && <p className="small">{program.explanation}</p>}
@@ -551,10 +565,45 @@ export default function LensPanel({
                   onBuild={() => onBuild(i)}
                 />
               ))}
+              {session?.cards?.length > 0 && (
+                <OwnChoice className="lens-card lens-own" placeholder="Describe your own card: what to see, and how to reshape it…" job={jobs.customCard} rows={2} onSubmit={onCustomCard} />
+              )}
             </div>
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+// A card or option the artist describes in words; one is designed from it.
+function OwnChoice({ className, placeholder, job, rows = 3, onSubmit }) {
+  const [text, setText] = useState('');
+  const submit = () => {
+    const idea = text.trim();
+    if (!idea || job) return;
+    onSubmit(idea);
+    setText('');
+  };
+  return (
+    <div className={className}>
+      <textarea
+        rows={rows}
+        value={text}
+        placeholder={placeholder}
+        disabled={!!job}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && submit()}
+      />
+      {job ? (
+        <span className="muted small">
+          making… <Elapsed since={job.started} />
+        </span>
+      ) : (
+        <button className="small" disabled={!text.trim()} onClick={submit} title="Design one from what you wrote (⌘↵)">
+          + Make
+        </button>
+      )}
     </div>
   );
 }
@@ -570,9 +619,9 @@ function LensCard({ card, built, building, anyBuilding, nameOf, onEnter, onLeave
           <div className="small">{card.summary}</div>
         </div>
       </div>
-      {card.inspect && (
+      {(card.inspect || card.target) && (
         <div className="lens-line small">
-          <span className="lens-label">inspect</span> <strong>{card.inspect.name}</strong> — {card.inspect.shows}
+          <span className="lens-label">target</span> <strong>{(card.inspect || card.target).name}</strong> — {(card.inspect || card.target).shows || card.target?.what}
         </div>
       )}
       {card.tools.map((t, i) => (

@@ -4,7 +4,7 @@
   "required": [
     "axis",
     "aspects",
-    "levels",
+    "options",
     "start"
   ],
   "properties": {
@@ -35,7 +35,7 @@
         }
       }
     },
-    "levels": {
+    "options": {
       "type": "array",
       "items": {
         "type": "object",
@@ -115,11 +115,11 @@
           }
         }
       },
-      "description": "Most abstract first."
+      "description": "The options of the next level; empty when nothing finer exists."
     },
     "start": {
       "type": "integer",
-      "description": "Index into levels of the level recommended to look at first."
+      "description": "Index into options of the option recommended to look at first."
     }
   }
 }

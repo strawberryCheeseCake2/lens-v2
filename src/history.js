@@ -6,7 +6,7 @@
 // Older logs have no snapshot. They are replayed instead: the nearest earlier `plan` log gives the design,
 // then every later successful thumbnail / generate / repair up to the chosen log is laid on top.
 import { normalizePlan, structureForLLM, resolvePreset } from './structure.js';
-import { applyLensResult, cardIds, renameNodeMarks, savedLensOf, newEditOptions, newLensSession, newZoom, normalizeCards, updateBuilt } from './lens.js';
+import { applyLensResult, cardIds, renameNodeMarks, savedLensOf, newEditOptions, newLensSession, newZoom, normalizeCards, updateBuilt, updateZoom, zoomLevel, stashZoom } from './lens.js';
 
 const ok = (e) => !e.error && e.output != null;
 
@@ -58,6 +58,12 @@ function fromSnapshot(entry) {
       const known = new Set([...(entry.input_vars.structure?.entities || []), ...(entry.input_vars.structure?.behaviors || [])].map((m) => m.id));
       // The marks are in the call's meta, their images in the log entry.
       const annotation = meta.annotation ? { ...meta.annotation, images: entry.input_images || [] } : null;
+      // The artist's own card is added after the cards shown.
+      if (meta.custom) {
+        const card = normalizeCards(entry.output, known).cards[0];
+        if (card && state.lens) state.lens = { ...state.lens, cards: [...state.lens.cards, card] };
+        break;
+      }
       state.lens = newLensSession(meta.presetId, entry.input_vars.concern, normalizeCards(entry.output, known), annotation);
       break;
     }
@@ -95,14 +101,27 @@ function fromSnapshot(entry) {
     case 'lens_zoom': {
       if (!state.lens?.built?.[meta.index]) break;
       const known = new Set([...(entry.input_vars.structure?.entities || []), ...(entry.input_vars.structure?.behaviors || [])].map((m) => m.id));
-      const zoom = newZoom(entry.output, { query: meta.query || '', base: { code: entry.input_vars.code, state: meta.base_state ?? null }, knownIds: cardIds(state.lens?.cards?.[meta.index], known) });
-      state.lens = { ...updateBuilt(state.lens, meta.index, (b) => ({ ...b, zoom })), active: meta.index };
+      const ids = cardIds(state.lens?.cards?.[meta.index], known);
+      // The artist's own option, added to its level; a finer level under a picked option; or a new zoom (its coarsest level).
+      if (meta.customAt != null) {
+        const option = zoomLevel(entry.output, ids).list[0];
+        const at = meta.customAt;
+        if (option) state.lens = { ...updateBuilt(state.lens, meta.index, (b) => updateZoom(b, meta.zoomId, (z) => (z.options[at] ? { ...z, options: { ...z.options, [at]: { ...z.options[at], list: [...z.options[at].list, option] } } } : z))), active: meta.index };
+        break;
+      }
+      if (meta.parent != null) {
+        const parent = meta.parent;
+        state.lens = { ...updateBuilt(state.lens, meta.index, (b) => updateZoom(b, meta.zoomId, (z) => ({ ...z, current: z.current ?? parent, options: { ...z.options, [parent]: zoomLevel(entry.output, ids) } }))), active: meta.index };
+        break;
+      }
+      const zoom = newZoom(entry.output, { id: meta.zoomId, query: meta.query || '', base: { code: entry.input_vars.code, state: meta.base_state ?? null }, from: entry.input_vars.card ?? null, knownIds: ids });
+      state.lens = { ...updateBuilt(state.lens, meta.index, (b) => ({ ...stashZoom(b), zoom })), active: meta.index };
       break;
     }
     case 'lens_zoom_level': {
-      const zoom = state.lens?.built?.[meta.index]?.zoom;
-      if (!zoom || zoom.id !== meta.zoomId) break;
-      state.lens = { ...updateBuilt(state.lens, meta.index, (b) => ({ ...b, zoom: { ...zoom, current: meta.level, built: { ...zoom.built, [meta.level]: entry.output } } })), active: meta.index };
+      // Older logs name the level by its index on a single ladder; it is the same option of the coarsest level.
+      const key = String(meta.level);
+      state.lens = { ...updateBuilt(state.lens, meta.index, (b) => updateZoom(b, meta.zoomId, (z) => ({ ...z, current: key, built: { ...z.built, [key]: entry.output } }))), active: meta.index };
       break;
     }
     case 'lens_apply': {

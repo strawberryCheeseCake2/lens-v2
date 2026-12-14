@@ -25,8 +25,9 @@ const TASKS = {
     effort: 'low',
     post: (out, vars) => ({ ...out, code: assembleLens(vars.code, out.edits, out.added_code) }),
   },
-  // Semantic zoom of a built lens: lens_zoom lays out levels of abstraction on one axis (thumbnails and descriptions, no program);
-  // lens_zoom_level builds a level when the artist picks it, as edits to the program zoomed from.
+  // Semantic zoom of a built lens, a tree of choices on one axis: lens_zoom lays out the options of one level (the coarsest, or the
+  // finer one under a picked option; thumbnails and descriptions, no program); lens_zoom_level builds an option when the artist
+  // picks it, as edits to the program of the choice above it (or the program zoomed from).
   lens_zoom: { system: 'lens_zoom.system.md', user: 'lens_zoom.user.md', schema: 'lens_zoom.schema.json' },
   lens_zoom_level: {
     system: 'lens_zoom_level.system.md',

@@ -324,6 +324,7 @@ export default function Inspector(props) {
               <div key={`${l.saved_at}-${i}`} className="saved-lens">
                 <div className="saved-lens-text">
                   <div className="small">{l.card.title}</div>
+                  {l.shown && <div className="muted small">zoom: {l.shown}</div>}
                   {l.saved_at && <div className="muted small">{new Date(l.saved_at).toLocaleString()}</div>}
                 </div>
                 <button disabled={!props.onOpenLens} onClick={() => props.onOpenLens(item.id, i)} title={props.onOpenLens ? 'Open its tools again' : 'Run the sketch first'}>

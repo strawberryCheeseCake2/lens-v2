@@ -18,3 +18,12 @@ What the artist has set in the current lens:
 
 Zoom query:
 {{query}}
+
+Zoom axis:
+{{axis}}
+
+Choices so far (coarsest first):
+{{path}}
+
+The artist's own option:
+{{custom}}

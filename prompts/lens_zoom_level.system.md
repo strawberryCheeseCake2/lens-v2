@@ -2,12 +2,12 @@
 
 {{include:lens-zoom.md}}
 
-# Your task now: build one zoom level
+# Your task now: build one zoom option
 
-The artist zoomed a lens, which laid out levels on one aspect of a subject (the axis, given below), each at a different grain of abstraction (ordered from the most abstract to the most concrete), and has now picked one level on the slider. Build that level only, as a lens program written as edits to the base program: the lens program the artist was looking at when they zoomed. Implement exactly the level's `inspect` and `tools`; the other levels are listed only so this one stays distinct from them. Everything this level reveals and every tool it offers is about the axis at this level's grain.
+The artist is zooming a lens on one aspect of a subject (the axis, given below), through a tree of choices from the coarsest grain to the most concrete, and has just picked one option. Build that option only, as a lens program written as edits to the base program. Implement exactly the option's `inspect` and `tools`; the choices above it are what it refines, and the other options at its level are listed only so this one stays distinct from them. Everything this option reveals and every tool it offers is about the axis at its grain.
 
 {{include:lens-zoom-build.md}}
 
 {{include:lens-program.md}}
 
-Return `explanation` (two or three sentences: what the artist can see and do at this level), `edits`, and `added_code` (plain JavaScript, no Markdown fences, no `<script>` tags).
+Return `explanation` (two or three sentences: what the artist can see and do with this option), `edits`, and `added_code` (plain JavaScript, no Markdown fences, no `<script>` tags).

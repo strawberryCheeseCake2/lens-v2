@@ -10,7 +10,7 @@ import MiniPreview from './components/MiniPreview.jsx';
 import IssuesPanel from './components/IssuesPanel.jsx';
 import HistoryPanel from './components/HistoryPanel.jsx';
 import LensPanel from './components/LensPanel.jsx';
-import { applyLensResult, lensesOf, withoutLens, cardIds, renameNodeMarks, savedLensOf, sessionFromSaved, cardForLLM, newEditOptions, newLensSession, newZoom, stashZoom, revisitZoom, forgetZoom, updateZoom, normalizeCards, shownCardForLLM, shownProgram, updateBuilt } from './lens.js';
+import { applyLensResult, lensesOf, withoutLens, cardIds, renameNodeMarks, savedLensOf, sessionFromSaved, cardForLLM, newEditOptions, newLensSession, newZoom, stashZoom, revisitZoom, forgetZoom, updateZoom, zoomLevel, zoomOption, zoomKeys, zoomParent, zoomBaseFor, normalizeCards, shownCardForLLM, shownProgram, updateBuilt } from './lens.js';
 import {
   PRESET_COUNT,
   emptyPlan,
@@ -298,7 +298,7 @@ export default function App() {
       const result = await runJob(
         'lens_ideas',
         `Lens: inspect “${concern.slice(0, 40)}”`,
-        { ...lensBase(), code: output.code, concern, annotation: annotation?.notes || 'none', _images: annotation?.images || [] },
+        { ...lensBase(), code: output.code, concern, annotation: annotation?.notes || 'none', _images: annotation?.images || [], custom: 'none' },
         { presetId: forId, annotation: annotation ? { size: annotation.size, marks: annotation.marks, notes: annotation.notes } : null }
       );
       if (!result) return;
@@ -310,8 +310,39 @@ export default function App() {
     }
   };
 
-  const buildLens = async (index) => {
+  // The artist's own card, described in words: one card designed from it, added after the others and built.
+  const addCustomCard = async (idea) => {
     const session = lensSession;
+    const output = outputs[pid];
+    if (!session || !output || !idea) return;
+    const known = new Set([...resolved.entities, ...resolved.behaviors].map((x) => x.id));
+    setError(null);
+    try {
+      const result = await runJob(
+        'lens_ideas',
+        `Lens: own card “${idea.slice(0, 30)}”`,
+        {
+          ...lensBase(),
+          code: output.code,
+          concern: session.concern,
+          annotation: session.annotation?.notes || 'none',
+          _images: session.annotation?.images || [],
+          custom: `${idea}\n\nCards already shown (make this one different from them): ${session.cards.map((c) => c.title).join('; ') || 'none'}`,
+        },
+        { presetId: pid, custom: idea, concern: session.concern }
+      );
+      const card = result && normalizeCards(result, known).cards[0];
+      if (!card) return;
+      const same = (l) => l && l.presetId === session.presetId && l.concern === session.concern;
+      const index = session.cards.length;
+      setLens((l) => (same(l) ? { ...l, cards: [...l.cards, card] } : l));
+      buildLens(index, { ...session, cards: [...session.cards, card] });
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const buildLens = async (index, session = lensSession) => {
     const card = session?.cards[index];
     if (!card || !outputs[pid]) return;
     setLens((l) => (l === session ? { ...l, active: index } : l));
@@ -453,7 +484,7 @@ export default function App() {
   const noState = "null (the lens could not report its state; use the program's current values)";
   const knownIds = () => new Set([...resolved.entities, ...resolved.behaviors].map((x) => x.id));
 
-  // picked: query is an aspect the artist chose from the ones a vague zoom offered.
+  // picked: query is an aspect the artist chose from the ones a vague zoom offered. Lays out the coarsest level only.
   const zoomLens = async (query, state, picked = false) => {
     const session = lensSession;
     const index = session?.active;
@@ -461,6 +492,8 @@ export default function App() {
     const program = shownProgram(built);
     if (!program) return;
     const known = cardIds(session.cards[index], knownIds());
+    const from = shownCardForLLM(session.cards[index], built);
+    const zoomId = Math.random().toString(36).slice(2);
     setError(null);
     try {
       const result = await runJob(
@@ -469,17 +502,20 @@ export default function App() {
         {
           ...lensBase(),
           concern: session.concern,
-          card: shownCardForLLM(session.cards[index], built),
+          card: from,
           code: program.code,
           state: state ?? noState,
           query: picked ? `${query} (the artist picked this aspect)` : query || "none (zoom on the current lens's concern)",
+          axis: 'not chosen yet',
+          path: 'none (the zoom starts: lay out the coarsest level)',
+          custom: 'none',
         },
-        { presetId: pid, index, query, picked, base_state: state ?? null }
+        { presetId: pid, index, query, picked, zoomId, base_state: state ?? null }
       );
       if (!result) return;
       setLens((l) =>
         l && l.presetId === session.presetId && l.concern === session.concern
-          ? updateBuilt(l, index, (b) => ({ ...stashZoom(b), zoom: newZoom(result, { query, base: { code: program.code, state: state ?? null }, knownIds: known }) }))
+          ? updateBuilt(l, index, (b) => ({ ...stashZoom(b), zoom: newZoom(result, { id: zoomId, query, base: { code: program.code, state: state ?? null }, from, knownIds: known }) }))
           : l
       );
     } catch (e) {
@@ -487,41 +523,114 @@ export default function App() {
     }
   };
 
-  const buildZoomLevel = async (index, zoom, level, state) => {
+  const zoomPathForLLM = (zoom, key) => zoomKeys(key).map((k, i) => ({ level: i + 1, name: zoomOption(zoom, k)?.name, summary: zoomOption(zoom, k)?.summary }));
+
+  // Lays out the level under a picked option: finer alternatives within it.
+  const layOutZoomLevel = async (index, zoom, key) => {
     const session = lensSession;
-    setError(null);
     try {
       const result = await runJob(
-        'lens_zoom_level',
-        `Lens: zoom level “${zoom.levels[level].name}”`,
+        'lens_zoom',
+        `Lens: zoom finer under “${zoomOption(zoom, key).name.slice(0, 30)}”`,
         {
           ...lensBase(),
           concern: session.concern,
-          card: cardForLLM(session.cards[index]),
+          card: zoom.from ?? cardForLLM(session.cards[index]),
           code: zoom.base.code,
-          state: state ?? zoom.base.state ?? noState,
+          state: zoom.base.state ?? noState,
+          query: zoom.query || "none (zoom on the current lens's concern)",
           axis: zoom.axis,
-          levels: zoom.levels.map((l, i) => ({ index: i, name: l.name, summary: l.summary })),
-          level: { index: level, ...zoom.levels[level] },
+          path: zoomPathForLLM(zoom, key),
+          custom: 'none',
         },
-        { presetId: pid, index, zoomId: zoom.id, level, state: state ?? null }
+        { presetId: pid, index, zoomId: zoom.id, parent: key }
       );
       if (!result) return;
-      setLens((l) => updateBuilt(l, index, (b) => updateZoom(b, zoom.id, (z) => ({ ...z, built: { ...z.built, [level]: result } }))));
+      const level = zoomLevel(result, cardIds(session.cards[index], knownIds()));
+      setLens((l) => updateBuilt(l, index, (b) => updateZoom(b, zoom.id, (z) => ({ ...z, options: { ...z.options, [key]: level } }))));
     } catch (e) {
       fail(e);
     }
   };
 
-  // Moves the slider to a level; an unbuilt level is generated from what the artist has set so far.
-  // retry: build the current level again after its build failed or was cancelled.
-  const pickZoomLevel = (level, state, retry = false) => {
+  const buildZoomLevel = async (index, zoom, key, state) => {
+    const session = lensSession;
+    const base = zoomBaseFor(zoom, key);
+    const option = zoomOption(zoom, key);
+    setError(null);
+    try {
+      const result = await runJob(
+        'lens_zoom_level',
+        `Lens: zoom option “${option.name}”`,
+        {
+          ...lensBase(),
+          concern: session.concern,
+          card: cardForLLM(session.cards[index]),
+          code: base.code,
+          state: state ?? base.state ?? noState,
+          axis: zoom.axis,
+          path: zoomParent(key) ? zoomPathForLLM(zoom, zoomParent(key)) : 'none (this option is at the coarsest level)',
+          siblings: zoom.options[zoomParent(key)].list.filter((o) => o !== option).map((o) => ({ name: o.name, summary: o.summary })),
+          level: { level: zoomKeys(key).length, ...option },
+        },
+        { presetId: pid, index, zoomId: zoom.id, level: key, base: base.key, state: state ?? null }
+      );
+      if (!result) return;
+      setLens((l) => updateBuilt(l, index, (b) => updateZoom(b, zoom.id, (z) => ({ ...z, built: { ...z.built, [key]: result } }))));
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  // The artist's own option at a level, described in words: one option designed from it, added to that level and picked.
+  const addCustomZoomOption = async (parent, idea, state) => {
+    const session = lensSession;
+    const index = session?.active;
+    const zoom = session?.built[index]?.zoom;
+    const level = zoom?.options[parent];
+    if (!level || !idea) return;
+    setError(null);
+    try {
+      const result = await runJob(
+        'lens_zoom',
+        `Lens: own zoom choice “${idea.slice(0, 30)}”`,
+        {
+          ...lensBase(),
+          concern: session.concern,
+          card: zoom.from ?? cardForLLM(session.cards[index]),
+          code: zoom.base.code,
+          state: zoom.base.state ?? noState,
+          query: zoom.query || "none (zoom on the current lens's concern)",
+          axis: zoom.axis,
+          path: parent ? zoomPathForLLM(zoom, parent) : 'none (the option is at the coarsest level)',
+          custom: `${idea}\n\nOptions already at this level: ${level.list.map((o) => o.name).join('; ') || 'none'}`,
+        },
+        { presetId: pid, index, zoomId: zoom.id, customAt: parent, custom: idea }
+      );
+      const option = result && zoomLevel(result, cardIds(session.cards[index], knownIds())).list[0];
+      if (!option) return;
+      const key = parent ? `${parent}.${level.list.length}` : String(level.list.length);
+      const add = (z) => ({ ...z, current: key, options: { ...z.options, [parent]: { ...z.options[parent], list: [...z.options[parent].list, option] } } });
+      setLens((l) => updateBuilt(l, index, (b) => updateZoom(b, zoom.id, add)));
+      const next = add(zoom);
+      buildZoomLevel(index, next, key, state);
+      layOutZoomLevel(index, next, key);
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  // Picks an option: shows it (generated if needed, from what the artist has set in the program it builds on) and lays out
+  // the finer level under it, if that is not laid out yet. retry: build the current option again after its build failed or was cancelled.
+  const pickZoomLevel = (key, state, retry = false) => {
     const index = lensSession?.active;
     const zoom = lensSession?.built[index]?.zoom;
-    if (!zoom || !zoom.levels[level] || (level === zoom.current && !retry)) return;
-    if (level !== zoom.current) setLens((l) => updateBuilt(l, index, (b) => (b.zoom?.id === zoom.id ? { ...b, zoom: { ...b.zoom, current: level } } : b)));
-    const building = running.some((j) => j.task === 'lens_zoom_level' && j.meta.zoomId === zoom.id && j.meta.level === level);
-    if (!zoom.built[level] && !building) buildZoomLevel(index, zoom, level, state);
+    if (!zoom || !zoomOption(zoom, key) || (key === zoom.current && !retry)) return;
+    if (key !== zoom.current) setLens((l) => updateBuilt(l, index, (b) => (b.zoom?.id === zoom.id ? { ...b, zoom: { ...b.zoom, current: key } } : b)));
+    const building = running.some((j) => j.task === 'lens_zoom_level' && j.meta.zoomId === zoom.id && j.meta.level === key);
+    if (!zoom.built[key] && !building) buildZoomLevel(index, zoom, key, state);
+    const layingOut = running.some((j) => j.task === 'lens_zoom' && j.meta.zoomId === zoom.id && j.meta.parent === key);
+    if (!zoom.options[key] && !layingOut) layOutZoomLevel(index, zoom, key);
   };
 
   // Leaving keeps the zoom in the card's history; it can be revisited as it was, or forgotten.
@@ -571,7 +680,7 @@ export default function App() {
 
   const activeLensNodes = (session) => {
     const z = session.built[session.active]?.zoom;
-    return (z && z.levels[z.current]?.node_ids) || session.cards[session.active]?.node_ids;
+    return (z && zoomOption(z, z.current)?.node_ids) || session.cards[session.active]?.node_ids;
   };
   const lensHighlight = useMemo(() => {
     if (appliedFlash?.length) return new Set(appliedFlash);
@@ -1021,18 +1130,23 @@ export default function App() {
             output={outputs[pid] || null}
             session={lensSession}
             jobs={{
-              ideas: running.find((j) => j.task === 'lens_ideas' && j.meta.presetId === pid),
+              ideas: running.find((j) => j.task === 'lens_ideas' && !j.meta.custom && j.meta.presetId === pid),
+              customCard: running.find((j) => j.task === 'lens_ideas' && j.meta.custom && j.meta.presetId === pid),
               build: running.find((j) => j.task === 'lens_build' && j.meta.presetId === pid),
               repair: running.find((j) => j.task === 'lens_repair' && j.meta.presetId === pid),
               apply: running.find((j) => j.task === 'lens_apply' && j.meta.presetId === pid),
-              zoom: running.find((j) => j.task === 'lens_zoom' && j.meta.presetId === pid && j.meta.index === lensSession?.active),
+              zoom: running.find((j) => j.task === 'lens_zoom' && j.meta.parent == null && j.meta.customAt == null && j.meta.presetId === pid && j.meta.index === lensSession?.active),
+              customOptions: running.filter((j) => j.task === 'lens_zoom' && j.meta.customAt != null && j.meta.presetId === pid && j.meta.index === lensSession?.active),
+              zoomLevels: running.filter((j) => j.task === 'lens_zoom' && j.meta.parent != null && j.meta.presetId === pid && j.meta.index === lensSession?.active),
               editOptions: running.find((j) => j.task === 'lens_edit_options' && j.meta.presetId === pid && j.meta.index === lensSession?.active),
               edit: running.find((j) => j.task === 'lens_edit' && j.meta.presetId === pid && j.meta.index === lensSession?.active),
               levels: running.filter((j) => j.task === 'lens_zoom_level' && j.meta.presetId === pid && j.meta.index === lensSession?.active),
             }}
             nameOf={nodeName}
             onInspect={inspectLens}
-            onBuild={buildLens}
+            onBuild={(i) => buildLens(i)}
+            onCustomCard={addCustomCard}
+            onCustomZoomOption={addCustomZoomOption}
             onOpenCard={(i) => setLens((l) => ({ ...l, active: i }))}
             onCloseCard={() => {
               setLens((l) => ({ ...l, active: null }));
