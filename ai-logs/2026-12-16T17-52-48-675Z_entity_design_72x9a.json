@@ -1,0 +1,474 @@
+{
+  "task": "entity_design",
+  "timestamp": "2026-12-16T17:52:44.649Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적인 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "물속의 숨",
+      "concept": "포자들이 세 갈래 물길을 따라 화면을 건넌다. 포자가 밀집한 구간은 계속 바뀌지만, 뒤따르는 포자들이 같은 굽이를 드러내어 입자보다 흐름이 오래 남는 것처럼 보인다.",
+      "entities": [
+        {
+          "id": "spore",
+          "name": "물방울",
+          "kind": "primitive",
+          "description": "",
+          "appearance": "",
+          "members": []
+        },
+        {
+          "id": "drift",
+          "name": "세 갈래 물길",
+          "kind": "collection",
+          "description": "하나의 몸 대신 세 개의 흐름이 포자들을 이어 준다.",
+          "appearance": "포자 180개가 60개씩 나뉘어, 왼쪽 아래에서 오른쪽 위로 향하는 세 줄의 굽은 띠를 이룬다. 각 띠에는 밀집한 구간과 성긴 구간이 번갈아 보인다.",
+          "members": [
+            "spore"
+          ]
+        },
+        {
+          "id": "entity_1",
+          "name": "",
+          "description": "",
+          "kind": "primitive",
+          "appearance": "",
+          "members": []
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "current",
+          "name": "앞서 간 자리",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "포자는 화면을 떠나지만 물길은 남는다. 뒤따르는 포자들이 같은 굽이를 통과하며 보이지 않는 흐름을 드러낸다.",
+          "mechanism": "세 물길의 중심선을 서로 다른 위상의 사인 곡선으로 좌하단과 우상단 바깥까지 잇고, 그 위상을 천천히 이동시킨다. 각 포자는 처음 배정된 물길에서 곡선의 접선 방향으로 전진하며, 끝을 벗어나면 같은 물길의 시작점으로 돌아온다. 곡선 위치에 따라 진행 속도를 매끄럽게 바꿔 느린 곳에 포자가 모이게 한다.",
+          "targets": [
+            "drift"
+          ]
+        },
+        {
+          "id": "shiver",
+          "name": "미세한 떨림",
+          "tags": [
+            "temporal",
+            "spatial",
+            "stylistic"
+          ],
+          "description": "같은 흐름을 타더라도 포자 하나하나가 제 몸을 가진 것처럼 보인다.",
+          "mechanism": "무리나 물길이 정한 위치에 포자마다 위상이 다른 부드러운 작은 흔들림을 더한다. 이동 방향으로 타원의 긴 축을 돌리고, 속도가 올라갈수록 중심을 밝게 한다.",
+          "targets": [
+            "spore"
+          ]
+        }
+      ]
+    },
+    "code": "// [shoal] 숨 무리\nconst spores = [];\nconst AX = 265, AY = 182;\n\nfunction seedShoal() {\n  // Equal angular spacing on average, with more area per spore toward the rim.\n  const turn = PI * (3 - sqrt(5));\n  for (let i = 0; i < 180; i++) {\n    const r = pow((i + 0.55) / 180, 0.69);\n    const a = i * turn + random(-0.045, 0.045);\n    spores.push(new Spore(AX * r * cos(a), AY * r * sin(a)));\n  }\n}\n\n// [spore] 물빛 포자\nclass Spore {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.delay = 1.35 * Math.hypot(x, y) / AX;\n    this.size = random(3.4, 6.4);\n    this.slim = random(0.50, 0.73);\n    this.p = random(TWO_PI);\n    this.q = random(TWO_PI);\n    this.f = random(1.6, 3.1);\n    this.g = random(1.4, 2.9);\n    this.amp = random(0.65, 1.55);\n    this.alpha = random(0.72, 1.12);\n  }\n  paint(x, y, vx, vy) {\n    const light = constrain(Math.hypot(vx, vy) / 45, 0, 1);\n    const d = this.size, h = d * this.slim;\n    push();\n    translate(x, y);\n    rotate(atan2(vy, vx));\n    fill(118, 239, 193, 33 * this.alpha);\n    stroke(157, 255, 217, 65 * this.alpha);\n    strokeWeight(0.65);\n    ellipse(0, 0, d, h);\n    noStroke();\n    fill(165 + 57 * light, 247 + 8 * light, 209 + 32 * light, (85 + 132 * light) * this.alpha);\n    ellipse(0, 0, d * 0.62, h * 0.60);\n    pop();\n  }\n}\n\n// [breath] 번지는 호흡\nfunction breath(shoal, t) {\n  const omega = TWO_PI / 6;\n  for (const s of shoal) {\n    const phase = omega * (t - s.delay);\n    const scale = 1 + 0.2 * sin(phase);\n    const rate = 0.2 * omega * cos(phase);\n    s.bx = 400 + s.x * scale;\n    s.by = 400 + s.y * scale;\n    s.vx = s.x * rate;\n    s.vy = s.y * rate;\n  }\n}\n\n// [shiver] 미세한 떨림\nfunction shiver(s, t) {\n  const a = t * s.f + s.p, b = t * s.g + s.q;\n  const u = 0.63 * a + s.q, v = 0.71 * b - s.p;\n  const dx = s.amp * (sin(a) + 0.27 * cos(u));\n  const dy = s.amp * (sin(b) + 0.27 * cos(v));\n  const vx = s.vx + s.amp * s.f * (cos(a) - 0.27 * 0.63 * sin(u));\n  const vy = s.vy + s.amp * s.g * (cos(b) - 0.27 * 0.71 * sin(v));\n  s.paint(s.bx + dx, s.by + dy, vx, vy);\n}\n\nlet water, start;\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(187);\n  seedShoal();\n  water = createGraphics(800, 800);\n  water.pixelDensity(1);\n  water.loadPixels();\n  for (let y = 0; y < 800; y++) {\n    for (let x = 0; x < 800; x++) {\n      const r2 = sq((x - 378) / 430) + sq((y - 351) / 392);\n      const glow = exp(-1.4 * r2);\n      const grain = random(-1.6, 1.6);\n      const j = 4 * (x + 800 * y);\n      water.pixels[j] = 4 + 5 * glow + grain;\n      water.pixels[j + 1] = 19 + 24 * glow + grain;\n      water.pixels[j + 2] = 24 + 23 * glow + grain;\n      water.pixels[j + 3] = 255;\n    }\n  }\n  water.updatePixels();\n  start = millis();\n}\n\nfunction draw() {\n  const t = (millis() - start) / 1000;\n  image(water, 0, 0);\n  breath(spores, t);\n  for (const s of spores) shiver(s, t);\n}\n",
+    "node": {
+      "id": "spore",
+      "name": "물방울",
+      "kind": "primitive",
+      "description": "",
+      "appearance": ""
+    },
+    "node_type": "entity"
+  },
+  "system": "You design one entity for a procedural artwork that is rendered with p5.js. The artwork's design exists already; the artist has added an entity and written only a name or a short description of it. You complete it so that it can be read, edited, and generated like the other materials.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: one kind of visual object. Describe the appearance of one object here, or\n- a *collection*: a group of multiple objects, including repeated instances of one primitive and objects created over time. List each member entity id once, even when the collection makes many instances of it. Describe the count, arrangement, or shared appearance on the collection. For example, a particle cloud has a collection node with the particle primitive as its single member id. Register group-level behaviors on the collection and individual-level behaviors on the member entities.\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## How to design it\n\n- Start from what the artist wrote (its name and whatever description or appearance is there). That is the idea; realise it fully, in the way the artist would expect from those words. Do not replace it with a different idea.\n- Fit it into this artwork: the prompt, the structure on the canvas (the entity is on it under its id, with its kind, its members if it is a collection, and the behaviors that target it, if any), and the current sketch when there is one. Use the vocabulary of the piece's own world, match the look of the other entities where it should belong with them, and make it something its behaviors can act on.\n- Its kind (primitive or collection) is set by the artist; design it as that kind.\n- `name`: keep the artist's name. Write one only when it is empty, short and in the piece's vocabulary.\n- `description`: what this entity is and what it means in the piece, in one to three sentences.\n- `appearance`: one to three short sentences in plain language that say what it looks like (shape, color, size, how many) with only the details that define its character. Leave fine-tuning to the implementer. It must still be specific to this entity: vague words like \"organic\" or \"dynamic\" are not an appearance.\n",
+  "user": "Artwork prompt:\n유기적인 파티클 애니메이션 만들어줘\n\nStructure (the canvas: what the artist has assembled):\n{\n  \"title\": \"물속의 숨\",\n  \"concept\": \"포자들이 세 갈래 물길을 따라 화면을 건넌다. 포자가 밀집한 구간은 계속 바뀌지만, 뒤따르는 포자들이 같은 굽이를 드러내어 입자보다 흐름이 오래 남는 것처럼 보인다.\",\n  \"entities\": [\n    {\n      \"id\": \"spore\",\n      \"name\": \"물방울\",\n      \"kind\": \"primitive\",\n      \"description\": \"\",\n      \"appearance\": \"\",\n      \"members\": []\n    },\n    {\n      \"id\": \"drift\",\n      \"name\": \"세 갈래 물길\",\n      \"kind\": \"collection\",\n      \"description\": \"하나의 몸 대신 세 개의 흐름이 포자들을 이어 준다.\",\n      \"appearance\": \"포자 180개가 60개씩 나뉘어, 왼쪽 아래에서 오른쪽 위로 향하는 세 줄의 굽은 띠를 이룬다. 각 띠에는 밀집한 구간과 성긴 구간이 번갈아 보인다.\",\n      \"members\": [\n        \"spore\"\n      ]\n    },\n    {\n      \"id\": \"entity_1\",\n      \"name\": \"\",\n      \"description\": \"\",\n      \"kind\": \"primitive\",\n      \"appearance\": \"\",\n      \"members\": []\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"current\",\n      \"name\": \"앞서 간 자리\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"포자는 화면을 떠나지만 물길은 남는다. 뒤따르는 포자들이 같은 굽이를 통과하며 보이지 않는 흐름을 드러낸다.\",\n      \"mechanism\": \"세 물길의 중심선을 서로 다른 위상의 사인 곡선으로 좌하단과 우상단 바깥까지 잇고, 그 위상을 천천히 이동시킨다. 각 포자는 처음 배정된 물길에서 곡선의 접선 방향으로 전진하며, 끝을 벗어나면 같은 물길의 시작점으로 돌아온다. 곡선 위치에 따라 진행 속도를 매끄럽게 바꿔 느린 곳에 포자가 모이게 한다.\",\n      \"targets\": [\n        \"drift\"\n      ]\n    },\n    {\n      \"id\": \"shiver\",\n      \"name\": \"미세한 떨림\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\",\n        \"stylistic\"\n      ],\n      \"description\": \"같은 흐름을 타더라도 포자 하나하나가 제 몸을 가진 것처럼 보인다.\",\n      \"mechanism\": \"무리나 물길이 정한 위치에 포자마다 위상이 다른 부드러운 작은 흔들림을 더한다. 이동 방향으로 타원의 긴 축을 돌리고, 속도가 올라갈수록 중심을 밝게 한다.\",\n      \"targets\": [\n        \"spore\"\n      ]\n    }\n  ]\n}\n\nCurrent sketch:\n// [shoal] 숨 무리\nconst spores = [];\nconst AX = 265, AY = 182;\n\nfunction seedShoal() {\n  // Equal angular spacing on average, with more area per spore toward the rim.\n  const turn = PI * (3 - sqrt(5));\n  for (let i = 0; i < 180; i++) {\n    const r = pow((i + 0.55) / 180, 0.69);\n    const a = i * turn + random(-0.045, 0.045);\n    spores.push(new Spore(AX * r * cos(a), AY * r * sin(a)));\n  }\n}\n\n// [spore] 물빛 포자\nclass Spore {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.delay = 1.35 * Math.hypot(x, y) / AX;\n    this.size = random(3.4, 6.4);\n    this.slim = random(0.50, 0.73);\n    this.p = random(TWO_PI);\n    this.q = random(TWO_PI);\n    this.f = random(1.6, 3.1);\n    this.g = random(1.4, 2.9);\n    this.amp = random(0.65, 1.55);\n    this.alpha = random(0.72, 1.12);\n  }\n  paint(x, y, vx, vy) {\n    const light = constrain(Math.hypot(vx, vy) / 45, 0, 1);\n    const d = this.size, h = d * this.slim;\n    push();\n    translate(x, y);\n    rotate(atan2(vy, vx));\n    fill(118, 239, 193, 33 * this.alpha);\n    stroke(157, 255, 217, 65 * this.alpha);\n    strokeWeight(0.65);\n    ellipse(0, 0, d, h);\n    noStroke();\n    fill(165 + 57 * light, 247 + 8 * light, 209 + 32 * light, (85 + 132 * light) * this.alpha);\n    ellipse(0, 0, d * 0.62, h * 0.60);\n    pop();\n  }\n}\n\n// [breath] 번지는 호흡\nfunction breath(shoal, t) {\n  const omega = TWO_PI / 6;\n  for (const s of shoal) {\n    const phase = omega * (t - s.delay);\n    const scale = 1 + 0.2 * sin(phase);\n    const rate = 0.2 * omega * cos(phase);\n    s.bx = 400 + s.x * scale;\n    s.by = 400 + s.y * scale;\n    s.vx = s.x * rate;\n    s.vy = s.y * rate;\n  }\n}\n\n// [shiver] 미세한 떨림\nfunction shiver(s, t) {\n  const a = t * s.f + s.p, b = t * s.g + s.q;\n  const u = 0.63 * a + s.q, v = 0.71 * b - s.p;\n  const dx = s.amp * (sin(a) + 0.27 * cos(u));\n  const dy = s.amp * (sin(b) + 0.27 * cos(v));\n  const vx = s.vx + s.amp * s.f * (cos(a) - 0.27 * 0.63 * sin(u));\n  const vy = s.vy + s.amp * s.g * (cos(b) - 0.27 * 0.71 * sin(v));\n  s.paint(s.bx + dx, s.by + dy, vx, vy);\n}\n\nlet water, start;\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(187);\n  seedShoal();\n  water = createGraphics(800, 800);\n  water.pixelDensity(1);\n  water.loadPixels();\n  for (let y = 0; y < 800; y++) {\n    for (let x = 0; x < 800; x++) {\n      const r2 = sq((x - 378) / 430) + sq((y - 351) / 392);\n      const glow = exp(-1.4 * r2);\n      const grain = random(-1.6, 1.6);\n      const j = 4 * (x + 800 * y);\n      water.pixels[j] = 4 + 5 * glow + grain;\n      water.pixels[j + 1] = 19 + 24 * glow + grain;\n      water.pixels[j + 2] = 24 + 23 * glow + grain;\n      water.pixels[j + 3] = 255;\n    }\n  }\n  water.updatePixels();\n  start = millis();\n}\n\nfunction draw() {\n  const t = (millis() - start) / 1000;\n  image(water, 0, 0);\n  breath(spores, t);\n  for (const s of spores) shiver(s, t);\n}\n\n\nThe entity to complete (as the artist wrote it):\n{\n  \"id\": \"spore\",\n  \"name\": \"물방울\",\n  \"kind\": \"primitive\",\n  \"description\": \"\",\n  \"appearance\": \"\"\n}\n",
+  "duration_ms": 4026,
+  "usage": {
+    "input_tokens": 2597,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 2594,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 2594,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 153,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 2750
+  },
+  "response_id": "resp_0d2b98e82c3370c2006b22cfed2d2487d08f839bc1ad5c8e12",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0d2b98e82c3370c2006b22cfed2d2487d08f839bc1ad5c8e12",
+    "object": "response",
+    "created_at": 1797443565,
+    "completed_at": 1797443568,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_0d2b98e82c3370c2006b22cfedd28487d0b486495a839c0c1e",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"name\": \"물방울\",\n  \"description\": \"세 갈래 물길 중 한 줄을 타고 흐르는 작은 포자다. 제각기 미세하게 떨면서도 앞선 포자와 같은 굽이를 지나, 보이지 않는 물길을 드러낸다.\",\n  \"appearance\": \"어두운 물빛 위에 놓인 길이 3~6픽셀의 반투명한 연둣빛 타원으로, 긴 축은 흐르는 방향을 향한다. 가장자리에는 가는 윤곽이 있고, 속도가 빨라지면 타원 안쪽의 작은 민트색 중심이 더 밝아진다.\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "entity_design",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "description",
+            "appearance"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string",
+              "description": "What this entity is and what it means in the piece."
+            },
+            "appearance": {
+              "type": "string",
+              "description": "What it looks like, in one to three plain sentences."
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 2597,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2594,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 2594,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 153,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 2750
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "name": "물방울",
+    "description": "세 갈래 물길 중 한 줄을 타고 흐르는 작은 포자다. 제각기 미세하게 떨면서도 앞선 포자와 같은 굽이를 지나, 보이지 않는 물길을 드러낸다.",
+    "appearance": "어두운 물빛 위에 놓인 길이 3~6픽셀의 반투명한 연둣빛 타원으로, 긴 축은 흐르는 방향을 향한다. 가장자리에는 가는 윤곽이 있고, 속도가 빨라지면 타원 안쪽의 작은 민트색 중심이 더 밝아진다."
+  },
+  "app_meta": {
+    "label": "Entity: 물방울",
+    "id": "spore",
+    "presetId": "canvas"
+  },
+  "app_state": {
+    "prompt": "유기적인 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "물속의 숨",
+      "concept": "물속에서 작은 입자들이 모였다 흩어지며, 고정된 윤곽 없이도 하나의 생명체처럼 보인다. 첫 번째 장면에서는 무리 전체가 숨을 나누고, 두 번째 장면에서는 한 입자가 지나간 자리가 다음 입자의 길이 된다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "spore",
+            "name": "물방울",
+            "kind": "primitive",
+            "description": "",
+            "appearance": "",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background(7, 28, 31);\n  translate(80, 80);\n  rotate(-0.45);\n  noStroke();\n  fill(144, 235, 191, 42);\n  ellipse(0, 0, 30, 18);\n  fill(144, 235, 191, 220);\n  ellipse(0, 0, 17, 10);\n}"
+          },
+          {
+            "id": "shoal",
+            "name": "숨 무리",
+            "kind": "collection",
+            "description": "서로 닿지 않는 포자들이 잠시 공유하는 몸이다.",
+            "appearance": "민트색 포자 180개가 화면 중앙의 성긴 타원형 무리를 이룬다. 가운데는 촘촘하고 가장자리에는 넓은 빈틈이 있다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background(7, 28, 31);\n  randomSeed(23);\n  noStroke();\n  for (let i = 0; i < 180; i++) {\n    let a = random(TWO_PI), r = random() * 59;\n    let w = random(2, 5);\n    fill(144, 235, 191, random(60, 185));\n    ellipse(80 + cos(a) * r, 80 + sin(a) * r * 0.68, w, w * 0.62);\n  }\n}"
+          },
+          {
+            "id": "drift",
+            "name": "세 갈래 물길",
+            "kind": "collection",
+            "description": "하나의 몸 대신 세 개의 흐름이 포자들을 이어 준다.",
+            "appearance": "포자 180개가 60개씩 나뉘어, 왼쪽 아래에서 오른쪽 위로 향하는 세 줄의 굽은 띠를 이룬다. 각 띠에는 밀집한 구간과 성긴 구간이 번갈아 보인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background(7, 28, 31);\n  randomSeed(6);\n  noStroke();\n  for (let lane = -1; lane <= 1; lane++) {\n    for (let i = 0; i < 60; i++) {\n      let u = pow(random(), 1.55);\n      let x = 7 + u * 146;\n      let y = 118 - u * 76 + lane * 19 + 9 * sin(u * TWO_PI + lane);\n      fill(144, 235, 191, random(70, 205));\n      ellipse(x, y + random(-4, 4), random(2, 5), 2);\n    }\n  }\n}"
+          },
+          {
+            "id": "entity_1",
+            "name": "",
+            "description": "",
+            "thumbnail_code": "",
+            "kind": "primitive",
+            "appearance": ""
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "breath",
+            "name": "번지는 호흡",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "안쪽에서 시작된 팽창이 가장자리까지 번져, 무리가 차례로 숨을 들이마시는 듯 보인다.",
+            "mechanism": "초기 타원에서 각 포자의 중심 거리를 기준으로 위상을 정해, 바깥쪽일수록 늦게 반응하도록 한다. 6초 주기로 각 포자의 중심 거리를 초기값의 80~120% 사이에서 부드럽게 오가게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background(7, 28, 31);\n  let t = millis() * TWO_PI / 6000;\n  randomSeed(23);\n  fill(144, 235, 191, 170);\n  for (let i = 0; i < 95; i++) {\n    let a = random(TWO_PI), r = random(2, 58);\n    let d = r * (1 + 0.2 * sin(t - r * 0.045));\n    ellipse(80 + cos(a) * d, 80 + sin(a) * d * 0.68, 4, 2.5);\n  }\n}"
+          },
+          {
+            "id": "current",
+            "name": "앞서 간 자리",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "포자는 화면을 떠나지만 물길은 남는다. 뒤따르는 포자들이 같은 굽이를 통과하며 보이지 않는 흐름을 드러낸다.",
+            "mechanism": "세 물길의 중심선을 서로 다른 위상의 사인 곡선으로 좌하단과 우상단 바깥까지 잇고, 그 위상을 천천히 이동시킨다. 각 포자는 처음 배정된 물길에서 곡선의 접선 방향으로 전진하며, 끝을 벗어나면 같은 물길의 시작점으로 돌아온다. 곡선 위치에 따라 진행 속도를 매끄럽게 바꿔 느린 곳에 포자가 모이게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background(7, 28, 31);\n  let t = millis() / 1000;\n  for (let lane = -1; lane <= 1; lane++) {\n    for (let i = 0; i < 28; i++) {\n      let s = (i / 28 + t * 0.13) % 1;\n      let u = s - 0.11 * sin(TWO_PI * s);\n      let x = -12 + 184 * u;\n      let y = 125 - 90 * u + 19 * lane + 9 * sin(TWO_PI * u + lane - t * 0.55);\n      fill(144, 235, 191, 170);\n      ellipse(x, y, 4, 2.5);\n    }\n  }\n}"
+          },
+          {
+            "id": "shiver",
+            "name": "미세한 떨림",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "같은 흐름을 타더라도 포자 하나하나가 제 몸을 가진 것처럼 보인다.",
+            "mechanism": "무리나 물길이 정한 위치에 포자마다 위상이 다른 부드러운 작은 흔들림을 더한다. 이동 방향으로 타원의 긴 축을 돌리고, 속도가 올라갈수록 중심을 밝게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background(7, 28, 31);\n  let t = millis() / 1000;\n  for (let i = 0; i < 8; i++) {\n    let p = t * 2 + i * 1.7;\n    let dx = 7 * cos(p), dy = 10 * cos(2 * p);\n    push();\n    translate(32 + (i % 4) * 31 + 7 * sin(p), 58 + floor(i / 4) * 44 + 5 * sin(2 * p));\n    rotate(atan2(dy, dx));\n    fill(144, 235, 191, 40);\n    ellipse(0, 0, 20, 12);\n    fill(144, 235, 191, 90 + 11 * sqrt(dx * dx + dy * dy));\n    ellipse(0, 0, 13, 7);\n    pop();\n  }\n}"
+          },
+          {
+            "id": "eddies",
+            "name": "엇갈리는 소용돌이",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "함께 팽창하던 무리를 서로 반대 방향으로 도는 두 흐름으로 바꾼다. 호흡 대신 두 흐름이 맞닿는 경계가 장면의 중심이 된다.",
+            "mechanism": "초기 위치가 화면 중앙의 왼쪽인지 오른쪽인지에 따라 포자를 두 물살에 배정한다. 각 포자는 자기 쪽 화면 사분점과 높이 중앙을 축으로 초기 반지름을 유지하며 돌고, 안쪽 포자가 더 빠르게 돌게 한다. 왼쪽은 시계 방향, 오른쪽은 반시계 방향으로 회전한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background(7, 28, 31);\n  let t = millis() / 1000;\n  randomSeed(10);\n  for (let side of [-1, 1]) {\n    for (let i = 0; i < 48; i++) {\n      let r = random(4, 42);\n      let a = random(TWO_PI) - side * t * (1.6 - r / 40);\n      fill(144, 235, 191, random(75, 195));\n      ellipse(80 + side * 40 + r * cos(a), 80 + r * sin(a), 4, 2.5);\n    }\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "two_turns",
+            "description": "안에서 밖으로 전해지던 한 번의 호흡을, 맞닿아도 합쳐지지 않는 두 소용돌이로 바꾼다.",
+            "replaces": [
+              "breath"
+            ],
+            "with": [
+              "eddies"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "shared_breath",
+          "name": "한 몸의 호흡",
+          "concept": "포자들이 하나의 몸처럼 부풀었다 가라앉는다. 팽창이 가장자리에 늦게 닿고 그 위로 개별 포자의 떨림이 겹쳐, 무리의 윤곽이 한순간도 딱 맞아떨어지지 않는다.",
+          "entities": [
+            {
+              "id": "spore",
+              "members": []
+            },
+            {
+              "id": "shoal",
+              "members": [
+                "spore"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "breath",
+              "targets": [
+                "shoal"
+              ]
+            },
+            {
+              "id": "shiver",
+              "targets": [
+                "spore"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "passing_water",
+          "name": "지나가는 물길",
+          "concept": "포자들이 세 갈래 물길을 따라 화면을 건넌다. 포자가 밀집한 구간은 계속 바뀌지만, 뒤따르는 포자들이 같은 굽이를 드러내어 입자보다 흐름이 오래 남는 것처럼 보인다.",
+          "entities": [
+            {
+              "id": "spore",
+              "members": []
+            },
+            {
+              "id": "drift",
+              "members": [
+                "spore"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "current",
+              "targets": [
+                "drift"
+              ]
+            },
+            {
+              "id": "shiver",
+              "targets": [
+                "spore"
+              ]
+            }
+          ]
+        }
+      ],
+      "canvas": {
+        "id": "canvas",
+        "name": "Canvas",
+        "concept": "포자들이 세 갈래 물길을 따라 화면을 건넌다. 포자가 밀집한 구간은 계속 바뀌지만, 뒤따르는 포자들이 같은 굽이를 드러내어 입자보다 흐름이 오래 남는 것처럼 보인다.",
+        "from": "passing_water",
+        "entities": [
+          {
+            "id": "spore",
+            "members": []
+          },
+          {
+            "id": "drift",
+            "members": [
+              "spore"
+            ]
+          },
+          {
+            "id": "entity_1",
+            "members": []
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "current",
+            "targets": [
+              "drift"
+            ]
+          },
+          {
+            "id": "shiver",
+            "targets": [
+              "spore"
+            ]
+          }
+        ]
+      }
+    },
+    "outputs": {
+      "canvas": {
+        "code": "// [shoal] 숨 무리\nconst spores = [];\nconst AX = 265, AY = 182;\n\nfunction seedShoal() {\n  // Equal angular spacing on average, with more area per spore toward the rim.\n  const turn = PI * (3 - sqrt(5));\n  for (let i = 0; i < 180; i++) {\n    const r = pow((i + 0.55) / 180, 0.69);\n    const a = i * turn + random(-0.045, 0.045);\n    spores.push(new Spore(AX * r * cos(a), AY * r * sin(a)));\n  }\n}\n\n// [spore] 물빛 포자\nclass Spore {\n  constructor(x, y) {\n    this.x = x;\n    this.y = y;\n    this.delay = 1.35 * Math.hypot(x, y) / AX;\n    this.size = random(3.4, 6.4);\n    this.slim = random(0.50, 0.73);\n    this.p = random(TWO_PI);\n    this.q = random(TWO_PI);\n    this.f = random(1.6, 3.1);\n    this.g = random(1.4, 2.9);\n    this.amp = random(0.65, 1.55);\n    this.alpha = random(0.72, 1.12);\n  }\n  paint(x, y, vx, vy) {\n    const light = constrain(Math.hypot(vx, vy) / 45, 0, 1);\n    const d = this.size, h = d * this.slim;\n    push();\n    translate(x, y);\n    rotate(atan2(vy, vx));\n    fill(118, 239, 193, 33 * this.alpha);\n    stroke(157, 255, 217, 65 * this.alpha);\n    strokeWeight(0.65);\n    ellipse(0, 0, d, h);\n    noStroke();\n    fill(165 + 57 * light, 247 + 8 * light, 209 + 32 * light, (85 + 132 * light) * this.alpha);\n    ellipse(0, 0, d * 0.62, h * 0.60);\n    pop();\n  }\n}\n\n// [breath] 번지는 호흡\nfunction breath(shoal, t) {\n  const omega = TWO_PI / 6;\n  for (const s of shoal) {\n    const phase = omega * (t - s.delay);\n    const scale = 1 + 0.2 * sin(phase);\n    const rate = 0.2 * omega * cos(phase);\n    s.bx = 400 + s.x * scale;\n    s.by = 400 + s.y * scale;\n    s.vx = s.x * rate;\n    s.vy = s.y * rate;\n  }\n}\n\n// [shiver] 미세한 떨림\nfunction shiver(s, t) {\n  const a = t * s.f + s.p, b = t * s.g + s.q;\n  const u = 0.63 * a + s.q, v = 0.71 * b - s.p;\n  const dx = s.amp * (sin(a) + 0.27 * cos(u));\n  const dy = s.amp * (sin(b) + 0.27 * cos(v));\n  const vx = s.vx + s.amp * s.f * (cos(a) - 0.27 * 0.63 * sin(u));\n  const vy = s.vy + s.amp * s.g * (cos(b) - 0.27 * 0.71 * sin(v));\n  s.paint(s.bx + dx, s.by + dy, vx, vy);\n}\n\nlet water, start;\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  randomSeed(187);\n  seedShoal();\n  water = createGraphics(800, 800);\n  water.pixelDensity(1);\n  water.loadPixels();\n  for (let y = 0; y < 800; y++) {\n    for (let x = 0; x < 800; x++) {\n      const r2 = sq((x - 378) / 430) + sq((y - 351) / 392);\n      const glow = exp(-1.4 * r2);\n      const grain = random(-1.6, 1.6);\n      const j = 4 * (x + 800 * y);\n      water.pixels[j] = 4 + 5 * glow + grain;\n      water.pixels[j + 1] = 19 + 24 * glow + grain;\n      water.pixels[j + 2] = 24 + 23 * glow + grain;\n      water.pixels[j + 3] = 255;\n    }\n  }\n  water.updatePixels();\n  start = millis();\n}\n\nfunction draw() {\n  const t = (millis() - start) / 1000;\n  image(water, 0, 0);\n  breath(spores, t);\n  for (const s of spores) shiver(s, t);\n}\n",
+        "notes": "「물속의 숨」은 조작 없이 감상하는 애니메이션입니다. 무리는 6초마다 숨을 쉬고, 가장자리의 포자는 중심부보다 최대 약 1.35초 늦게 반응합니다."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "canvas": {
+        "current": {
+          "x": 640.1368691189051,
+          "y": 5.885372112917025
+        },
+        "shiver": {
+          "x": 636.4585115483319,
+          "y": 434.6535500427716
+        },
+        "spore": {
+          "x": 317.2234228600058,
+          "y": 284.70721424992735
+        },
+        "drift": {
+          "x": 0,
+          "y": 125
+        },
+        "entity_1": {
+          "x": 970.1368691189051,
+          "y": 5.885372112917025
+        }
+      }
+    },
+    "lens": null
+  }
+}

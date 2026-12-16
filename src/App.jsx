@@ -25,6 +25,7 @@ import {
   structureForLLM,
   designForLLM,
   stripNode,
+  collectionMotion,
   newMaterialId,
   addToPreset,
   addLink,
@@ -79,6 +80,7 @@ export default function App() {
   const artworkRevisionRef = useRef(0);
   const artworkRevision = artworkRevisionRef.current;
   const lensRequests = useRef(new Set());
+  const thumbnailRequests = useRef(new Map());
 
   // The canvas: what the artist is working on (shaped like a preset; see structure.js). Presets are only loaded onto it.
   const preset = plan.canvas;
@@ -188,6 +190,7 @@ export default function App() {
       const result = await runJob('plan', 'Design structure', { prompt, preset_count: String(PRESET_COUNT) });
       if (!result) return;
       const next = normalizePlan(result);
+      thumbnailRequests.current.clear();
       positions.current = {};
       setPlan(next);
       setOutputs({});
@@ -212,18 +215,29 @@ export default function App() {
     const found = findMaterial(fromPlan, id);
     if (!found) return;
     const node = found.item;
+    const thumbnailNode = stripNode(node);
+    if (node.kind === 'collection') {
+      thumbnailNode.collection_motion = presetHas(fromPlan.canvas, id)
+        ? collectionMotion(resolvePreset(fromPlan, fromPlan.canvas), id)
+        : fromPlan.presets.map((assembly) => collectionMotion(resolvePreset(fromPlan, assembly), id)).find(Boolean) ?? null;
+    }
+    const request = Symbol(id);
+    const requests = thumbnailRequests.current;
+    requests.set(id, request);
     setError(null);
     try {
       const result = await runJob(
         'thumbnail',
         `Thumbnail: ${node.name || id}`,
-        { prompt, structure: designForLLM(fromPlan), node: stripNode(node), node_type: found.type },
+        { prompt, structure: designForLLM(fromPlan), node: thumbnailNode, node_type: found.type },
         { id }
       );
-      if (!result) return;
+      if (!result || requests.get(id) !== request) return;
       changeMaterial(id, { thumbnail_code: result.thumbnail_code });
     } catch (e) {
-      fail(e);
+      if (requests.get(id) === request) fail(e);
+    } finally {
+      if (requests.get(id) === request) requests.delete(id);
     }
   };
 
@@ -753,8 +767,16 @@ export default function App() {
       setPlanSeq((n) => n + 1);
       setAppliedFlash(changed);
       setTimeout(() => setAppliedFlash(null), 9000);
-      // Content changed, so the thumbnails of those nodes are redrawn (new ones have none yet).
-      for (const id of changed) drawThumbnail(next, id);
+      // A collection's thumbnail can change when its own rules or its members' rules change.
+      const nextGraph = resolvePreset(next, next.canvas);
+      const redrawIds = new Set(changed);
+      for (const entity of nextGraph.entities) {
+        if (entity.kind !== 'collection' || redrawIds.has(entity.id)) continue;
+        const beforeMotion = collectionMotion(resolved, entity.id);
+        const afterMotion = collectionMotion(nextGraph, entity.id);
+        if (JSON.stringify(beforeMotion) !== JSON.stringify(afterMotion)) redrawIds.add(entity.id);
+      }
+      for (const id of redrawIds) drawThumbnail(next, id);
     } catch (e) {
       fail(e);
     }
@@ -806,6 +828,7 @@ export default function App() {
 
   const loadAppState = (st, restoredCheck = null) => {
     for (const j of jobs) if (j.status === 'running') j.controller.abort();
+    thumbnailRequests.current.clear();
     resetArtworkLens();
     positions.current = structuredClone(st.positions || {});
     setPrompt(st.prompt || '');

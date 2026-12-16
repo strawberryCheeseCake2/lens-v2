@@ -1,0 +1,384 @@
+{
+  "task": "generate",
+  "timestamp": "2026-12-16T17:58:22.612Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "물결의 숨",
+      "concept": "화면 양쪽 너머에도 물길이 이어지는 듯한 장면이다. 점들이 저마다 다른 속도로 지나가고, 띠의 굽이는 그 위를 별도의 리듬으로 흐른다.",
+      "entities": [
+        {
+          "id": "silt",
+          "name": "물빛 알갱이",
+          "kind": "primitive",
+          "description": "보이지 않는 물살의 방향을 드러내는 작은 부유물.",
+          "appearance": "짙은 남색 바탕에서 옅은 청록색으로 빛나는 작은 원점이다.",
+          "members": []
+        },
+        {
+          "id": "current",
+          "name": "굽이치는 물살",
+          "kind": "collection",
+          "description": "왼쪽에서 들어온 알갱이들이 오른쪽으로 지나가며 잠깐씩 모습을 드러내는 물길.",
+          "appearance": "수백 개의 점이 화면을 가로지르는 폭 넓은 띠를 이룬다. 띠 가장자리에는 점이 성기고, 중심은 한 줄로 뭉치지 않는다.",
+          "members": [
+            "silt"
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "traveling_bend",
+          "name": "굽이가 지나간 자리",
+          "tags": [
+            "temporal",
+            "spatial",
+            "stylistic"
+          ],
+          "description": "알갱이와 물결이 서로 다른 속도로 지나가면서, 같은 물길도 한순간도 같은 모양을 유지하지 않는다.",
+          "mechanism": "각 알갱이는 저마다 일정한 속도로 오른쪽으로 움직이고, 높이는 띠 안에서의 기본 오프셋에 오른쪽으로 진행하는 사인 파형을 더해 정한다. 오프셋에 따라 파형의 위상을 조금씩 달리하고, 양쪽 화면 가장자리에서는 점을 서서히 투명하게 만든다. 오른쪽을 벗어난 점은 새 높이 오프셋을 받아 왼쪽에서 다시 들어온다.",
+          "targets": [
+            "current"
+          ]
+        }
+      ]
+    },
+    "width": "800",
+    "height": "800"
+  },
+  "system": "You write procedural artworks in p5.js 1.11 from an approved semantic structure.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: one kind of visual object. Describe the appearance of one object here, or\n- a *collection*: a group of multiple objects, including repeated instances of one primitive and objects created over time. List each member entity id once, even when the collection makes many instances of it. Describe the count, arrangement, or shared appearance on the collection. For example, a particle cloud has a collection node with the particle primitive as its single member id. Register group-level behaviors on the collection and individual-level behaviors on the member entities.\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## How to write the sketch\n\n- The structure is the specification, and the user has reviewed and possibly edited it. Every entity must exist in the artwork as described in its `appearance`. Every behavior must be implemented as described in its `mechanism`, acting on exactly its `targets`. Do not replace a described behavior with a simpler or more generic one.\n- A node may carry `artist_data`: JSON text with values the artist set by hand (painted regions, drawn curves, demonstrated paths, chosen values; coordinates normalized 0–1 to the canvas). Embed it as data in that node's code and use it as its `appearance` or `mechanism` says, exactly, not an approximation of it.\n- Where the structure is silent, make the choices that best serve the artwork's `concept`. You decide everything at the code level: data structures, algorithms, rendering, composition, timing. Use whatever p5.js offers that the piece needs.\n- Make the code mirror the structure so a person can trace each node into the sketch: give each entity and each behavior its own clearly separated code (a class, a function, or a block) and mark it with a comment that starts with its id in square brackets, e.g. `// [entity_id] Name`.\n- Write global-mode p5.js: define `setup()` and `draw()` (and input handlers such as `mousePressed()` when a behavior needs them). Call `createCanvas(800, 800)` in `setup()`.\n- The sketch must be self-contained: no external assets, no `loadX` calls, no libraries other than p5, no DOM elements outside the canvas.\n- It must run without errors and stay responsive: keep per-frame work bounded.\n- Return code only in `code`, as a string: no Markdown fences, no `<script>` tags. Put anything the user should know (how to interact, choices you made where the structure was silent) in `notes`.\n",
+  "user": "Artwork prompt:\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n\nApproved structure:\n{\n  \"title\": \"물결의 숨\",\n  \"concept\": \"화면 양쪽 너머에도 물길이 이어지는 듯한 장면이다. 점들이 저마다 다른 속도로 지나가고, 띠의 굽이는 그 위를 별도의 리듬으로 흐른다.\",\n  \"entities\": [\n    {\n      \"id\": \"silt\",\n      \"name\": \"물빛 알갱이\",\n      \"kind\": \"primitive\",\n      \"description\": \"보이지 않는 물살의 방향을 드러내는 작은 부유물.\",\n      \"appearance\": \"짙은 남색 바탕에서 옅은 청록색으로 빛나는 작은 원점이다.\",\n      \"members\": []\n    },\n    {\n      \"id\": \"current\",\n      \"name\": \"굽이치는 물살\",\n      \"kind\": \"collection\",\n      \"description\": \"왼쪽에서 들어온 알갱이들이 오른쪽으로 지나가며 잠깐씩 모습을 드러내는 물길.\",\n      \"appearance\": \"수백 개의 점이 화면을 가로지르는 폭 넓은 띠를 이룬다. 띠 가장자리에는 점이 성기고, 중심은 한 줄로 뭉치지 않는다.\",\n      \"members\": [\n        \"silt\"\n      ]\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"traveling_bend\",\n      \"name\": \"굽이가 지나간 자리\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\",\n        \"stylistic\"\n      ],\n      \"description\": \"알갱이와 물결이 서로 다른 속도로 지나가면서, 같은 물길도 한순간도 같은 모양을 유지하지 않는다.\",\n      \"mechanism\": \"각 알갱이는 저마다 일정한 속도로 오른쪽으로 움직이고, 높이는 띠 안에서의 기본 오프셋에 오른쪽으로 진행하는 사인 파형을 더해 정한다. 오프셋에 따라 파형의 위상을 조금씩 달리하고, 양쪽 화면 가장자리에서는 점을 서서히 투명하게 만든다. 오른쪽을 벗어난 점은 새 높이 오프셋을 받아 왼쪽에서 다시 들어온다.\",\n      \"targets\": [\n        \"current\"\n      ]\n    }\n  ]\n}\n\nCanvas size: 800 x 800\n\nWrite the complete p5.js sketch.\n",
+  "duration_ms": 9285,
+  "usage": {
+    "input_tokens": 1324,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1321,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 1321,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 707,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 2031
+  },
+  "response_id": "resp_072dbcdf08e2e86d006b22d13eea5c87d081eb5746c86a4cd5",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_072dbcdf08e2e86d006b22d13eea5c87d081eb5746c86a4cd5",
+    "object": "response",
+    "created_at": 1797443903,
+    "completed_at": 1797443911,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_072dbcdf08e2e86d006b22d13fd73887d0b6fca11b26241d2e",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"code\": \"let flow;\\n\\nfunction setup() {\\n  createCanvas(800, 800);\\n  pixelDensity(1);\\n  noStroke();\\n  flow = new Current(720);\\n}\\n\\nfunction draw() {\\n  background(6, 15, 33);\\n  flow.render(min(deltaTime / 1000, 0.05));\\n}\\n\\n// [silt] 물빛 알갱이\\nclass Silt {\\n  constructor(x, offset) {\\n    this.x = x;\\n    this.offset = offset;\\n    this.speed = random(31, 106);\\n    this.diameter = 0.95 + 2.15 * pow(random(), 2.1);\\n    this.opacity = random(85, 218);\\n    this.tint = random();\\n  }\\n\\n  show(y, visibility) {\\n    fill(153 + 62 * this.tint, 232 + 17 * this.tint, 222 + 22 * this.tint,\\n      this.opacity * visibility);\\n    circle(this.x, y, this.diameter);\\n  }\\n}\\n\\n// [current] 굽이치는 물살\\nclass Current {\\n  constructor(count) {\\n    this.time = 0;\\n    this.grains = Array.from({ length: count }, () =>\\n      new Silt(random(-12, width + 12), this.sampleOffset()));\\n  }\\n\\n  sampleOffset() {\\n    // Flat across the interior, with a gradual falloff toward the banks.\\n    const u = random(-1, 1);\\n    return 156 * (1.25 * u - 0.25 * u * u * u);\\n  }\\n\\n  render(dt) {\\n    travelingBend(this, dt);\\n  }\\n}\\n\\n// [traveling_bend] 굽이가 지나간 자리\\nfunction travelingBend(current, dt) {\\n  current.time += dt;\\n  const pad = 12;\\n  const span = width + 2 * pad;\\n  const waveNumber = TWO_PI / 610;\\n  const waveSpeed = 155;\\n  for (const grain of current.grains) {\\n    grain.x += grain.speed * dt;\\n    if (grain.x > width + pad) {\\n      grain.x -= span;\\n      grain.offset = current.sampleOffset();\\n    }\\n    const phase = waveNumber * (grain.x - waveSpeed * current.time)\\n      + 0.68 * grain.offset / 156;\\n    const y = height * 0.5 + grain.offset + 77 * sin(phase);\\n    const distanceToEdge = min(grain.x, width - grain.x);\\n    const f = constrain(distanceToEdge / 91, 0, 1);\\n    grain.show(y, f * f * (3 - 2 * f));\\n  }\\n}\",\n  \"notes\": \"〈물결의 숨〉은 별도 조작 없이 흐릅니다. 알갱이마다 오른쪽으로 움직이는 속도가 다르고, 띠의 굽이는 가장 빠른 알갱이보다도 빠르게 지나갑니다.\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "generate",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "notes"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 1324,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 1321,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 1321,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 707,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 2031
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "code": "let flow;\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  noStroke();\n  flow = new Current(720);\n}\n\nfunction draw() {\n  background(6, 15, 33);\n  flow.render(min(deltaTime / 1000, 0.05));\n}\n\n// [silt] 물빛 알갱이\nclass Silt {\n  constructor(x, offset) {\n    this.x = x;\n    this.offset = offset;\n    this.speed = random(31, 106);\n    this.diameter = 0.95 + 2.15 * pow(random(), 2.1);\n    this.opacity = random(85, 218);\n    this.tint = random();\n  }\n\n  show(y, visibility) {\n    fill(153 + 62 * this.tint, 232 + 17 * this.tint, 222 + 22 * this.tint,\n      this.opacity * visibility);\n    circle(this.x, y, this.diameter);\n  }\n}\n\n// [current] 굽이치는 물살\nclass Current {\n  constructor(count) {\n    this.time = 0;\n    this.grains = Array.from({ length: count }, () =>\n      new Silt(random(-12, width + 12), this.sampleOffset()));\n  }\n\n  sampleOffset() {\n    // Flat across the interior, with a gradual falloff toward the banks.\n    const u = random(-1, 1);\n    return 156 * (1.25 * u - 0.25 * u * u * u);\n  }\n\n  render(dt) {\n    travelingBend(this, dt);\n  }\n}\n\n// [traveling_bend] 굽이가 지나간 자리\nfunction travelingBend(current, dt) {\n  current.time += dt;\n  const pad = 12;\n  const span = width + 2 * pad;\n  const waveNumber = TWO_PI / 610;\n  const waveSpeed = 155;\n  for (const grain of current.grains) {\n    grain.x += grain.speed * dt;\n    if (grain.x > width + pad) {\n      grain.x -= span;\n      grain.offset = current.sampleOffset();\n    }\n    const phase = waveNumber * (grain.x - waveSpeed * current.time)\n      + 0.68 * grain.offset / 156;\n    const y = height * 0.5 + grain.offset + 77 * sin(phase);\n    const distanceToEdge = min(grain.x, width - grain.x);\n    const f = constrain(distanceToEdge / 91, 0, 1);\n    grain.show(y, f * f * (3 - 2 * f));\n  }\n}",
+    "notes": "〈물결의 숨〉은 별도 조작 없이 흐릅니다. 알갱이마다 오른쪽으로 움직이는 속도가 다르고, 띠의 굽이는 가장 빠른 알갱이보다도 빠르게 지나갑니다."
+  },
+  "app_meta": {
+    "label": "Generate",
+    "presetId": "canvas"
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "물결의 숨",
+      "concept": "입자 하나하나는 작고 단순하지만, 이웃한 입자들이 비슷한 방향으로 움직이는 순간 눈에 보이지 않던 흐름의 윤곽이 드러난다. 첫 번째 장면은 화면을 가로질러 흘러가는 물살로, 두 번째 장면은 벌어졌다가 다시 모이는 소용돌이로 그 흐름을 보여 준다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "silt",
+            "name": "물빛 알갱이",
+            "kind": "primitive",
+            "description": "보이지 않는 물살의 방향을 드러내는 작은 부유물.",
+            "appearance": "짙은 남색 바탕에서 옅은 청록색으로 빛나는 작은 원점이다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b1724');\n  noStroke();\n  fill('#abeee3');\n  circle(80, 80, 5);\n}"
+          },
+          {
+            "id": "current",
+            "name": "굽이치는 물살",
+            "kind": "collection",
+            "description": "왼쪽에서 들어온 알갱이들이 오른쪽으로 지나가며 잠깐씩 모습을 드러내는 물길.",
+            "appearance": "수백 개의 점이 화면을 가로지르는 폭 넓은 띠를 이룬다. 띠 가장자리에는 점이 성기고, 중심은 한 줄로 뭉치지 않는다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  noStroke();\n  for (let i = 0; i < 240; i++) {\n    grains.push([random(width), randomGaussian() * 15, random(0.35, 0.85)]);\n  }\n}\nfunction draw() {\n  background('#0b1724');\n  let t = frameCount * 0.018;\n  for (let g of grains) {\n    g[0] += g[2];\n    if (g[0] >= width) {\n      g[0] -= width;\n      g[1] = randomGaussian() * 15;\n    }\n    let x = g[0];\n    let y = 80 + g[1] + 18 * sin(x * 0.033 - t + g[1] * 0.018);\n    let a = constrain(min(x, width - x) / 20, 0, 1);\n    fill(171, 238, 227, 210 * a);\n    circle(x, y, 2);\n  }\n}"
+          },
+          {
+            "id": "eddy",
+            "name": "빈 곳을 도는 무리",
+            "kind": "collection",
+            "description": "입자가 채우는 곳보다 입자가 비켜 가는 중심이 먼저 눈에 들어오는 소용돌이.",
+            "appearance": "수백 개의 점이 빈 중심을 감싸는 두 개의 느슨한 팔을 이룬다. 팔의 경계는 성긴 점들로 풀려 있다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  noStroke();\n  for (let i = 0; i < 260; i++) {\n    grains.push([random(19, 62), PI * (i % 2), randomGaussian() * 0.17]);\n  }\n}\nfunction draw() {\n  background('#0b1724');\n  let t = frameCount * 0.018;\n  fill(171, 238, 227, 184);\n  for (let g of grains) {\n    let r = g[0] * (1 + 0.15 * sin(t - g[0] * 0.07));\n    let a = g[1] + g[2] + r * 0.063 + t * 0.45;\n    circle(80 + r * cos(a), 80 + r * sin(a), 2);\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "traveling_bend",
+            "name": "굽이가 지나간 자리",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "알갱이와 물결이 서로 다른 속도로 지나가면서, 같은 물길도 한순간도 같은 모양을 유지하지 않는다.",
+            "mechanism": "각 알갱이는 저마다 일정한 속도로 오른쪽으로 움직이고, 높이는 띠 안에서의 기본 오프셋에 오른쪽으로 진행하는 사인 파형을 더해 정한다. 오프셋에 따라 파형의 위상을 조금씩 달리하고, 양쪽 화면 가장자리에서는 점을 서서히 투명하게 만든다. 오른쪽을 벗어난 점은 새 높이 오프셋을 받아 왼쪽에서 다시 들어온다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#0b1724');\n  let t = frameCount;\n  for (let i = 0; i < 42; i++) {\n    let x = (i * 23 + t * (0.42 + 0.11 * (i % 5))) % width;\n    let d = 4 * (i % 5 - 2);\n    let y = 80 + d + 19 * sin(x * 0.034 - t * 0.018 + d * 0.018);\n    fill(171, 238, 227, 220 * min(1, x / 20, (width - x) / 20));\n    circle(x, y, 3);\n  }\n}"
+          },
+          {
+            "id": "breathing_turn",
+            "name": "안에서 밖으로 번지는 숨",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "소용돌이가 중심을 비워 둔 채 안쪽부터 차례로 팽창하고 수축한다.",
+            "mechanism": "입자마다 기본 반지름과 두 팔 중 하나를 부여한 뒤, 반지름을 사인 파형으로 늘리고 줄이되 바깥 입자일수록 같은 팽창이 늦게 오게 한다. 각도는 전체에 공통인 느린 회전각에 현재 반지름에 비례하는 각도와 입자별 고정 편차를 더해 정한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#0b1724');\n  fill('#abeee3');\n  let t = frameCount * 0.018;\n  for (let arm = 0; arm < 2; arm++) {\n    for (let i = 0; i < 23; i++) {\n      let base = 19 + i * 1.9;\n      let r = base * (1 + 0.15 * sin(t - base * 0.07));\n      let a = arm * PI + r * 0.063 + t * 0.45;\n      circle(80 + r * cos(a), 80 + r * sin(a), 3);\n    }\n  }\n}"
+          },
+          {
+            "id": "slipping_turn",
+            "name": "풀리는 소용돌이",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "소용돌이가 한 몸처럼 숨 쉬는 대신, 안과 밖의 속도 차이로 두 팔이 점차 풀린다.",
+            "mechanism": "반지름은 고정하고 두 팔에서 출발한 입자들을 같은 방향으로 돌리되, 중심에 가까울수록 더 빠르게 회전시킨다. 안쪽과 바깥쪽의 누적 회전각 차이가 한 바퀴에 이르면, 잠깐 어두워지는 틈에 처음 배치로 돌아간다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#0b1724');\n  let t = (frameCount * 0.0025) % 1;\n  let a = min(1, t * 18, (1 - t) * 18);\n  fill(171, 238, 227, 225 * a);\n  for (let arm = 0; arm < 2; arm++) {\n    for (let i = 0; i < 38; i++) {\n      let u = i / 37;\n      let r = 19 + 43 * u;\n      let theta = arm * PI + r * 0.063 + TWO_PI * t * (1.25 - u);\n      circle(80 + r * cos(theta), 80 + r * sin(theta), 2.5);\n    }\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "unwind_eddy",
+            "description": "함께 팽창하고 수축하는 소용돌이를, 안쪽이 바깥쪽을 앞질러 두 팔이 서서히 풀리는 소용돌이로 바꾼다.",
+            "replaces": [
+              "breathing_turn"
+            ],
+            "with": [
+              "slipping_turn"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "passing_water",
+          "name": "지나가는 물살",
+          "concept": "화면 양쪽 너머에도 물길이 이어지는 듯한 장면이다. 점들이 저마다 다른 속도로 지나가고, 띠의 굽이는 그 위를 별도의 리듬으로 흐른다.",
+          "entities": [
+            {
+              "id": "silt",
+              "members": []
+            },
+            {
+              "id": "current",
+              "members": [
+                "silt"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "traveling_bend",
+              "targets": [
+                "current"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hollow_breath",
+          "name": "빈 중심의 숨",
+          "concept": "흐름이 화면 밖으로 빠져나가지 않고 하나의 빈자리를 맴돈다. 두 팔이 느리게 돌면서 안쪽부터 차례로 부풀어, 회전 속에서도 숨의 리듬이 보인다.",
+          "entities": [
+            {
+              "id": "silt",
+              "members": []
+            },
+            {
+              "id": "eddy",
+              "members": [
+                "silt"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "breathing_turn",
+              "targets": [
+                "eddy"
+              ]
+            }
+          ]
+        }
+      ],
+      "canvas": {
+        "id": "canvas",
+        "name": "Canvas",
+        "concept": "화면 양쪽 너머에도 물길이 이어지는 듯한 장면이다. 점들이 저마다 다른 속도로 지나가고, 띠의 굽이는 그 위를 별도의 리듬으로 흐른다.",
+        "from": "passing_water",
+        "entities": [
+          {
+            "id": "silt",
+            "members": []
+          },
+          {
+            "id": "current",
+            "members": [
+              "silt"
+            ]
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "traveling_bend",
+            "targets": [
+              "current"
+            ]
+          }
+        ]
+      }
+    },
+    "outputs": {},
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "canvas": {
+        "traveling_bend": {
+          "x": 473.1394354148846,
+          "y": -74.30282292557742
+        },
+        "silt": {
+          "x": 292.480752780154,
+          "y": 222.90846877673226
+        },
+        "current": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    "lens": null
+  }
+}

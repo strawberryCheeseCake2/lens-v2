@@ -208,6 +208,25 @@ export function stripNode(node) {
   return stripThumb(node);
 }
 
+// Temporal behaviors affecting this collection directly or through any of its members in one assembly.
+export function collectionMotion(graph, id) {
+  const entities = new Map(graph.entities.map((entity) => [entity.id, entity]));
+  if (entities.get(id)?.kind !== 'collection') return null;
+  const members = new Set();
+  const pending = [id];
+  for (const member of pending) {
+    if (members.has(member) || !entities.has(member)) continue;
+    members.add(member);
+    pending.push(...entities.get(member).members);
+  }
+  const behaviors = graph.behaviors.filter((behavior) => behavior.tags.includes('temporal') && behavior.targets.some((target) => members.has(target)));
+  if (!behaviors.length) return null;
+  return {
+    entities: [...members].map((member) => stripThumb(entities.get(member))),
+    behaviors: behaviors.map(stripThumb),
+  };
+}
+
 export function newMaterialId(plan, prefix) {
   const ids = new Set([...plan.palette.entities, ...plan.palette.behaviors, ...plan.palette.alternatives].map((n) => n.id));
   let i = 1;
@@ -256,7 +275,7 @@ export function removeFromPreset(preset, ids) {
   };
 }
 
-// Columns: behaviors | primitive entities | collections (by nesting depth).
+// Columns: outer collections | inner collections | primitive entities | behaviors.
 export function autoLayout(graph) {
   const byId = new Map(graph.entities.map((e) => [e.id, e]));
   const depthCache = new Map();
@@ -265,19 +284,19 @@ export function autoLayout(graph) {
     if (stack.has(id)) return 0;
     stack.add(id);
     const e = byId.get(id);
-    const d = e && e.members?.length ? 1 + Math.max(...e.members.map((m) => depth(m, stack))) : 0;
+    const d = e?.members?.length ? 1 + Math.max(...e.members.map((m) => depth(m, stack))) : Number(e?.kind === 'collection');
     stack.delete(id);
     depthCache.set(id, d);
     return d;
   };
-  const columns = [graph.behaviors.map((b) => b.id)];
-  for (const e of graph.entities) (columns[1 + depth(e.id)] ||= []).push(e.id);
+  const entityColumns = [];
+  for (const e of graph.entities) (entityColumns[depth(e.id)] ||= []).push(e.id);
+  const columns = [...entityColumns.filter(Boolean).reverse(), graph.behaviors.map((b) => b.id)];
   const SPACING_Y = 250;
   const SPACING_X = 330;
-  const tallest = Math.max(1, ...columns.map((c) => c?.length || 0));
+  const tallest = Math.max(1, ...columns.map((c) => c.length));
   const pos = {};
   columns.forEach((col, ci) => {
-    if (!col) return;
     const offset = ((tallest - col.length) * SPACING_Y) / 2;
     col.forEach((id, ri) => (pos[id] = { x: ci * SPACING_X, y: offset + ri * SPACING_Y }));
   });

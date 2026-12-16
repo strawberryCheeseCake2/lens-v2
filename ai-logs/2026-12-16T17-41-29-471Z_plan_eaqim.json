@@ -1,0 +1,755 @@
+{
+  "task": "plan",
+  "timestamp": "2026-12-16T17:40:57.524Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적인 파티클 애니메이션 만들어줘",
+    "preset_count": "2"
+  },
+  "system": "You design procedural artworks that will be rendered with p5.js. You do not write the final artwork here. You design its semantic structure: what exists in it and what happens to it, so that a person can read, edit, recombine, and approve the design before it is generated.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## Palette and presets\n\nThe design has two layers.\n\n**Palette**: every material (entity or behavior) designed for this artwork, plus the alternatives between them. A material's content in the palette is its default; materials carry no links, because links belong to presets.\n\n**Alternatives**: each alternative says that the materials in `replaces` can be replaced by the materials in `with`, and `description` says what that change does to the piece. Either side may hold any number of entities and behaviors, mixed: one material for one, several for one, an entity for a behavior, and so on. An alternative with an empty `replaces` is an addition: its `with` materials can be added to a preset without removing anything. `links` lists the links to make when the alternative is applied (`target`: behavior `from` acts on entity `to`; `member`: entity `from` belongs to collection `to`); they may point at materials outside the alternative and are made wherever both ends are in the preset. With empty `links`, the links of the replaced materials are carried over to the incoming materials of the same type.\n\n**Preset**: one complete, coherent artwork structure built from the palette. It lists the entities it uses (with each collection's `members`) and the behaviors it uses (with each behavior's `targets`). Links in a preset only point at entities in that same preset. A preset only assembles materials: their content is always the palette's. The artist loads a preset onto the canvas as a starting point and works on the canvas from there.\n\n## How to design\n\n- Design from scratch for this prompt. There is no catalog of allowed entity kinds or behavior kinds. Name every material in the vocabulary of the prompt's own world, and define it precisely enough that a programmer could implement it without guessing.\n- Interpret the prompt. Ask what it is about: its subject, its mood, the forces or relationships it implies. Let that interpretation decide what exists and how it behaves. A computational technique is a means to express the interpretation; never let a familiar technique stand in for the design.\n- Compose exactly 2 presets. Each one is a different reading of the prompt, complete on its own. Presets may share materials; they differ where their readings differ.\n- Give the palette real alternatives. For each material the presets use, offer between 0 and 3 alternatives that replace it, alone or together with other materials: as many as are worth offering, and none when no alternative would mean something. An alternative may replace any combination of materials with any other combination, crossing between entities and behaviors when that is the better way to express the idea. An alternative changes what the piece says or how it feels, not just a number. A person browsing the palette should find options that steer the artwork somewhere the presets did not go. Additions (alternatives with an empty `replaces`) and materials that stand on their own in the palette are welcome when they are worth offering.\n- Each material must earn its place: it carries meaning, and removing it would change the piece. Use as many as the design needs, while keeping each preset's graph readable by a person.\n- A preset only chooses and links palette materials; it never changes a material's content. When two readings need a material to look, mean, or behave differently, make them two materials in the palette (and, when one can stand in for the other, an alternative between them), each with its own content and thumbnail.\n- Write `appearance` (entities) simply: one to three short sentences in plain language that say what it looks like (shape, color, size, how many) with only the details that define its character. Leave fine-tuning to the implementer. It must still be specific to this entity: vague words like \"organic\" or \"dynamic\" are not an appearance.\n- Write `mechanism` (behaviors) simply: one to three short sentences in plain language that state the rule at its core, what changes in response to what, and only the numbers that define its character. Leave fine-tuning to the implementer. It must still be specific to this behavior: vague words like \"organic\" or \"dynamic\" are not a mechanism.\n- `concept` (top level) states the overall interpretation in two to four sentences. Each preset's `concept` states that preset's reading and how its structure carries it.\n\n## Thumbnail sketches\n\nEvery node carries `thumbnail_code`: a tiny, self-contained p5.js 1.11 sketch in global mode that shows what the node is at a glance, like an icon that moves.\n\n- Define `setup()` and call `createCanvas(160, 160)` in it. Define `draw()` if the thumbnail moves.\n- No external assets, no DOM elements, no `loadX` calls, no libraries other than p5.\n- Keep it simple and readable: roughly 10 to 40 lines.\n- An entity thumbnail draws the thing itself, as it will look in the artwork, isolated on a plain background.\n- A behavior thumbnail shows the change it causes, acting on simple stand-ins for its targets. If the behavior is temporal, animate it. If it responds to the user, simulate the input (for example a cursor that moves on its own) so the response is visible without anyone touching it.\n- Use colors that belong to this artwork, so the thumbnails read as parts of one piece.\n- Return code only, as a string: no Markdown fences, no `<script>` tags.\n",
+  "user": "Design the structure for this artwork:\n\n유기적인 파티클 애니메이션 만들어줘\n",
+  "duration_ms": 31947,
+  "usage": {
+    "input_tokens": 2252,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 2249,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 2249,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 2536,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 4788
+  },
+  "response_id": "resp_08a89c8b0446257b006b22cd2b5e0c87d0b68c8d4b94c80ddd",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_08a89c8b0446257b006b22cd2b5e0c87d0b68c8d4b94c80ddd",
+    "object": "response",
+    "created_at": 1797442859,
+    "completed_at": 1797442889,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_08a89c8b0446257b006b22cd2c641c87d08f9abab2bb35a71b",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"title\": \"살아 있는 밀도\",\n  \"concept\": \"입자 하나는 작은 점이지만, 함께 움직이면 살아 있는 덩어리처럼 보인다. 유기적인 움직임을 두 가지로 읽는다. 하나는 여러 입자가 한 몸처럼 쉬는 숨이고, 다른 하나는 둘로 갈라진 무리가 다시 서로를 받아들이는 흐름이다.\",\n  \"palette\": {\n    \"entities\": [\n      {\n        \"id\": \"spore\",\n        \"name\": \"빛 포자\",\n        \"kind\": \"primitive\",\n        \"description\": \"떨어져 나와도 같은 무리의 일부로 읽히는 작은 빛 입자다.\",\n        \"appearance\": \"짙은 남청색 바탕에 연한 민트색 점 수백 개가 떠 있다. 점의 크기는 화면 짧은 변의 1%보다 작고, 테두리는 없다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background('#111b2c');\\n  randomSeed(8);\\n  noStroke();\\n  for (let i = 0; i < 110; i++) {\\n    fill(167, 242, 205, random(100, 235));\\n    circle(random(18, 142), random(18, 142), random(0.6, 1.6));\\n  }\\n}\"\n      },\n      {\n        \"id\": \"breathing_body\",\n        \"name\": \"숨덩이\",\n        \"kind\": \"collection\",\n        \"description\": \"포자가 하나의 둥근 몸을 이룬다. 중심에서 가장자리로 갈수록 밀도가 옅어져, 윤곽선을 그리지 않아도 몸의 경계가 느껴진다.\",\n        \"appearance\": \"화면 가운데에 민트색 점으로 이루어진 둥근 덩어리가 있다. 중심은 밝고 가장자리는 성기다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background('#111b2c');\\n  randomSeed(12);\\n  noStroke();\\n  for (let i = 0; i < 360; i++) {\\n    const a = random(TAU);\\n    const r = 53 * pow(random(), 0.8);\\n    fill(167, 242, 205, 185 - r);\\n    circle(80 + cos(a) * r, 80 + sin(a) * r, random(0.6, 1.5));\\n  }\\n}\"\n      },\n      {\n        \"id\": \"paired_bloom\",\n        \"name\": \"쌍꽃\",\n        \"kind\": \"collection\",\n        \"description\": \"포자를 두 밀도 중심에 나눠 담되, 두 무리 사이에 작은 틈을 남겨 서로의 움직임을 알아볼 수 있게 한다.\",\n        \"appearance\": \"민트색 점무리 두 개가 화면 가운데에서 왼쪽 위와 오른쪽 아래로 비스듬히 놓인다. 각 무리는 가운데가 조밀하고 바깥으로 갈수록 옅어진다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background('#111b2c');\\n  randomSeed(7);\\n  noStroke();\\n  for (const [x, y] of [[49, 62], [111, 98]]) {\\n    for (let i = 0; i < 170; i++) {\\n      const a = random(TAU);\\n      const r = 31 * pow(random(), 0.8);\\n      fill(167, 242, 205, 180 - r);\\n      circle(x + r * cos(a), y + r * sin(a), random(0.7, 1.6));\\n    }\\n  }\\n}\"\n      }\n    ],\n    \"behaviors\": [\n      {\n        \"id\": \"traveling_breath\",\n        \"name\": \"번지는 숨\",\n        \"tags\": [\"temporal\", \"spatial\"],\n        \"description\": \"한쪽에서 시작한 팽창이 몸을 가로질러 번진다. 기계적으로 커졌다 작아지는 대신, 한 부분이 풀리면 다음 부분이 뒤따른다.\",\n        \"mechanism\": \"기준 위치가 왼쪽인 포자부터 오른쪽인 포자까지 위상에 차이를 두고, 중심으로부터의 거리를 사인파로 바꾼다. 한 호흡은 약 5초이며, 거리 변화는 각 포자의 기준 거리에서 ±20% 이내로 제한한다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  noStroke();\\n}\\nfunction draw() {\\n  background('#111b2c');\\n  randomSeed(12);\\n  const t = millis() * TAU / 5000;\\n  fill('#a7f2cd');\\n  for (let i = 0; i < 310; i++) {\\n    const a = random(TAU), r = 48 * pow(random(), 0.8);\\n    const x = cos(a) * r, y = sin(a) * r;\\n    const s = 1 + 0.2 * sin(t - x / 19);\\n    circle(80 + x * s, 80 + y * s, 1.1);\\n  }\\n}\"\n      },\n      {\n        \"id\": \"pollen_exchange\",\n        \"name\": \"포자 건네기\",\n        \"tags\": [\"temporal\", \"spatial\"],\n        \"description\": \"두 무리가 서서히 가까워지면 일부 포자가 상대에게 건너간다. 다시 멀어졌을 때 두 무리는 원래의 형태를 되찾지만, 구성원은 달라져 있다.\",\n        \"mechanism\": \"두 중심을 약 8초 주기로 비스듬한 중심선 위에서 서로 접근시켰다가 물린다. 가장 가까울 때 각 무리의 마주 보는 가장자리에서 같은 수의 포자를 골라, 양방향이 서로 다른 호를 따라 건너가도록 하고 도착한 무리의 가장자리에 정착시킨다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  noStroke();\\n}\\nfunction draw() {\\n  background('#111b2c');\\n  const p = (millis() % 8000) / 8000;\\n  const d = 37 - 12 * sin(PI * p) ** 2;\\n  randomSeed(7);\\n  fill(167, 242, 205, 170);\\n  for (const side of [-1, 1]) {\\n    for (let i = 0; i < 100; i++) {\\n      const a = random(TAU), r = 19 * pow(random(), 0.8);\\n      circle(80 + side * d + r * cos(a), 80 + side * d * 0.4 + r * sin(a), 1.3);\\n    }\\n  }\\n  fill('#d9ffe7');\\n  for (const side of [-1, 1]) {\\n    for (let j = 0; j < 6; j++) {\\n      const u = (p - 0.28 - j * 0.03) / 0.28;\\n      if (u <= 0 || u >= 1) continue;\\n      const s = side * (1 - 2 * u);\\n      circle(80 + s * (d - 12), 80 + s * d * 0.4 + side * 15 * sin(PI * u), 1.6);\\n    }\\n  }\\n}\"\n      },\n      {\n        \"id\": \"surface_listening\",\n        \"name\": \"살갗의 반응\",\n        \"tags\": [\"spatial\", \"user-interaction\"],\n        \"description\": \"몸은 스스로 숨 쉬는 대신, 관객이 다가온 자리만 조용히 내어 준다.\",\n        \"mechanism\": \"포인터 가까이에 있는 바깥쪽 포자만 포인터에서 멀어지는 방향으로 밀고, 거리가 멀수록 밀림을 줄인다. 포인터가 지나가면 각 포자는 기준 위치로 부드럽게 돌아간다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  noStroke();\\n}\\nfunction draw() {\\n  background('#111b2c');\\n  randomSeed(12);\\n  const t = millis() / 900;\\n  const cx = 80 + 47 * cos(t), cy = 80 + 47 * sin(t);\\n  fill('#a7f2cd');\\n  for (let i = 0; i < 300; i++) {\\n    const a = random(TAU), r = 48 * pow(random(), 0.8);\\n    const x = 80 + r * cos(a), y = 80 + r * sin(a);\\n    const dx = x - cx, dy = y - cy;\\n    const d = max(1, sqrt(dx * dx + dy * dy));\\n    const push = r > 25 ? 14 * max(0, 1 - d / 26) : 0;\\n    circle(x + dx * push / d, y + dy * push / d, 1.2);\\n  }\\n  noFill();\\n  stroke('#fff0cd');\\n  circle(cx, cy, 6);\\n  noStroke();\\n}\"\n      }\n    ],\n    \"alternatives\": [\n      {\n        \"id\": \"from_breath_to_touch\",\n        \"description\": \"스스로 반복하는 호흡을 없애고, 관객이 다가갈 때만 살짝 움푹해지는 몸으로 바꾼다.\",\n        \"replaces\": [\"traveling_breath\"],\n        \"with\": [\"surface_listening\"],\n        \"links\": []\n      }\n    ]\n  },\n  \"presets\": [\n    {\n      \"id\": \"one_body\",\n      \"name\": \"한 몸의 숨\",\n      \"concept\": \"포자가 하나의 몸을 이룬다. 팽창과 수축이 왼쪽에서 오른쪽으로 번지는 동안 중심의 밀도는 유지되어, 전체가 한 번에 맥박치는 대신 숨이 몸 안을 지나가는 듯하다.\",\n      \"entities\": [\n        {\"id\": \"spore\", \"members\": []},\n        {\"id\": \"breathing_body\", \"members\": [\"spore\"]}\n      ],\n      \"behaviors\": [\n        {\"id\": \"traveling_breath\", \"targets\": [\"breathing_body\"]}\n      ]\n    },\n    {\n      \"id\": \"two_blooms\",\n      \"name\": \"서로를 건너는 꽃\",\n      \"concept\": \"두 무리는 합쳐지지 않는다. 가까워지는 짧은 순간에만 서로 포자를 건네고 다시 물러나면서, 모양보다 관계가 살아 움직이는 장면을 만든다.\",\n      \"entities\": [\n        {\"id\": \"spore\", \"members\": []},\n        {\"id\": \"paired_bloom\", \"members\": [\"spore\"]}\n      ],\n      \"behaviors\": [\n        {\"id\": \"pollen_exchange\", \"targets\": [\"paired_bloom\"]}\n      ]\n    }\n  ]\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "plan",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "concept",
+            "palette",
+            "presets"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "concept": {
+              "type": "string"
+            },
+            "palette": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "entities",
+                "behaviors",
+                "alternatives"
+              ],
+              "properties": {
+                "entities": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name",
+                      "kind",
+                      "description",
+                      "appearance",
+                      "thumbnail_code"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "primitive",
+                          "collection"
+                        ]
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What this entity is and what it means in the piece."
+                      },
+                      "appearance": {
+                        "type": "string",
+                        "description": "What it looks like, in one to three plain sentences."
+                      },
+                      "thumbnail_code": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "behaviors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name",
+                      "tags",
+                      "description",
+                      "mechanism",
+                      "thumbnail_code"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "temporal",
+                            "spatial",
+                            "stylistic",
+                            "user-interaction"
+                          ]
+                        }
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What this behavior does and what it means in the piece."
+                      },
+                      "mechanism": {
+                        "type": "string",
+                        "description": "How it works, in one to three plain sentences."
+                      },
+                      "thumbnail_code": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "alternatives": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "description",
+                      "replaces",
+                      "with",
+                      "links"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What this replacement changes in the piece."
+                      },
+                      "replaces": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Palette material ids (entities and/or behaviors) taken out. Empty for an addition."
+                      },
+                      "with": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Palette material ids (entities and/or behaviors) put in."
+                      },
+                      "links": {
+                        "type": "array",
+                        "description": "Links to make when this alternative is applied. Empty = carry over the links of the replaced materials.",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "kind",
+                            "from",
+                            "to"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "target",
+                                "member"
+                              ],
+                              "description": "target: behavior `from` acts on entity `to`. member: entity `from` is a member of collection `to`."
+                            },
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "presets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "name",
+                  "concept",
+                  "entities",
+                  "behaviors"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "concept": {
+                    "type": "string"
+                  },
+                  "entities": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "members"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Palette entity id."
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Entity ids in this preset; empty unless a collection."
+                        }
+                      }
+                    }
+                  },
+                  "behaviors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "targets"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Palette behavior id."
+                        },
+                        "targets": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Entity ids in this preset."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 2252,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2249,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 2249,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 2536,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 4788
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "title": "살아 있는 밀도",
+    "concept": "입자 하나는 작은 점이지만, 함께 움직이면 살아 있는 덩어리처럼 보인다. 유기적인 움직임을 두 가지로 읽는다. 하나는 여러 입자가 한 몸처럼 쉬는 숨이고, 다른 하나는 둘로 갈라진 무리가 다시 서로를 받아들이는 흐름이다.",
+    "palette": {
+      "entities": [
+        {
+          "id": "spore",
+          "name": "빛 포자",
+          "kind": "primitive",
+          "description": "떨어져 나와도 같은 무리의 일부로 읽히는 작은 빛 입자다.",
+          "appearance": "짙은 남청색 바탕에 연한 민트색 점 수백 개가 떠 있다. 점의 크기는 화면 짧은 변의 1%보다 작고, 테두리는 없다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#111b2c');\n  randomSeed(8);\n  noStroke();\n  for (let i = 0; i < 110; i++) {\n    fill(167, 242, 205, random(100, 235));\n    circle(random(18, 142), random(18, 142), random(0.6, 1.6));\n  }\n}"
+        },
+        {
+          "id": "breathing_body",
+          "name": "숨덩이",
+          "kind": "collection",
+          "description": "포자가 하나의 둥근 몸을 이룬다. 중심에서 가장자리로 갈수록 밀도가 옅어져, 윤곽선을 그리지 않아도 몸의 경계가 느껴진다.",
+          "appearance": "화면 가운데에 민트색 점으로 이루어진 둥근 덩어리가 있다. 중심은 밝고 가장자리는 성기다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#111b2c');\n  randomSeed(12);\n  noStroke();\n  for (let i = 0; i < 360; i++) {\n    const a = random(TAU);\n    const r = 53 * pow(random(), 0.8);\n    fill(167, 242, 205, 185 - r);\n    circle(80 + cos(a) * r, 80 + sin(a) * r, random(0.6, 1.5));\n  }\n}"
+        },
+        {
+          "id": "paired_bloom",
+          "name": "쌍꽃",
+          "kind": "collection",
+          "description": "포자를 두 밀도 중심에 나눠 담되, 두 무리 사이에 작은 틈을 남겨 서로의 움직임을 알아볼 수 있게 한다.",
+          "appearance": "민트색 점무리 두 개가 화면 가운데에서 왼쪽 위와 오른쪽 아래로 비스듬히 놓인다. 각 무리는 가운데가 조밀하고 바깥으로 갈수록 옅어진다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#111b2c');\n  randomSeed(7);\n  noStroke();\n  for (const [x, y] of [[49, 62], [111, 98]]) {\n    for (let i = 0; i < 170; i++) {\n      const a = random(TAU);\n      const r = 31 * pow(random(), 0.8);\n      fill(167, 242, 205, 180 - r);\n      circle(x + r * cos(a), y + r * sin(a), random(0.7, 1.6));\n    }\n  }\n}"
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "traveling_breath",
+          "name": "번지는 숨",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "한쪽에서 시작한 팽창이 몸을 가로질러 번진다. 기계적으로 커졌다 작아지는 대신, 한 부분이 풀리면 다음 부분이 뒤따른다.",
+          "mechanism": "기준 위치가 왼쪽인 포자부터 오른쪽인 포자까지 위상에 차이를 두고, 중심으로부터의 거리를 사인파로 바꾼다. 한 호흡은 약 5초이며, 거리 변화는 각 포자의 기준 거리에서 ±20% 이내로 제한한다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#111b2c');\n  randomSeed(12);\n  const t = millis() * TAU / 5000;\n  fill('#a7f2cd');\n  for (let i = 0; i < 310; i++) {\n    const a = random(TAU), r = 48 * pow(random(), 0.8);\n    const x = cos(a) * r, y = sin(a) * r;\n    const s = 1 + 0.2 * sin(t - x / 19);\n    circle(80 + x * s, 80 + y * s, 1.1);\n  }\n}"
+        },
+        {
+          "id": "pollen_exchange",
+          "name": "포자 건네기",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "두 무리가 서서히 가까워지면 일부 포자가 상대에게 건너간다. 다시 멀어졌을 때 두 무리는 원래의 형태를 되찾지만, 구성원은 달라져 있다.",
+          "mechanism": "두 중심을 약 8초 주기로 비스듬한 중심선 위에서 서로 접근시켰다가 물린다. 가장 가까울 때 각 무리의 마주 보는 가장자리에서 같은 수의 포자를 골라, 양방향이 서로 다른 호를 따라 건너가도록 하고 도착한 무리의 가장자리에 정착시킨다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#111b2c');\n  const p = (millis() % 8000) / 8000;\n  const d = 37 - 12 * sin(PI * p) ** 2;\n  randomSeed(7);\n  fill(167, 242, 205, 170);\n  for (const side of [-1, 1]) {\n    for (let i = 0; i < 100; i++) {\n      const a = random(TAU), r = 19 * pow(random(), 0.8);\n      circle(80 + side * d + r * cos(a), 80 + side * d * 0.4 + r * sin(a), 1.3);\n    }\n  }\n  fill('#d9ffe7');\n  for (const side of [-1, 1]) {\n    for (let j = 0; j < 6; j++) {\n      const u = (p - 0.28 - j * 0.03) / 0.28;\n      if (u <= 0 || u >= 1) continue;\n      const s = side * (1 - 2 * u);\n      circle(80 + s * (d - 12), 80 + s * d * 0.4 + side * 15 * sin(PI * u), 1.6);\n    }\n  }\n}"
+        },
+        {
+          "id": "surface_listening",
+          "name": "살갗의 반응",
+          "tags": [
+            "spatial",
+            "user-interaction"
+          ],
+          "description": "몸은 스스로 숨 쉬는 대신, 관객이 다가온 자리만 조용히 내어 준다.",
+          "mechanism": "포인터 가까이에 있는 바깥쪽 포자만 포인터에서 멀어지는 방향으로 밀고, 거리가 멀수록 밀림을 줄인다. 포인터가 지나가면 각 포자는 기준 위치로 부드럽게 돌아간다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#111b2c');\n  randomSeed(12);\n  const t = millis() / 900;\n  const cx = 80 + 47 * cos(t), cy = 80 + 47 * sin(t);\n  fill('#a7f2cd');\n  for (let i = 0; i < 300; i++) {\n    const a = random(TAU), r = 48 * pow(random(), 0.8);\n    const x = 80 + r * cos(a), y = 80 + r * sin(a);\n    const dx = x - cx, dy = y - cy;\n    const d = max(1, sqrt(dx * dx + dy * dy));\n    const push = r > 25 ? 14 * max(0, 1 - d / 26) : 0;\n    circle(x + dx * push / d, y + dy * push / d, 1.2);\n  }\n  noFill();\n  stroke('#fff0cd');\n  circle(cx, cy, 6);\n  noStroke();\n}"
+        }
+      ],
+      "alternatives": [
+        {
+          "id": "from_breath_to_touch",
+          "description": "스스로 반복하는 호흡을 없애고, 관객이 다가갈 때만 살짝 움푹해지는 몸으로 바꾼다.",
+          "replaces": [
+            "traveling_breath"
+          ],
+          "with": [
+            "surface_listening"
+          ],
+          "links": []
+        }
+      ]
+    },
+    "presets": [
+      {
+        "id": "one_body",
+        "name": "한 몸의 숨",
+        "concept": "포자가 하나의 몸을 이룬다. 팽창과 수축이 왼쪽에서 오른쪽으로 번지는 동안 중심의 밀도는 유지되어, 전체가 한 번에 맥박치는 대신 숨이 몸 안을 지나가는 듯하다.",
+        "entities": [
+          {
+            "id": "spore",
+            "members": []
+          },
+          {
+            "id": "breathing_body",
+            "members": [
+              "spore"
+            ]
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "traveling_breath",
+            "targets": [
+              "breathing_body"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "two_blooms",
+        "name": "서로를 건너는 꽃",
+        "concept": "두 무리는 합쳐지지 않는다. 가까워지는 짧은 순간에만 서로 포자를 건네고 다시 물러나면서, 모양보다 관계가 살아 움직이는 장면을 만든다.",
+        "entities": [
+          {
+            "id": "spore",
+            "members": []
+          },
+          {
+            "id": "paired_bloom",
+            "members": [
+              "spore"
+            ]
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "pollen_exchange",
+            "targets": [
+              "paired_bloom"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "app_meta": {
+    "label": "Design structure"
+  },
+  "app_state": {
+    "prompt": "유기적인 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "흐름의 살결",
+      "concept": "작은 입자들이 잠시 같은 움직임을 공유할 때, 화면에 살아 있는 몸의 윤곽이 생긴다. 한 버전에서는 입자들이 함께 숨 쉬고, 다른 버전에서는 서로 스쳐 지나가며 흐름의 결을 드러낸다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "seed",
+            "name": "씨알",
+            "kind": "primitive",
+            "description": "하나의 몸을 이루기도 하고 각자의 길을 가기도 하는 가장 작은 단위다.",
+            "appearance": "짙은 남색 바탕 위에 지름 2~5픽셀의 옅은 청록색 타원이 떠 있다. 타원은 한쪽으로 살짝 길다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101f2b');\n  randomSeed(6);\n  noStroke();\n  fill('#a3ded0');\n  for (let i = 0; i < 28; i++) {\n    let d = random(2, 5);\n    ellipse(random(40, 120), random(45, 115), d * 1.4, d);\n  }\n}"
+          },
+          {
+            "id": "membrane",
+            "name": "숨막",
+            "kind": "collection",
+            "description": "씨알이 하나의 닫힌 껍질을 공유하는 무리다. 안과 밖은 선이 아니라 입자가 모인 자리로 구분된다.",
+            "appearance": "씨알 수백 개가 폭이 고르지 않은 둥근 띠를 이룬다. 가운데는 비어 있고 테두리에는 연결선이 없다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101f2b');\n  randomSeed(3);\n  noStroke();\n  fill('#a3ded0');\n  for (let i = 0; i < 320; i++) {\n    let a = random(TWO_PI);\n    let r = 47 + 5 * sin(3 * a) + random(-6, 6);\n    ellipse(80 + r * cos(a), 80 + r * sin(a), 2.8, 1.9);\n  }\n}"
+          },
+          {
+            "id": "pore",
+            "name": "빈 숨구멍",
+            "kind": "primitive",
+            "description": "흐름을 끌어당기지 않고 옆으로 비켜 보내는 빈자리다.",
+            "appearance": "느슨한 황토빛 점들이 작은 타원의 가장자리를 둘러싼다. 타원 안은 바탕과 같은 짙은 남색이다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101f2b');\n  noStroke();\n  fill('#c18c64');\n  for (let i = 0; i < 22; i++) {\n    let a = i * TWO_PI / 22;\n    ellipse(80 + 35 * cos(a), 80 + 25 * sin(a), 2.5);\n  }\n}"
+          },
+          {
+            "id": "entity_1",
+            "name": "",
+            "description": "",
+            "thumbnail_code": "",
+            "kind": "primitive",
+            "appearance": ""
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "breath",
+            "name": "한 몸의 호흡",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "같은 띠에 속한 씨알들이 벌어졌다 좁아진다. 막의 부위마다 박자가 조금씩 어긋나 단단한 고리처럼 보이지 않는다.",
+            "mechanism": "각 씨알에 띠를 따라 도는 초기 각도와 고정된 반지름 편차를 준다. 약 6초 주기로 띠의 반지름을 늘렸다 줄이되, 중심에서 본 방향에 따라 호흡의 위상을 조금씩 늦춘다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(7);\n  for (let i = 0; i < 250; i++) grains.push([random(TWO_PI), random(-5, 5)]);\n  noStroke();\n}\nfunction draw() {\n  background('#101f2b');\n  fill('#a3ded0');\n  let t = millis() / 1000;\n  for (let [a0, w] of grains) {\n    let a = a0 + t * 0.16;\n    let r = 46 + w + 5 * sin(3 * a) + 10 * sin(TWO_PI * t / 6 + cos(a));\n    ellipse(80 + r * cos(a), 80 + r * sin(a), 2.6, 1.8);\n  }\n}"
+          },
+          {
+            "id": "drift",
+            "name": "엇갈리는 물결",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "씨알이 느슨한 물살을 따라 헤엄친다. 가까운 입자들은 잠시 같은 쪽으로 휘지만 하나의 몸으로 묶이지 않는다.",
+            "mechanism": "화면에 흩뿌린 씨알마다 위치와 시간에 따라 부드럽게 변하는 방향장을 읽고, 현재 속도를 그 방향으로 조금씩 돌린다. 화면 밖으로 나간 씨알은 반대편에서 같은 속도로 들어온다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(9);\n  for (let i = 0; i < 110; i++) grains.push({x:random(160), y:random(160), a:0});\n}\nfunction draw() {\n  background('#101f2b');\n  let t = millis() / 1000;\n  stroke('#a3ded0');\n  strokeWeight(2);\n  for (let g of grains) {\n    let a = 5 * noise(g.x / 65, g.y / 65, t / 6) - 2.5;\n    g.a += 0.08 * sin(a - g.a);\n    let x = cos(g.a), y = sin(g.a);\n    g.x = (g.x + x + 160) % 160;\n    g.y = (g.y + y + 160) % 160;\n    line(g.x - x, g.y - y, g.x + x, g.y + y);\n  }\n}"
+          },
+          {
+            "id": "afterglow",
+            "name": "물살의 잔광",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "이미 떠난 씨알의 자리가 잠시 남아 눈에 보이지 않는 물살을 드러낸다.",
+            "mechanism": "씨알의 최근 위치를 짧은 꼬리로 그린다. 꼬리는 오래된 쪽부터 어둡게 하고, 화면 경계를 넘어 다시 들어온 순간에는 꼬리를 끊는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101f2b');\n  let t = millis() / 1000;\n  for (let j = 0; j < 3; j++) {\n    for (let k = 15; k >= 0; k--) {\n      let a = t * 1.8 + j * TWO_PI / 3 - k * 0.045;\n      fill(163, 222, 208, 250 - 16 * k);\n      ellipse(80 + 52 * cos(a), 80 + 28 * sin(2 * a), k === 0 ? 4 : 2);\n    }\n  }\n}"
+          },
+          {
+            "id": "skirt",
+            "name": "빈자리 돌아가기",
+            "tags": [
+              "spatial",
+              "temporal"
+            ],
+            "description": "비어 있는 숨구멍이 흐름을 두 갈래로 가른다. 남는 것은 발광 궤적이 아니라 아무것도 통과하지 않는 자리다.",
+            "mechanism": "숨구멍 가까이에서 안쪽으로 향하는 씨알의 속도를 타원 가장자리에 접하는 방향으로 돌린다. 씨알이 타원 안에 들어가면 가장자리로 되돌리고, 멀어지면 원래 물살에 맡긴다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101f2b');\n  fill('#c18c64');\n  for (let i = 0; i < 22; i++) {\n    let a = i * TWO_PI / 22;\n    circle(80 + 28 * cos(a), 80 + 20 * sin(a), 2);\n  }\n  fill('#a3ded0');\n  for (let i = 0; i < 56; i++) {\n    let x = (i * 47 + millis() / 27) % 160;\n    let lane = i % 8 - 3.5;\n    let bend = 22 * exp(-sq((x - 80) / 35));\n    ellipse(x, 80 + lane * 9 + Math.sign(lane) * bend, 3.5, 2);\n  }\n}"
+          },
+          {
+            "id": "behavior_1",
+            "name": "반짝반짝 빛나는 파티클",
+            "description": "물살을 타는 씨알이 저마다 다른 순간에 청록빛으로 반짝인다. 희미한 잔광 띠 위로 작은 빛점들이 번갈아 떠올라 흐름의 결을 드러낸다.",
+            "thumbnail_code": "",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "mechanism": "씨알마다 다음 반짝임까지의 간격을 무작위로 정하고, 그때가 되면 평소 밝기에서 빠르게 밝아졌다가 약 0.4초에 걸쳐 돌아온다. 반짝임은 씨알 타원의 불투명도에만 적용해 움직임과 잔광은 그대로 둔다."
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "quiet_pore",
+            "description": "물살이 지나간 자리에 빛을 남기는 대신, 물살이 한 번도 닿지 않는 빈자리를 만든다.",
+            "replaces": [
+              "afterglow"
+            ],
+            "with": [
+              "pore",
+              "skirt"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "skirt",
+                "to": "pore"
+              },
+              {
+                "kind": "target",
+                "from": "skirt",
+                "to": "seed"
+              }
+            ]
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "shared_breath",
+          "name": "함께 쉬는 숨",
+          "concept": "화면 중앙의 비어 있는 공간을 씨알의 띠가 감싼다. 씨알은 띠를 따라 천천히 돌고, 호흡은 한쪽에서 다른 쪽으로 번져 윤곽이 고정되지 않는다.",
+          "entities": [
+            {
+              "id": "seed",
+              "members": []
+            },
+            {
+              "id": "membrane",
+              "members": [
+                "seed"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "breath",
+              "targets": [
+                "membrane"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "passing_water",
+          "name": "스쳐 가는 물살",
+          "concept": "화면 전체에 씨알을 펼쳐 놓는다. 잠깐 같은 방향으로 휘어진 잔광들이 띠를 이루지만, 씨알들이 흩어지면 그 띠도 사라진다.",
+          "entities": [
+            {
+              "id": "seed",
+              "members": []
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "drift",
+              "targets": [
+                "seed"
+              ]
+            },
+            {
+              "id": "afterglow",
+              "targets": [
+                "seed"
+              ]
+            }
+          ]
+        }
+      ],
+      "canvas": {
+        "id": "canvas",
+        "name": "Canvas",
+        "concept": "화면 중앙의 비어 있는 공간을 씨알의 띠가 감싼다. 씨알은 띠를 따라 천천히 돌고, 호흡은 한쪽에서 다른 쪽으로 번져 윤곽이 고정되지 않는다.",
+        "from": "shared_breath",
+        "entities": [
+          {
+            "id": "seed",
+            "members": []
+          },
+          {
+            "id": "membrane",
+            "members": [
+              "seed"
+            ]
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "breath",
+            "targets": [
+              "membrane"
+            ]
+          }
+        ]
+      }
+    },
+    "outputs": {
+      "canvas": {
+        "code": "// [seed] 씨알\nclass Seed {\n  constructor(count) {\n    this.angle = random(TWO_PI);\n    this.offset = (random() + random() - 1) * 25;\n    this.size = random(2.6, 5);\n    this.tilt = random(-0.35, 0.35);\n    this.alpha = random(105, 235);\n  }\n  paint(theta, radius) {\n    push();\n    translate(radius * cos(theta), radius * sin(theta));\n    rotate(theta + HALF_PI + this.tilt);\n    fill(166, 232, 218, this.alpha);\n    ellipse(0, 0, this.size, this.size * 0.78);\n    pop();\n  }\n}\n\n// [membrane] 숨막\nclass Membrane {\n  constructor(count) {\n    this.seeds = Array.from({length: count}, () => new Seed());\n  }\n  paint(time) {\n    push();\n    translate(width / 2, height / 2);\n    for (const seed of this.seeds) {\n      const theta = seed.angle + time * 0.105;\n      const bandWidth = 1 + 0.33 * sin(3 * theta + 0.7) + 0.16 * cos(5 * theta - 0.4);\n      const contour = 221 + 9 * cos(2 * theta - 0.6) + 5 * sin(3 * theta + 0.5);\n      seed.paint(theta, contour + seed.offset * bandWidth + breath(time, theta));\n    }\n    pop();\n  }\n}\n\n// [breath] 한 몸의 호흡\nfunction breath(time, theta) {\n  // A continuous directional delay: the left side inhales before the right.\n  const delay = 0.66 * (1 + cos(theta - 0.24));\n  return 18 * sin(TWO_PI * (time - delay) / 6);\n}\n\nlet membrane;\nlet startTime;\n\nfunction setup() {\n  createCanvas(800, 800);\n  noStroke();\n  randomSeed(74);\n  membrane = new Membrane(740);\n  startTime = millis();\n}\n\nfunction draw() {\n  background(8, 15, 32);\n  membrane.paint((millis() - startTime) / 1000);\n}",
+        "notes": "옅은 청록색 씨알 740개가 빈 중심을 둘러싸고 천천히 회전합니다. 약 6초마다 왼쪽에서 시작된 호흡이 오른쪽으로 번지며 띠의 윤곽을 바꿉니다. 별도 조작 없이 재생됩니다."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "canvas": {
+        "breath": {
+          "x": 0,
+          "y": 0
+        },
+        "seed": {
+          "x": 339.05263157894734,
+          "y": 216.25730994152045
+        },
+        "membrane": {
+          "x": 660,
+          "y": 0
+        }
+      }
+    },
+    "lens": null
+  }
+}

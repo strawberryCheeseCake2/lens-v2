@@ -48,15 +48,16 @@ export const EntityNode = memo(function EntityNode({ data, selected }) {
   return (
     <div key={warn ? flashKey : 'n'} className={`node entity ${selected ? 'selected' : ''} ${warnClass(warn)} ${lens ? `lens-${lens}` : ''}`}>
       <Warn warn={warn} />
-      <Handle type="target" position={Position.Left} />
+      <Handle id="member" type="target" position={Position.Right} style={{ top: '60%' }} />
+      <Handle id="behavior" type="target" position={Position.Right} style={{ top: '40%' }} />
       <div className="node-kind">
         {item.kind === 'collection' ? 'collection' : 'entity'}
         <Badges alts={alts} />
       </div>
       <Thumb code={item.thumbnail_code} busy={busy} />
       <div className="node-name">{item.name || item.id}</div>
-      {item.kind === 'collection' && <div className="node-sub">{item.members.length} member(s)</div>}
-      <Handle type="source" position={Position.Right} />
+      {item.kind === 'collection' && <div className="node-sub">{item.members.length} member {item.members.length === 1 ? 'type' : 'types'}</div>}
+      <Handle type="source" position={Position.Left} />
     </div>
   );
 });
@@ -79,7 +80,7 @@ export const BehaviorNode = memo(function BehaviorNode({ data, selected }) {
           </span>
         ))}
       </div>
-      <Handle type="source" position={Position.Right} />
+      <Handle type="source" position={Position.Left} />
     </div>
   );
 });
@@ -89,11 +90,16 @@ export const GhostNode = memo(function GhostNode({ data }) {
   const { item, lens } = data;
   return (
     <div className={`node ghost ${item.type} ${lens === 'on' ? 'ghost-on' : ''}`} title="Proposed by this lens; added only if you apply it">
-      <Handle type="target" position={Position.Left} isConnectable={false} />
+      {item.type === 'entity' && (
+        <>
+          <Handle id="member" type="target" position={Position.Right} style={{ top: '60%' }} isConnectable={false} />
+          <Handle id="behavior" type="target" position={Position.Right} style={{ top: '40%' }} isConnectable={false} />
+        </>
+      )}
       <div className="node-kind">+ new {item.type}</div>
       <div className="node-name">{item.name}</div>
       {item.summary && <div className="node-sub">{item.summary}</div>}
-      <Handle type="source" position={Position.Right} isConnectable={false} />
+      <Handle type="source" position={Position.Left} isConnectable={false} />
     </div>
   );
 });

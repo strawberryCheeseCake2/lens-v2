@@ -13,6 +13,7 @@ function buildEdges(plan) {
         id: `t|${b.id}|${t}`,
         source: b.id,
         target: t,
+        targetHandle: 'behavior',
         className: 'edge-target',
         markerEnd: { type: MarkerType.ArrowClosed },
       });
@@ -22,14 +23,14 @@ function buildEdges(plan) {
         id: `m|${m}|${e.id}`,
         source: m,
         target: e.id,
+        targetHandle: 'member',
         className: 'edge-member',
         markerEnd: { type: MarkerType.Arrow },
       });
   return edges;
 }
 
-// Nodes a lens card would add (not in the structure yet): faint, not selectable, placed beside the nodes they link to
-// (behaviors to the left, entities to the right), or right of the graph when they link to nothing there.
+// Proposed nodes sit beside their links, following the same directions as the real graph.
 function ghostNodes(ghost, real, highlight) {
   if (!ghost?.nodes?.length) return [];
   const pos = new Map(real.map((n) => [n.id, n.position]));
@@ -44,9 +45,15 @@ function ghostNodes(ghost, real, highlight) {
   };
   for (const p of pos.values()) taken.push(p);
   return ghost.nodes.map((g) => {
-    const linked = ghost.links.flatMap((l) => (l.from === g.id ? [l.to] : l.to === g.id ? [l.from] : [])).filter((id) => pos.has(id));
+    const linked = ghost.links.flatMap((link) => {
+      const outgoing = link.from === g.id;
+      if (!outgoing && link.to !== g.id) return [];
+      const other = pos.get(outgoing ? link.to : link.from);
+      if (!other) return [];
+      return [{ x: other.x + (outgoing ? 240 : -240), y: other.y }];
+    });
     const anchor = linked.length
-      ? { x: linked.reduce((a, id) => a + pos.get(id).x, 0) / linked.length + (g.type === 'behavior' ? -240 : 240), y: linked.reduce((a, id) => a + pos.get(id).y, 0) / linked.length }
+      ? { x: g.type === 'behavior' ? Math.max(...linked.map((p) => p.x)) : linked.reduce((a, p) => a + p.x, 0) / linked.length, y: linked.reduce((a, p) => a + p.y, 0) / linked.length }
       : { x: maxX + 260, y: minY };
     return {
       id: g.id,
@@ -66,6 +73,7 @@ function ghostEdges(ghost) {
     id: `ghost|${l.kind}|${l.from}|${l.to}`,
     source: l.from,
     target: l.to,
+    targetHandle: l.kind === 'target' ? 'behavior' : 'member',
     className: 'edge-ghost',
     selectable: false,
     deletable: false,
@@ -117,8 +125,12 @@ export default function GraphView({ graph: plan, badges, warnings, highlight, gh
   const mountedLayout = useRef(layoutVersion);
   useEffect(() => {
     if (layoutVersion === mountedLayout.current) return;
+    mountedLayout.current = layoutVersion;
     const layout = autoLayout(plan);
-    setNodes((prev) => prev.map((n) => ({ ...n, position: layout[n.id] || n.position })));
+    setNodes((prev) => {
+      const real = prev.filter((n) => n.type !== 'ghost').map((n) => ({ ...n, position: layout[n.id] || n.position }));
+      return [...real, ...ghostNodes(ghost, real, highlight)];
+    });
     const t = setTimeout(() => fitView({ padding: 0.15, duration: 300 }), 120);
     return () => clearTimeout(t);
   }, [layoutVersion]);
