@@ -1,0 +1,909 @@
+{
+  "task": "plan",
+  "timestamp": "2026-12-15T11:09:36.467Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "미디어 아트를 만들건데, 공연장에서 프로젝션으로 보여지는 미디어 아트를 만들거다. 곡 제목은 막스리히터의 사계. 그리고 미디어 아트의 주제는 곡의 장에 맞는 계절의 변화를 줄것이다. 계절과 곡에 맞게 실시간으로 변화하는 미디어 아트를 만들어줘. 추상적으로 말고 이해할 수 있는 썸네일 이미지로 제공해줘.",
+    "preset_count": "2"
+  },
+  "system": "You design procedural artworks that will be rendered with p5.js. You do not write the final artwork here. You design its semantic structure: what exists in it and what happens to it, so that a person can read, edit, recombine, and approve the design before it is generated.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## Palette and presets\n\nThe design has two layers.\n\n**Palette**: every material (entity or behavior) designed for this artwork, plus the alternatives between them. A material's content in the palette is its default; materials carry no links, because links belong to presets.\n\n**Alternatives**: each alternative says that the materials in `replaces` can be replaced by the materials in `with`, and `description` says what that change does to the piece. Either side may hold any number of entities and behaviors, mixed: one material for one, several for one, an entity for a behavior, and so on. An alternative with an empty `replaces` is an addition: its `with` materials can be added to a preset without removing anything. `links` lists the links to make when the alternative is applied (`target`: behavior `from` acts on entity `to`; `member`: entity `from` belongs to collection `to`); they may point at materials outside the alternative and are made wherever both ends are in the preset. With empty `links`, the links of the replaced materials are carried over to the incoming materials of the same type.\n\n**Preset**: one complete, coherent artwork structure built from the palette. It lists the entities it uses (with each collection's `members`) and the behaviors it uses (with each behavior's `targets`). Links in a preset only point at entities in that same preset. A preset only assembles materials: their content is always the palette's. The artist loads a preset onto the canvas as a starting point and works on the canvas from there.\n\n## How to design\n\n- Design from scratch for this prompt. There is no catalog of allowed entity kinds or behavior kinds. Name every material in the vocabulary of the prompt's own world, and define it precisely enough that a programmer could implement it without guessing.\n- Interpret the prompt. Ask what it is about: its subject, its mood, the forces or relationships it implies. Let that interpretation decide what exists and how it behaves. A computational technique is a means to express the interpretation; never let a familiar technique stand in for the design.\n- Compose exactly 2 presets. Each one is a different reading of the prompt, complete on its own. Presets may share materials; they differ where their readings differ.\n- Give the palette real alternatives. For each material the presets use, offer between 0 and 3 alternatives that replace it, alone or together with other materials: as many as are worth offering, and none when no alternative would mean something. An alternative may replace any combination of materials with any other combination, crossing between entities and behaviors when that is the better way to express the idea. An alternative changes what the piece says or how it feels, not just a number. A person browsing the palette should find options that steer the artwork somewhere the presets did not go. Additions (alternatives with an empty `replaces`) and materials that stand on their own in the palette are welcome when they are worth offering.\n- Each material must earn its place: it carries meaning, and removing it would change the piece. Use as many as the design needs, while keeping each preset's graph readable by a person.\n- A preset only chooses and links palette materials; it never changes a material's content. When two readings need a material to look, mean, or behave differently, make them two materials in the palette (and, when one can stand in for the other, an alternative between them), each with its own content and thumbnail.\n- Write `appearance` (entities) simply: one to three short sentences in plain language that say what it looks like (shape, color, size, how many) with only the details that define its character. Leave fine-tuning to the implementer. It must still be specific to this entity: vague words like \"organic\" or \"dynamic\" are not an appearance.\n- Write `mechanism` (behaviors) simply: one to three short sentences in plain language that state the rule at its core, what changes in response to what, and only the numbers that define its character. Leave fine-tuning to the implementer. It must still be specific to this behavior: vague words like \"organic\" or \"dynamic\" are not a mechanism.\n- `concept` (top level) states the overall interpretation in two to four sentences. Each preset's `concept` states that preset's reading and how its structure carries it.\n\n## Thumbnail sketches\n\nEvery node carries `thumbnail_code`: a tiny, self-contained p5.js 1.11 sketch in global mode that shows what the node is at a glance, like an icon that moves.\n\n- Define `setup()` and call `createCanvas(160, 160)` in it. Define `draw()` if the thumbnail moves.\n- No external assets, no DOM elements, no `loadX` calls, no libraries other than p5.\n- Keep it simple and readable: roughly 10 to 40 lines.\n- An entity thumbnail draws the thing itself, as it will look in the artwork, isolated on a plain background.\n- A behavior thumbnail shows the change it causes, acting on simple stand-ins for its targets. If the behavior is temporal, animate it. If it responds to the user, simulate the input (for example a cursor that moves on its own) so the response is visible without anyone touching it.\n- Use colors that belong to this artwork, so the thumbnails read as parts of one piece.\n- Return code only, as a string: no Markdown fences, no `<script>` tags.\n",
+  "user": "Design the structure for this artwork:\n\n미디어 아트를 만들건데, 공연장에서 프로젝션으로 보여지는 미디어 아트를 만들거다. 곡 제목은 막스리히터의 사계. 그리고 미디어 아트의 주제는 곡의 장에 맞는 계절의 변화를 줄것이다. 계절과 곡에 맞게 실시간으로 변화하는 미디어 아트를 만들어줘. 추상적으로 말고 이해할 수 있는 썸네일 이미지로 제공해줘.\n",
+  "duration_ms": 53968,
+  "usage": {
+    "input_tokens": 2340,
+    "input_tokens_details": {
+      "cached_tokens": 2225,
+      "cache_write_tokens": 112,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 112,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 3720,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 6060
+  },
+  "response_id": "resp_0fa3cccb0ddbcfa6006b211ff0e69087d0916ef3964b0fefac",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0fa3cccb0ddbcfa6006b211ff0e69087d0916ef3964b0fefac",
+    "object": "response",
+    "created_at": 1797332977,
+    "completed_at": 1797333029,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_0fa3cccb0ddbcfa6006b211ff1acc887d0ad7582749e8396aa",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"title\": \"같은 나무, 네 번의 계절\",\n  \"concept\": \"막스 리히터의 《사계》에 맞춰, 무대 위 같은 나무가 봄꽃을 피우고 여름 잎을 펼쳤다가 가을에 잎을 떨구고 겨울눈을 맞는다. 계절은 실제 연주의 장 경계에 맞춰 바뀌고, 장 안에서는 음악의 강약에 풍경이 실시간으로 반응한다. 하나는 나무 아래에서 올려다보는 풍경이고, 다른 하나는 창 너머로 조용히 바라보는 풍경이다.\",\n  \"palette\": {\n    \"entities\": [\n      {\n        \"id\": \"field_tree\",\n        \"name\": \"들판의 나무\",\n        \"kind\": \"primitive\",\n        \"description\": \"네 계절 내내 같은 자리에 남아 관객이 풍경의 변화를 비교하게 하는 기준점이다. 가지 끝과 가지 사이에 계절 표식을 배치할 자리를 둔다.\",\n        \"appearance\": \"짙은 남색 바탕에 회갈색 나무 한 그루가 크게 서 있다. 굵은 줄기에서 여러 갈래의 가지가 뻗어 있다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background(23, 33, 55);\\n  stroke(171, 148, 128);\\n  strokeCap(ROUND);\\n  strokeWeight(11);\\n  line(80, 144, 80, 59);\\n  strokeWeight(6);\\n  line(80, 106, 39, 66);\\n  line(80, 94, 122, 55);\\n  strokeWeight(3);\\n  line(52, 79, 49, 46);\\n  line(103, 72, 115, 35);\\n  line(80, 66, 66, 29);\\n}\"\n      },\n      {\n        \"id\": \"season_sign\",\n        \"name\": \"가지 위의 계절 표식\",\n        \"kind\": \"primitive\",\n        \"description\": \"한 종류의 반복 오브젝트가 현재 장에 맞는 계절의 모습을 취한다. 썸네일에서는 무대에서 차례로 보일 네 모습을 나란히 비교한다.\",\n        \"appearance\": \"봄은 분홍 꽃잎 다섯 장이 달린 꽃이고, 여름은 밝은 잎맥이 난 초록 잎이다. 가을은 뾰족한 주황 잎이고, 겨울은 흰 눈송이다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background(23, 33, 55);\\n  noStroke();\\n  fill('#f4aac4');\\n  for (let i = 0; i < 5; i++) {\\n    let a = i * TWO_PI / 5;\\n    circle(42 + 11*cos(a), 43 + 11*sin(a), 15);\\n  }\\n  fill('#ffe4a2'); circle(42, 43, 9);\\n  fill('#89cf7b'); ellipse(119, 43, 24, 42);\\n  stroke('#dbefaf'); line(119, 57, 119, 29);\\n  noStroke(); fill('#ed9251');\\n  beginShape();\\n  for (const [x,y] of [[40,93],[47,106],[58,102],[54,115],[63,120],[43,132],[23,120],[32,114],[28,103],[37,106]]) vertex(x,y);\\n  endShape(CLOSE);\\n  stroke('#e4f3ff'); strokeWeight(2);\\n  for (let i = 0; i < 6; i++) {\\n    push(); translate(119, 115); rotate(i * PI/3);\\n    line(0,0,0,-20); line(0,-12,-5,-16); line(0,-12,5,-16);\\n    pop();\\n  }\\n}\"\n      },\n      {\n        \"id\": \"window_frame\",\n        \"name\": \"밤의 창틀\",\n        \"kind\": \"primitive\",\n        \"description\": \"바깥 풍경을 바라보는 실내의 시점을 만든다. 창틀 자체는 계절이나 음량에 반응하지 않는다.\",\n        \"appearance\": \"화면 중앙에 모서리가 둥근 세로로 긴 창이 하나 있다. 두꺼운 먹색 벽과 따뜻한 회색 테두리가 바깥의 남색 하늘을 둘러싼다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  background(16, 20, 32);\\n  fill(23, 33, 55);\\n  stroke(171, 148, 128);\\n  strokeWeight(5);\\n  rect(38, 18, 84, 119, 17);\\n  strokeWeight(9);\\n  strokeCap(SQUARE);\\n  line(32, 139, 128, 139);\\n  noLoop();\\n}\"\n      }\n    ],\n    \"behaviors\": [\n      {\n        \"id\": \"season_cue\",\n        \"name\": \"악장이 여는 계절\",\n        \"tags\": [\"temporal\", \"spatial\", \"stylistic\"],\n        \"description\": \"연주의 구조를 관객이 알아볼 수 있는 풍경의 전환으로 옮긴다. 같은 계절에 속한 여러 악장에서는 계절을 유지한다.\",\n        \"mechanism\": \"공연 전에 실제 연주 순서의 각 악장에 계절을 지정하고, 운영자가 악장 시작에 다음 또는 이전 큐를 보낸다. 계절이 바뀔 때만 기존 표식을 짧게 페이드아웃하고 새 표식을 페이드인한다. 꽃과 초록 잎은 가지에 붙고, 가을 잎은 가지에서 떨어지며, 눈은 나무 위에서 내려온다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n  textAlign(CENTER, CENTER);\\n}\\nfunction draw() {\\n  background('#172137');\\n  let t = millis()/1000, s = floor(t/2)%4, p = t%2/2;\\n  stroke('#ab9480'); strokeWeight(5);\\n  line(80,127,80,58); line(80,88,48,61); line(80,81,112,56);\\n  noStroke();\\n  for(let i=0;i<5;i++) {\\n    let x=47+i*16, y=52+sin(i*1.6)*13;\\n    if(s===0){fill('#f4aac4');for(let j=0;j<5;j++)circle(x+5*cos(j*TWO_PI/5),y+5*sin(j*TWO_PI/5),7);}\\n    if(s===1){fill('#89cf7b');ellipse(x,y,11,23);}\\n    if(s===2){fill('#ed9251');quad(x,y+52*p-8,x+7,y+52*p,x,y+52*p+8,x-7,y+52*p);}\\n    if(s===3){fill('#e4f3ff');circle(x+4*sin(t*3+i),18+(p*91+i*19)%91,5);}\\n  }\\n  fill('#e4f3ff'); textSize(13);\\n  text(['SPRING','SUMMER','AUTUMN','WINTER'][s],80,145);\\n}\"\n      },\n      {\n        \"id\": \"wind_from_music\",\n        \"name\": \"현의 강약이 일으키는 바람\",\n        \"tags\": [\"temporal\", \"spatial\"],\n        \"description\": \"소리가 커질수록 나무와 계절 표식이 함께 움직여 음악이 들판을 통과하는 듯 보인다.\",\n        \"mechanism\": \"공연 콘솔에서 받은 오디오 신호의 단기 음량을 평활화해 바람의 세기로 쓴다. 줄기 밑동은 고정하고 가지 끝만 더 크게 흔들며, 붙은 표식은 가지를 따라가고 떨어지는 잎과 눈은 옆으로 더 멀리 흐른다. 입력이 없으면 움직임은 잔잔한 기본 상태로 돌아간다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160, 160);\\n}\\nfunction draw() {\\n  background('#172137');\\n  let t=millis()/1000;\\n  let loud=(1+sin(t*1.7))/2;\\n  let dx=sin(t*3)*(2+23*loud);\\n  stroke('#ab9480'); strokeWeight(5);\\n  line(80,139,80,98);\\n  line(80,98,80+dx,45);\\n  line(80,96,48+dx,67);\\n  line(80,85,111+dx,55);\\n  noStroke(); fill('#89cf7b');\\n  ellipse(48+dx,62,14,22);\\n  ellipse(80+dx,43,14,22);\\n  ellipse(111+dx,50,14,22);\\n}\"\n      },\n      {\n        \"id\": \"through_window\",\n        \"name\": \"창 너머의 풍경\",\n        \"tags\": [\"spatial\", \"stylistic\"],\n        \"description\": \"무대 전체가 아니라 한 장의 창을 통해 계절을 바라보게 한다.\",\n        \"mechanism\": \"나무를 창 아래쪽에 놓고 가지와 계절 표식을 창 안쪽에서만 보이게 자른다. 창틀은 풍경 위에 그리고, 창 밖의 벽은 무대 전체를 채운다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160,160);\\n  background('#101420');\\n  let c=drawingContext;\\n  c.save();\\n  c.beginPath(); c.roundRect(41,19,78,122,14); c.clip();\\n  background('#172137');\\n  stroke('#ab9480'); strokeWeight(6);\\n  line(80,151,80,69); line(80,107,24,59); line(80,93,135,50);\\n  noStroke(); fill('#f4aac4');\\n  for(let i=0;i<7;i++)circle(27+i*18,61+sin(i)*13,14);\\n  c.restore();\\n  noFill(); stroke('#ab9480'); strokeWeight(4);\\n  rect(41,19,78,122,14);\\n}\"\n      },\n      {\n        \"id\": \"light_from_music\",\n        \"name\": \"소리를 따라 밝아지는 창\",\n        \"tags\": [\"temporal\", \"stylistic\"],\n        \"description\": \"바람 대신 빛이 연주의 강약을 드러낸다. 창틀이 어둡게 남아 바깥 풍경의 밝기 변화가 더 또렷하다.\",\n        \"mechanism\": \"공연 콘솔의 오디오 신호에서 평활화한 단기 음량을 얻어 나무와 계절 표식의 밝기에만 적용한다. 밝기는 빠르게 오르고 천천히 돌아오며, 무음이나 입력 중단 때도 나무와 표식은 보인다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160,160);\\n}\\nfunction draw() {\\n  background('#101420');\\n  let t=millis()/1000;\\n  let v=pow(1-t%2/2,2);\\n  fill('#172137'); stroke('#ab9480'); strokeWeight(4);\\n  rect(39,18,82,124,14);\\n  stroke(106+65*v,96+55*v,89+38*v);\\n  line(80,137,80,61); line(80,102,55,75); line(80,88,105,62);\\n  noStroke(); fill(128+111*v,76+81*v,98+87*v);\\n  circle(55,72,14); circle(80,58,14); circle(105,59,14);\\n}\"\n      },\n      {\n        \"id\": \"season_afterimage\",\n        \"name\": \"가지에 남은 지난 계절\",\n        \"tags\": [\"temporal\", \"stylistic\"],\n        \"description\": \"계절 전환을 교체가 아니라 겹침으로 읽는다. 새 계절이 시작되어도 지난 계절의 흔적이 잠시 남는다.\",\n        \"mechanism\": \"공연 전에 악장별 계절을 지정하고, 운영자가 악장 시작에 다음 또는 이전 큐를 보낸다. 계절이 바뀌면 전환 직전 보였던 표식을 그 자리에 흐린 윤곽으로 남겨 8초 동안 지우면서 새 표식을 즉시 보여 준다. 새 꽃과 여름 잎은 가지에 붙고, 가을 잎은 가지에서 떨어지며, 눈은 위에서 내린다.\",\n        \"thumbnail_code\": \"function setup() {\\n  createCanvas(160,160);\\n}\\nfunction draw() {\\n  background('#172137');\\n  let p=(millis()/1000)%5/5;\\n  stroke('#ab9480'); strokeWeight(5);\\n  line(43,120,117,64);\\n  noFill(); stroke(237,146,81,220*(1-p)); strokeWeight(2);\\n  for(let i=0;i<3;i++) {\\n    let x=58+i*22,y=98-i*17;\\n    quad(x,y-15,x+8,y,x,y+11,x-8,y);\\n  }\\n  noStroke(); fill('#e4f3ff');\\n  for(let i=0;i<6;i++)circle(35+i*18,18+(p*107+i*19)%107,5);\\n}\"\n      }\n    ],\n    \"alternatives\": [\n      {\n        \"id\": \"overlapping_seasons\",\n        \"description\": \"새 계절이 와도 지난 계절의 윤곽이 바로 사라지지 않는다. 특히 가을에서 겨울로 넘어갈 때 잎의 흔적 위로 첫눈이 내린다.\",\n        \"replaces\": [\"season_cue\"],\n        \"with\": [\"season_afterimage\"],\n        \"links\": []\n      },\n      {\n        \"id\": \"still_branches\",\n        \"description\": \"가지가 바람에 흔들리는 대신 빛이 소리에 반응한다. 창틀 없이 열린 들판에 적용해도 나무의 윤곽이 고정되어 차분한 무대를 만들 수 있다.\",\n        \"replaces\": [\"wind_from_music\"],\n        \"with\": [\"light_from_music\"],\n        \"links\": []\n      }\n    ]\n  },\n  \"presets\": [\n    {\n      \"id\": \"open_field\",\n      \"name\": \"들판에서 맞는 사계\",\n      \"concept\": \"큰 나무 한 그루가 무대의 중심을 잡고, 꽃과 잎과 눈의 실루엣으로 객석 뒤에서도 계절을 알아볼 수 있다. 악장 큐는 계절을 바꾸고, 연주의 강약은 바로 그 계절의 바람이 된다.\",\n      \"entities\": [\n        {\"id\": \"field_tree\", \"members\": []},\n        {\"id\": \"season_sign\", \"members\": []}\n      ],\n      \"behaviors\": [\n        {\"id\": \"season_cue\", \"targets\": [\"field_tree\", \"season_sign\"]},\n        {\"id\": \"wind_from_music\", \"targets\": [\"field_tree\", \"season_sign\"]}\n      ]\n    },\n    {\n      \"id\": \"night_window\",\n      \"name\": \"밤의 창으로 보는 사계\",\n      \"concept\": \"고정된 창을 통해 같은 나무를 계속 바라본다. 계절은 창 안에서만 바뀌고, 가지가 흔들리는 대신 연주가 고조될 때 나무와 꽃, 잎, 눈이 밝아진다.\",\n      \"entities\": [\n        {\"id\": \"field_tree\", \"members\": []},\n        {\"id\": \"season_sign\", \"members\": []},\n        {\"id\": \"window_frame\", \"members\": []}\n      ],\n      \"behaviors\": [\n        {\"id\": \"through_window\", \"targets\": [\"window_frame\", \"field_tree\", \"season_sign\"]},\n        {\"id\": \"season_cue\", \"targets\": [\"field_tree\", \"season_sign\"]},\n        {\"id\": \"light_from_music\", \"targets\": [\"field_tree\", \"season_sign\"]}\n      ]\n    }\n  ]\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "plan",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "concept",
+            "palette",
+            "presets"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "concept": {
+              "type": "string"
+            },
+            "palette": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "entities",
+                "behaviors",
+                "alternatives"
+              ],
+              "properties": {
+                "entities": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name",
+                      "kind",
+                      "description",
+                      "appearance",
+                      "thumbnail_code"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "primitive",
+                          "collection"
+                        ]
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What this entity is and what it means in the piece."
+                      },
+                      "appearance": {
+                        "type": "string",
+                        "description": "What it looks like, in one to three plain sentences."
+                      },
+                      "thumbnail_code": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "behaviors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name",
+                      "tags",
+                      "description",
+                      "mechanism",
+                      "thumbnail_code"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "temporal",
+                            "spatial",
+                            "stylistic",
+                            "user-interaction"
+                          ]
+                        }
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What this behavior does and what it means in the piece."
+                      },
+                      "mechanism": {
+                        "type": "string",
+                        "description": "How it works, in one to three plain sentences."
+                      },
+                      "thumbnail_code": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "alternatives": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "description",
+                      "replaces",
+                      "with",
+                      "links"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "What this replacement changes in the piece."
+                      },
+                      "replaces": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Palette material ids (entities and/or behaviors) taken out. Empty for an addition."
+                      },
+                      "with": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Palette material ids (entities and/or behaviors) put in."
+                      },
+                      "links": {
+                        "type": "array",
+                        "description": "Links to make when this alternative is applied. Empty = carry over the links of the replaced materials.",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "kind",
+                            "from",
+                            "to"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "target",
+                                "member"
+                              ],
+                              "description": "target: behavior `from` acts on entity `to`. member: entity `from` is a member of collection `to`."
+                            },
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "presets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "name",
+                  "concept",
+                  "entities",
+                  "behaviors"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "concept": {
+                    "type": "string"
+                  },
+                  "entities": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "members"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Palette entity id."
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Entity ids in this preset; empty unless a collection."
+                        }
+                      }
+                    }
+                  },
+                  "behaviors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "targets"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Palette behavior id."
+                        },
+                        "targets": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Entity ids in this preset."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 2340,
+      "input_tokens_details": {
+        "cached_tokens": 2225,
+        "cache_write_tokens": 112,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 112,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 3720,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 6060
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "title": "같은 나무, 네 번의 계절",
+    "concept": "막스 리히터의 《사계》에 맞춰, 무대 위 같은 나무가 봄꽃을 피우고 여름 잎을 펼쳤다가 가을에 잎을 떨구고 겨울눈을 맞는다. 계절은 실제 연주의 장 경계에 맞춰 바뀌고, 장 안에서는 음악의 강약에 풍경이 실시간으로 반응한다. 하나는 나무 아래에서 올려다보는 풍경이고, 다른 하나는 창 너머로 조용히 바라보는 풍경이다.",
+    "palette": {
+      "entities": [
+        {
+          "id": "field_tree",
+          "name": "들판의 나무",
+          "kind": "primitive",
+          "description": "네 계절 내내 같은 자리에 남아 관객이 풍경의 변화를 비교하게 하는 기준점이다. 가지 끝과 가지 사이에 계절 표식을 배치할 자리를 둔다.",
+          "appearance": "짙은 남색 바탕에 회갈색 나무 한 그루가 크게 서 있다. 굵은 줄기에서 여러 갈래의 가지가 뻗어 있다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background(23, 33, 55);\n  stroke(171, 148, 128);\n  strokeCap(ROUND);\n  strokeWeight(11);\n  line(80, 144, 80, 59);\n  strokeWeight(6);\n  line(80, 106, 39, 66);\n  line(80, 94, 122, 55);\n  strokeWeight(3);\n  line(52, 79, 49, 46);\n  line(103, 72, 115, 35);\n  line(80, 66, 66, 29);\n}"
+        },
+        {
+          "id": "season_sign",
+          "name": "가지 위의 계절 표식",
+          "kind": "primitive",
+          "description": "한 종류의 반복 오브젝트가 현재 장에 맞는 계절의 모습을 취한다. 썸네일에서는 무대에서 차례로 보일 네 모습을 나란히 비교한다.",
+          "appearance": "봄은 분홍 꽃잎 다섯 장이 달린 꽃이고, 여름은 밝은 잎맥이 난 초록 잎이다. 가을은 뾰족한 주황 잎이고, 겨울은 흰 눈송이다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background(23, 33, 55);\n  noStroke();\n  fill('#f4aac4');\n  for (let i = 0; i < 5; i++) {\n    let a = i * TWO_PI / 5;\n    circle(42 + 11*cos(a), 43 + 11*sin(a), 15);\n  }\n  fill('#ffe4a2'); circle(42, 43, 9);\n  fill('#89cf7b'); ellipse(119, 43, 24, 42);\n  stroke('#dbefaf'); line(119, 57, 119, 29);\n  noStroke(); fill('#ed9251');\n  beginShape();\n  for (const [x,y] of [[40,93],[47,106],[58,102],[54,115],[63,120],[43,132],[23,120],[32,114],[28,103],[37,106]]) vertex(x,y);\n  endShape(CLOSE);\n  stroke('#e4f3ff'); strokeWeight(2);\n  for (let i = 0; i < 6; i++) {\n    push(); translate(119, 115); rotate(i * PI/3);\n    line(0,0,0,-20); line(0,-12,-5,-16); line(0,-12,5,-16);\n    pop();\n  }\n}"
+        },
+        {
+          "id": "window_frame",
+          "name": "밤의 창틀",
+          "kind": "primitive",
+          "description": "바깥 풍경을 바라보는 실내의 시점을 만든다. 창틀 자체는 계절이나 음량에 반응하지 않는다.",
+          "appearance": "화면 중앙에 모서리가 둥근 세로로 긴 창이 하나 있다. 두꺼운 먹색 벽과 따뜻한 회색 테두리가 바깥의 남색 하늘을 둘러싼다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background(16, 20, 32);\n  fill(23, 33, 55);\n  stroke(171, 148, 128);\n  strokeWeight(5);\n  rect(38, 18, 84, 119, 17);\n  strokeWeight(9);\n  strokeCap(SQUARE);\n  line(32, 139, 128, 139);\n  noLoop();\n}"
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "season_cue",
+          "name": "악장이 여는 계절",
+          "tags": [
+            "temporal",
+            "spatial",
+            "stylistic"
+          ],
+          "description": "연주의 구조를 관객이 알아볼 수 있는 풍경의 전환으로 옮긴다. 같은 계절에 속한 여러 악장에서는 계절을 유지한다.",
+          "mechanism": "공연 전에 실제 연주 순서의 각 악장에 계절을 지정하고, 운영자가 악장 시작에 다음 또는 이전 큐를 보낸다. 계절이 바뀔 때만 기존 표식을 짧게 페이드아웃하고 새 표식을 페이드인한다. 꽃과 초록 잎은 가지에 붙고, 가을 잎은 가지에서 떨어지며, 눈은 나무 위에서 내려온다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  textAlign(CENTER, CENTER);\n}\nfunction draw() {\n  background('#172137');\n  let t = millis()/1000, s = floor(t/2)%4, p = t%2/2;\n  stroke('#ab9480'); strokeWeight(5);\n  line(80,127,80,58); line(80,88,48,61); line(80,81,112,56);\n  noStroke();\n  for(let i=0;i<5;i++) {\n    let x=47+i*16, y=52+sin(i*1.6)*13;\n    if(s===0){fill('#f4aac4');for(let j=0;j<5;j++)circle(x+5*cos(j*TWO_PI/5),y+5*sin(j*TWO_PI/5),7);}\n    if(s===1){fill('#89cf7b');ellipse(x,y,11,23);}\n    if(s===2){fill('#ed9251');quad(x,y+52*p-8,x+7,y+52*p,x,y+52*p+8,x-7,y+52*p);}\n    if(s===3){fill('#e4f3ff');circle(x+4*sin(t*3+i),18+(p*91+i*19)%91,5);}\n  }\n  fill('#e4f3ff'); textSize(13);\n  text(['SPRING','SUMMER','AUTUMN','WINTER'][s],80,145);\n}"
+        },
+        {
+          "id": "wind_from_music",
+          "name": "현의 강약이 일으키는 바람",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "소리가 커질수록 나무와 계절 표식이 함께 움직여 음악이 들판을 통과하는 듯 보인다.",
+          "mechanism": "공연 콘솔에서 받은 오디오 신호의 단기 음량을 평활화해 바람의 세기로 쓴다. 줄기 밑동은 고정하고 가지 끝만 더 크게 흔들며, 붙은 표식은 가지를 따라가고 떨어지는 잎과 눈은 옆으로 더 멀리 흐른다. 입력이 없으면 움직임은 잔잔한 기본 상태로 돌아간다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#172137');\n  let t=millis()/1000;\n  let loud=(1+sin(t*1.7))/2;\n  let dx=sin(t*3)*(2+23*loud);\n  stroke('#ab9480'); strokeWeight(5);\n  line(80,139,80,98);\n  line(80,98,80+dx,45);\n  line(80,96,48+dx,67);\n  line(80,85,111+dx,55);\n  noStroke(); fill('#89cf7b');\n  ellipse(48+dx,62,14,22);\n  ellipse(80+dx,43,14,22);\n  ellipse(111+dx,50,14,22);\n}"
+        },
+        {
+          "id": "through_window",
+          "name": "창 너머의 풍경",
+          "tags": [
+            "spatial",
+            "stylistic"
+          ],
+          "description": "무대 전체가 아니라 한 장의 창을 통해 계절을 바라보게 한다.",
+          "mechanism": "나무를 창 아래쪽에 놓고 가지와 계절 표식을 창 안쪽에서만 보이게 자른다. 창틀은 풍경 위에 그리고, 창 밖의 벽은 무대 전체를 채운다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160,160);\n  background('#101420');\n  let c=drawingContext;\n  c.save();\n  c.beginPath(); c.roundRect(41,19,78,122,14); c.clip();\n  background('#172137');\n  stroke('#ab9480'); strokeWeight(6);\n  line(80,151,80,69); line(80,107,24,59); line(80,93,135,50);\n  noStroke(); fill('#f4aac4');\n  for(let i=0;i<7;i++)circle(27+i*18,61+sin(i)*13,14);\n  c.restore();\n  noFill(); stroke('#ab9480'); strokeWeight(4);\n  rect(41,19,78,122,14);\n}"
+        },
+        {
+          "id": "light_from_music",
+          "name": "소리를 따라 밝아지는 창",
+          "tags": [
+            "temporal",
+            "stylistic"
+          ],
+          "description": "바람 대신 빛이 연주의 강약을 드러낸다. 창틀이 어둡게 남아 바깥 풍경의 밝기 변화가 더 또렷하다.",
+          "mechanism": "공연 콘솔의 오디오 신호에서 평활화한 단기 음량을 얻어 나무와 계절 표식의 밝기에만 적용한다. 밝기는 빠르게 오르고 천천히 돌아오며, 무음이나 입력 중단 때도 나무와 표식은 보인다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160,160);\n}\nfunction draw() {\n  background('#101420');\n  let t=millis()/1000;\n  let v=pow(1-t%2/2,2);\n  fill('#172137'); stroke('#ab9480'); strokeWeight(4);\n  rect(39,18,82,124,14);\n  stroke(106+65*v,96+55*v,89+38*v);\n  line(80,137,80,61); line(80,102,55,75); line(80,88,105,62);\n  noStroke(); fill(128+111*v,76+81*v,98+87*v);\n  circle(55,72,14); circle(80,58,14); circle(105,59,14);\n}"
+        },
+        {
+          "id": "season_afterimage",
+          "name": "가지에 남은 지난 계절",
+          "tags": [
+            "temporal",
+            "stylistic"
+          ],
+          "description": "계절 전환을 교체가 아니라 겹침으로 읽는다. 새 계절이 시작되어도 지난 계절의 흔적이 잠시 남는다.",
+          "mechanism": "공연 전에 악장별 계절을 지정하고, 운영자가 악장 시작에 다음 또는 이전 큐를 보낸다. 계절이 바뀌면 전환 직전 보였던 표식을 그 자리에 흐린 윤곽으로 남겨 8초 동안 지우면서 새 표식을 즉시 보여 준다. 새 꽃과 여름 잎은 가지에 붙고, 가을 잎은 가지에서 떨어지며, 눈은 위에서 내린다.",
+          "thumbnail_code": "function setup() {\n  createCanvas(160,160);\n}\nfunction draw() {\n  background('#172137');\n  let p=(millis()/1000)%5/5;\n  stroke('#ab9480'); strokeWeight(5);\n  line(43,120,117,64);\n  noFill(); stroke(237,146,81,220*(1-p)); strokeWeight(2);\n  for(let i=0;i<3;i++) {\n    let x=58+i*22,y=98-i*17;\n    quad(x,y-15,x+8,y,x,y+11,x-8,y);\n  }\n  noStroke(); fill('#e4f3ff');\n  for(let i=0;i<6;i++)circle(35+i*18,18+(p*107+i*19)%107,5);\n}"
+        }
+      ],
+      "alternatives": [
+        {
+          "id": "overlapping_seasons",
+          "description": "새 계절이 와도 지난 계절의 윤곽이 바로 사라지지 않는다. 특히 가을에서 겨울로 넘어갈 때 잎의 흔적 위로 첫눈이 내린다.",
+          "replaces": [
+            "season_cue"
+          ],
+          "with": [
+            "season_afterimage"
+          ],
+          "links": []
+        },
+        {
+          "id": "still_branches",
+          "description": "가지가 바람에 흔들리는 대신 빛이 소리에 반응한다. 창틀 없이 열린 들판에 적용해도 나무의 윤곽이 고정되어 차분한 무대를 만들 수 있다.",
+          "replaces": [
+            "wind_from_music"
+          ],
+          "with": [
+            "light_from_music"
+          ],
+          "links": []
+        }
+      ]
+    },
+    "presets": [
+      {
+        "id": "open_field",
+        "name": "들판에서 맞는 사계",
+        "concept": "큰 나무 한 그루가 무대의 중심을 잡고, 꽃과 잎과 눈의 실루엣으로 객석 뒤에서도 계절을 알아볼 수 있다. 악장 큐는 계절을 바꾸고, 연주의 강약은 바로 그 계절의 바람이 된다.",
+        "entities": [
+          {
+            "id": "field_tree",
+            "members": []
+          },
+          {
+            "id": "season_sign",
+            "members": []
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "season_cue",
+            "targets": [
+              "field_tree",
+              "season_sign"
+            ]
+          },
+          {
+            "id": "wind_from_music",
+            "targets": [
+              "field_tree",
+              "season_sign"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "night_window",
+        "name": "밤의 창으로 보는 사계",
+        "concept": "고정된 창을 통해 같은 나무를 계속 바라본다. 계절은 창 안에서만 바뀌고, 가지가 흔들리는 대신 연주가 고조될 때 나무와 꽃, 잎, 눈이 밝아진다.",
+        "entities": [
+          {
+            "id": "field_tree",
+            "members": []
+          },
+          {
+            "id": "season_sign",
+            "members": []
+          },
+          {
+            "id": "window_frame",
+            "members": []
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "through_window",
+            "targets": [
+              "window_frame",
+              "field_tree",
+              "season_sign"
+            ]
+          },
+          {
+            "id": "season_cue",
+            "targets": [
+              "field_tree",
+              "season_sign"
+            ]
+          },
+          {
+            "id": "light_from_music",
+            "targets": [
+              "field_tree",
+              "season_sign"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "app_meta": {
+    "label": "Design structure"
+  },
+  "app_state": {
+    "prompt": "미디어 아트를 만들건데, 공연장에서 프로젝션으로 보여지는 미디어 아트를 만들거다. 곡 제목은 막스리히터의 사계. 그리고 미디어 아트의 주제는 곡의 장에 맞는 계절의 변화를 줄것이다. 계절과 곡에 맞게 실시간으로 변화하는 미디어 아트를 만들어줘. 추상적으로 말고 이해할 수 있는 썸네일 이미지로 제공해줘.",
+    "plan": {
+      "title": "사계 — 빛이 건너가는 자리",
+      "concept": "막스 리히터의 《사계》를 따라, 무대 위의 한 풍경이 봄에서 겨울까지 빛의 밀도와 움직임을 바꾼다. 계절과 악장은 실제 공연 순서에 맞춘 큐가 정하고, 그 안에서 일어나는 움직임은 연주 소리에 실시간으로 반응한다. 첫 번째 프리셋은 계절을 눈앞의 풍경으로, 두 번째는 한 계절이 지나간 뒤에도 몸에 남는 감각으로 보여 준다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "horizon",
+            "name": "낮은 지평선",
+            "kind": "primitive",
+            "description": "계절이 바뀌어도 같은 장소에 있다는 감각을 주는 기준선이다. 그 아래의 어둠은 연주자 실루엣을 위한 여백이다.",
+            "appearance": "검푸른 화면의 아래쪽 3분의 1 지점에 가늘고 흐린 수평선이 하나 놓인다. 선 아래에는 움직이는 형상이 없다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b111b');\n  stroke('#263746');\n  strokeWeight(5);\n  line(9, 107, 151, 107);\n  stroke('#536579');\n  strokeWeight(1);\n  line(9, 107, 151, 107);\n}"
+          },
+          {
+            "id": "season_mark",
+            "name": "계절의 낱조각",
+            "kind": "primitive",
+            "description": "꽃잎, 열기, 낙엽, 서리를 모두 같은 종류의 빛 조각으로 그린다. 같은 풍경이 계절마다 다른 물질로 차오르는 것처럼 보인다.",
+            "appearance": "작고 짧은 빛 조각이 여러 개 나타난다. 봄에는 연두와 연분홍의 둥근 조각, 여름에는 금빛 가로 획, 가을에는 구릿빛 사선, 겨울에는 성긴 청백색 점에 가깝다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b111b');\n  randomSeed(7);\n  for (let i = 0; i < 40; i++) {\n    let x = random(14, 146), y = random(24, 97);\n    noStroke();\n    fill(i % 3 ? '#b8dc91' : '#edb3c5');\n    ellipse(x, y, random(3, 9), 3);\n  }\n}"
+          },
+          {
+            "id": "weather_field",
+            "name": "한 계절의 공기",
+            "kind": "collection",
+            "description": "낱조각이 함께 오르거나 가라앉으며, 개별 조각에는 없는 바람의 방향과 공기의 밀도를 드러낸다.",
+            "appearance": "지평선 위를 채우는 넓고 비대칭인 조각 무리다. 큰 빈틈이 있는 곳과 조각이 모여 밝아지는 곳이 번갈아 보인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b111b');\n  randomSeed(12);\n  noStroke();\n  for (let i = 0; i < 65; i++) {\n    let x = random(13, 148);\n    if (x > 58 && x < 84) continue;\n    let y = 76 - 18 * sin(x / 35) + random(-23, 23);\n    fill(i % 4 ? '#d68d63' : '#f1c47a');\n    ellipse(x, y, random(3, 8), 2);\n  }\n}"
+          },
+          {
+            "id": "string_band",
+            "name": "빛의 현",
+            "kind": "primitive",
+            "description": "음표나 연주자를 재현하는 대신, 같은 자리에 머물면서 소리의 압력을 받는 빛의 막이다.",
+            "appearance": "지평선 위에 폭이 넓고 완만하게 굽은 반투명 띠가 세 줄 떠 있다. 각 띠는 가운데가 밝고 양끝이 어둠 속으로 흐려진다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b111b');\n  noFill();\n  for (let j = 0; j < 3; j++) {\n    for (let x = 12; x < 148; x++) {\n      let a = sin(PI * (x - 12) / 136);\n      stroke(174, 200, 234, 180 * a);\n      strokeWeight(4);\n      point(x, 42 + j * 21 + 7 * sin(x / 28 + j));\n    }\n  }\n}"
+          },
+          {
+            "id": "afterglow",
+            "name": "지나간 계절의 잔광",
+            "kind": "primitive",
+            "description": "악장이 넘어가는 순간의 띠 모양을 받아, 먼저 지나간 계절이 다음 계절의 바탕에 잠깐 남도록 한다.",
+            "appearance": "현재 띠보다 어둡고 넓은 빛의 그림자가 최대 세 줄 남는다. 가장자리는 흐릿하고, 겹쳐도 화면의 빈 곳을 덮지 않는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b111b');\n  noFill();\n  for (let j = 0; j < 3; j++) {\n    for (let w = 15; w >= 3; w -= 4) {\n      stroke(214, 141, 99, 20);\n      strokeWeight(w);\n      bezier(22, 50+j*16, 56, 32+j*16, 100, 65+j*16, 138, 48+j*16);\n    }\n  }\n}"
+          },
+          {
+            "id": "sky_cut",
+            "name": "하늘의 틈",
+            "kind": "primitive",
+            "description": "계절을 채워지는 풍경이 아니라, 같은 어둠 속에서 열리고 닫히는 한 조각의 낮으로 보여 준다.",
+            "appearance": "지평선 위에 한 줄의 가로 틈만 떠 있다. 가운데는 옅은 빛이 새고, 양끝은 어둠에 녹는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#0b111b');\n  noStroke();\n  for (let x = 18; x < 142; x++) {\n    let a = sin(PI * (x-18) / 124);\n    fill(241, 196, 122, 100*a);\n    rect(x, 65-5*a, 1, 10*a);\n    fill(241, 196, 122, 200*a);\n    rect(x, 65, 1, 1);\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "season_cue",
+            "name": "악장 큐",
+            "tags": [
+              "temporal",
+              "user-interaction"
+            ],
+            "description": "빠르고 느린 소리를 계절로 추측하지 않고, 실제 악장 경계에 화면을 맞춘다.",
+            "mechanism": "연주 순서에 맞춰 악장별 계절을 미리 지정하고, 운영자가 다음·이전 키로 악장을 선택하면 대상에 공통 악장 인덱스와 전환 경과 시간을 전달한다. 같은 계절의 다음 악장도 별도 큐이며, 첫 악장은 시작 전에 선택해 둔다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  textAlign(CENTER, CENTER);\n}\nfunction draw() {\n  background('#0b111b');\n  let n = floor(millis()/1200)%4;\n  let c = ['#b8dc91','#f1c47a','#d68d63','#aec8ea'];\n  for (let i=0; i<4; i++) {\n    fill(i===n ? c[i] : '#263746');\n    noStroke();\n    rect(15+i*34, 67, 27, 26);\n    fill(i===n ? '#0b111b' : '#aec8ea');\n    text(i+1, 28+i*34, 80);\n  }\n}"
+          },
+          {
+            "id": "weather_turn",
+            "name": "바람이 계절을 넘긴다",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "편집처럼 화면을 자르지 않고, 한 계절의 공기 속으로 다음 계절이 들어오게 한다.",
+            "mechanism": "계절 큐가 바뀌면 수 초에 걸쳐 조각의 색·모양·밀도와 기본 움직임을 함께 섞어 넘긴다. 봄은 낮은 곳에서 위로 피고, 여름은 가장 촘촘하게 옆으로 흐르며, 가을은 비스듬히 떨어지고, 겨울은 드문 점이 거의 제자리에 머문다. 조각은 지평선을 넘지 않으며 화면 가장자리에서 서서히 사라졌다가 유입 쪽에서 다시 나타난다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#0b111b');\n  let t=millis()/1000, n=floor(t/3)%4;\n  let c=['#b8dc91','#f1c47a','#d68d63','#aec8ea'];\n  noStroke();\n  fill(lerpColor(color(c[(n+3)%4]),color(c[n]),min(1,t%3)));\n  for(let i=0;i<[34,57,40,13][n];i++) {\n    let x=(i*37+t*[3,23,12,1][n])%146+7;\n    let y=((i*29+t*[-12,0,15,1][n])%80+80)%80+18;\n    ellipse(x,y,[6,12,5,2][n],[4,2,3,2][n]);\n  }\n}"
+          },
+          {
+            "id": "gust",
+            "name": "활이 밀어 올리는 바람",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "연주가 밀어붙일 때 풍경에 힘이 전달되고, 잦아들면 계절 본래의 움직임이 다시 드러난다.",
+            "mechanism": "공연장 믹서의 전용 출력을 받아 리허설에서 정한 조용한 구간과 강한 구간 사이로 음량을 정규화하고, 빠르게 오르고 느리게 내려오는 값으로 조각의 기본 이동 속도를 제한적으로 높인다. 겨울에는 가속 폭을 줄이고 입력이 끊기면 기본 속도로 돌아간다.",
+            "thumbnail_code": "let shift = 0;\nfunction setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#0b111b');\n  let swell=pow((1+sin(millis()/410))/2,3);\n  shift+=0.25+2.8*swell;\n  noStroke();\n  fill('#f1c47a');\n  for(let i=0;i<27;i++) {\n    let x=(i*49+shift)%150+5;\n    ellipse(x,34+i*23%63,6,2);\n  }\n}"
+          },
+          {
+            "id": "band_breath",
+            "name": "현의 호흡",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "음악에 맞춰 빛이 번쩍이는 대신, 어둠 속에서 빛의 표면이 팽팽해졌다 풀리게 한다.",
+            "mechanism": "믹서 입력의 음량을 리허설 기준으로 정규화해 부드럽게 평활하고, 값이 클수록 세 띠의 굽이와 두께를 조금 키우되 띠가 서로 닿거나 지평선을 넘지 않게 한다. 계절 큐에 따라 띠의 색과 기본 두께를 봄의 연두, 여름의 두꺼운 금빛, 가을의 구릿빛, 겨울의 가는 청백색으로 서서히 바꾸며, 입력이 없으면 기본 형태를 유지한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#0b111b');\n  let v=(1+sin(millis()/570))/2;\n  for(let j=0;j<3;j++) {\n    for(let x=9;x<151;x++) {\n      let f=sin(PI*(x-9)/142);\n      stroke(174,200,234,185*f);\n      strokeWeight(1.5+4*v);\n      point(x,42+22*j+(4+10*v)*f*sin(x/25+j));\n    }\n  }\n}"
+          },
+          {
+            "id": "hold_trace",
+            "name": "이전 계절의 형태를 놓아주기",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "새 계절이 도착해도 이전 계절이 단번에 지워지지 않게 한다.",
+            "mechanism": "계절이 바뀌는 큐에서 바뀌기 직전의 띠 세 줄의 형태와 색을 잔광으로 한 번 복사한다. 잔광은 움직이거나 소리에 반응하지 않고 수 초 동안 어두워지며, 그 전에 새 계절 큐가 오면 가장 최근의 흔적으로 교체한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#0b111b');\n  let t=(millis()/1000)%5;\n  noFill();\n  strokeWeight(8);\n  stroke(214,141,99,110*exp(-t));\n  bezier(19,64,59,38,99,86,141,62);\n  stroke('#aec8ea');\n  strokeWeight(3);\n  bezier(19,78,55,106,114,50,141,78);\n}"
+          },
+          {
+            "id": "day_length",
+            "name": "낮의 길이",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "소리의 파동 대신 햇빛에 허락된 공간의 크기로 계절을 느끼게 한다.",
+            "mechanism": "계절 큐가 바뀌면 틈의 너비와 색을 수 초에 걸쳐 다음 상태로 바꾼다. 봄은 중간 길이의 연두, 여름은 가장 긴 금빛, 가을은 봄보다 짧은 구릿빛, 겨울은 가장 짧은 청백색이며, 평활한 믹서 음량은 너비가 아닌 틈의 밝기만 조금 바꾼다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#0b111b');\n  let t=millis()/1000;\n  let len=24+104*(1+sin(t))/2;\n  noStroke();\n  for(let x=0;x<len;x++) {\n    let a=sin(PI*x/len);\n    fill(241,196,122,a*(150+45*sin(3*t)));\n    rect(80-len/2+x,72-4*a,1,8*a);\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "single_weather_line",
+            "description": "풍경 프리셋의 흩날리는 입자를 하나의 빛 틈으로 바꾼다. 바람의 방향 대신 낮의 길이가 계절을 말하고, 연주는 빛의 세기에만 개입한다.",
+            "replaces": [
+              "season_mark",
+              "weather_field",
+              "weather_turn",
+              "gust"
+            ],
+            "with": [
+              "sky_cut",
+              "day_length"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "season_cue",
+                "to": "sky_cut"
+              },
+              {
+                "kind": "target",
+                "from": "day_length",
+                "to": "sky_cut"
+              }
+            ]
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "weather_on_stage",
+          "name": "무대 위로 지나가는 날씨",
+          "concept": "한 지평선 위에서 봄이 솟고, 여름이 옆으로 번지며, 가을이 떨어지고, 겨울이 거의 멈춘다. 악장 큐가 계절의 흐름을 이끌고, 실제 연주의 강약은 그 안에서 부는 바람의 힘만 바꾼다.",
+          "entities": [
+            {
+              "id": "horizon",
+              "members": []
+            },
+            {
+              "id": "season_mark",
+              "members": []
+            },
+            {
+              "id": "weather_field",
+              "members": [
+                "season_mark"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "season_cue",
+              "targets": [
+                "weather_field"
+              ]
+            },
+            {
+              "id": "weather_turn",
+              "targets": [
+                "weather_field",
+                "horizon"
+              ]
+            },
+            {
+              "id": "gust",
+              "targets": [
+                "weather_field"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "seasons_that_linger",
+          "name": "계절이 남긴 울림",
+          "concept": "꽃잎이나 눈을 그리는 대신, 같은 자리에 걸린 빛의 현이 연주의 세기에 따라 굽고 풀린다. 새 계절의 색이 들어올 때 이전 계절의 마지막 형태가 잠시 겹쳐, 악장 사이의 경계를 단절이 아닌 겹침으로 느끼게 한다.",
+          "entities": [
+            {
+              "id": "horizon",
+              "members": []
+            },
+            {
+              "id": "string_band",
+              "members": []
+            },
+            {
+              "id": "afterglow",
+              "members": []
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "season_cue",
+              "targets": [
+                "string_band",
+                "afterglow"
+              ]
+            },
+            {
+              "id": "band_breath",
+              "targets": [
+                "string_band",
+                "horizon"
+              ]
+            },
+            {
+              "id": "hold_trace",
+              "targets": [
+                "string_band",
+                "afterglow"
+              ]
+            }
+          ]
+        }
+      ],
+      "canvas": {
+        "id": "canvas",
+        "name": "Canvas",
+        "concept": "한 지평선 위에서 봄이 솟고, 여름이 옆으로 번지며, 가을이 떨어지고, 겨울이 거의 멈춘다. 악장 큐가 계절의 흐름을 이끌고, 실제 연주의 강약은 그 안에서 부는 바람의 힘만 바꾼다.",
+        "from": "weather_on_stage",
+        "entities": [
+          {
+            "id": "horizon",
+            "members": []
+          },
+          {
+            "id": "season_mark",
+            "members": []
+          },
+          {
+            "id": "weather_field",
+            "members": [
+              "season_mark"
+            ]
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "season_cue",
+            "targets": [
+              "weather_field"
+            ]
+          },
+          {
+            "id": "weather_turn",
+            "targets": [
+              "weather_field",
+              "horizon"
+            ]
+          },
+          {
+            "id": "gust",
+            "targets": [
+              "weather_field"
+            ]
+          }
+        ]
+      }
+    },
+    "outputs": {
+      "canvas": {
+        "code": "// [horizon] 낮은 지평선\nconst H = 800 * 2 / 3;\nlet backdrop;\nfunction makeHorizon() {\n  backdrop = createGraphics(800, 800);\n  backdrop.pixelDensity(1);\n  const ctx = backdrop.drawingContext;\n  const g = ctx.createLinearGradient(0, 0, 0, 800);\n  g.addColorStop(0, '#040913');\n  g.addColorStop(0.66, '#101a2c');\n  g.addColorStop(0.68, '#070c16');\n  g.addColorStop(1, '#03060e');\n  ctx.fillStyle = g;\n  ctx.fillRect(0, 0, 800, 800);\n  const lineLight = ctx.createLinearGradient(0, 0, 800, 0);\n  lineLight.addColorStop(0, 'rgba(121,151,180,0.03)');\n  lineLight.addColorStop(0.43, 'rgba(121,151,180,0.29)');\n  lineLight.addColorStop(1, 'rgba(121,151,180,0.04)');\n  ctx.strokeStyle = lineLight;\n  ctx.lineWidth = 1;\n  ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(800, H); ctx.stroke();\n}\n\n// [season_mark] 계절의 낱조각\n// [활성 비율, 가로 속도, 세로 속도, 길이, 두께, 기울기, 최대 가속률]\nconst forms = [\n  [0.58, 6, -25, 6.6, 3.7, -0.24, 0.68],\n  [1.00, 61, -1.5, 14.0, 1.45, 0, 0.54],\n  [0.69, 20, 30, 9.2, 2.5, 0.83, 0.63],\n  [0.19, 0.85, 0.38, 2.5, 2.25, 0, 0.15]\n];\nconst pigment = [\n  [[185, 239, 132], [255, 172, 205]],\n  [[255, 179, 70], [255, 227, 143]],\n  [[228, 133, 77], [255, 183, 120]],\n  [[141, 189, 244], [224, 243, 255]]\n];\nfunction paintMark(p, f, rgb, alpha, angle) {\n  const ctx = drawingContext;\n  const l = f[3] * p.size;\n  const w = f[4] * p.size;\n  ctx.save();\n  ctx.translate(p.x, p.y);\n  ctx.rotate(angle);\n  const ink = `rgb(${rgb[0] | 0},${rgb[1] | 0},${rgb[2] | 0})`;\n  ctx.strokeStyle = ink;\n  ctx.lineCap = 'round';\n  ctx.beginPath(); ctx.moveTo(-l / 2, 0); ctx.lineTo(l / 2, 0);\n  ctx.lineWidth = w + 3.4;\n  ctx.globalAlpha = alpha * 0.12;\n  ctx.stroke();\n  ctx.lineWidth = w;\n  ctx.globalAlpha = alpha;\n  ctx.stroke();\n  ctx.restore();\n}\n\n// [weather_field] 한 계절의 공기\nconst air = { movement: 0, elapsed: 5, marks: [] };\nfunction makeField() {\n  randomSeed(2029);\n  noiseSeed(461);\n  for (let i = 0; i < 850; i++) {\n    air.marks.push({x: random(800), y: random(H), rank: random(),\n      size: random(0.45, 1.32), tint: random(), pace: random(0.57, 1.43),\n      phase: random(TWO_PI), light: random(0.35, 0.95)});\n  }\n}\nfunction smooth(a, b, x) {\n  const u = constrain((x - a) / (b - a), 0, 1);\n  return u * u * (3 - 2 * u);\n}\nfunction paintField(f, mix, t) {\n  const ctx = drawingContext;\n  ctx.save();\n  ctx.beginPath(); ctx.rect(0, 0, 800, H); ctx.clip();\n  for (const p of air.marks) {\n    const active = smooth(-0.085, 0.025, f[0] - p.rank);\n    const edge = smooth(0, 65, Math.min(p.x, 800 - p.x)) *\n      smooth(0, 58, Math.min(p.y, H - p.y));\n    if (active * edge < 0.003) continue;\n    const n = noise(p.x * 0.004 + 20, p.y * 0.006 + 4, t * 0.028);\n    const band = Math.exp(-sq((p.y - (350 - 110 * sin(p.x * 0.0047 + 0.3))) / 148));\n    const mass = smooth(0.27, 0.67, n * 0.81 + band * 0.25);\n    const a = active * edge * (0.035 + 0.965 * mass) * p.light;\n    if (a < 0.008) continue;\n    const rgb = [0, 0, 0];\n    for (let s = 0; s < 4; s++) {\n      for (let k = 0; k < 3; k++) rgb[k] += mix[s] * lerp(pigment[s][0][k], pigment[s][1][k], p.tint);\n    }\n    paintMark(p, f, rgb, a, f[5] + sin(t * 0.75 + p.phase) * (mix[0] * 0.34 + mix[2] * 0.22));\n  }\n  ctx.restore();\n}\n\n// [season_cue] 악장 큐\nconst score = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3];\nlet cueAt = -5;\nlet fromMix = [1, 0, 0, 0];\nlet toMix = [1, 0, 0, 0];\nlet turnAt = -5;\nfunction selectCue(index) {\n  index = constrain(index, 0, score.length - 1);\n  if (index === air.movement) return;\n  const now = millis() / 1000;\n  if (score[index] !== score[air.movement]) {\n    fromMix = weatherMix(now);\n    toMix = [0, 0, 0, 0];\n    toMix[score[index]] = 1;\n    turnAt = now;\n  }\n  air.movement = index;\n  cueAt = now;\n  air.elapsed = 0;\n}\nfunction keyPressed(event) {\n  if (event && event.repeat) return;\n  if (keyCode === RIGHT_ARROW || keyCode === LEFT_ARROW) {\n    selectCue(air.movement + (keyCode === RIGHT_ARROW ? 1 : -1));\n    return false;\n  }\n  if (key === 'Home') { selectCue(0); return false; }\n  const k = key.toLowerCase();\n  if (k === 'm') connectMixer();\n  if (k === 'q') calibrate(false);\n  if (k === 'l') calibrate(true);\n  if (k === 'f') fullscreen(!fullscreen());\n  if (k === 'i') showInfo = !showInfo;\n}\n\n// [weather_turn] 바람이 계절을 넘긴다\nfunction weatherMix(t) {\n  const a = smooth(0, 4.8, t - turnAt);\n  return fromMix.map((v, s) => lerp(v, toMix[s], a));\n}\nfunction weatherTurn(t, dt) {\n  const mix = weatherMix(t);\n  const f = forms[0].map((_, k) => forms.reduce((v, row, s) => v + mix[s] * row[k], 0));\n  const surge = 1 + wind * f[6];\n  for (const p of air.marks) {\n    const wave = sin(t * 0.62 + p.phase);\n    const sway = wave * (mix[0] * 7 + mix[1] * 2 + mix[2] * 6 + mix[3] * 0.38);\n    const lift = cos(t * 0.49 + p.phase) * (mix[0] * 4 + mix[1] * 2 + mix[2] * 6 + mix[3] * 0.32);\n    p.x = (p.x + (f[1] + sway) * p.pace * surge * dt + 800) % 800;\n    p.y = (p.y + (f[2] + lift) * p.pace * surge * dt + H) % H;\n  }\n  paintField(f, mix, t);\n}\n\n// [gust] 활이 밀어 올리는 바람\nlet audioCtx, inputStream, inputSource, meter, waveData;\nlet wind = 0, rms = 0, quiet = 0.008, loud = 0.10;\nlet mixerStatus = '미연결', connecting = false, showInfo = false;\nlet calibration = null;\nasync function connectMixer() {\n  if (connecting) return;\n  connecting = true;\n  try {\n    const AudioEngine = window.AudioContext || window.webkitAudioContext;\n    if (!AudioEngine || !navigator.mediaDevices?.getUserMedia) throw Error('no input');\n    if (!audioCtx) audioCtx = new AudioEngine();\n    await audioCtx.resume();\n    if (inputStream) inputStream.getTracks().forEach(track => track.stop());\n    if (inputSource) inputSource.disconnect();\n    meter = null;\n    mixerStatus = '권한 요청 중';\n    inputStream = await navigator.mediaDevices.getUserMedia({audio: {\n      echoCancellation: false, noiseSuppression: false, autoGainControl: false\n    }, video: false});\n    inputSource = audioCtx.createMediaStreamSource(inputStream);\n    meter = audioCtx.createAnalyser();\n    meter.fftSize = 2048;\n    waveData = new Float32Array(meter.fftSize);\n    inputSource.connect(meter);\n    mixerStatus = '연결됨';\n  } catch (e) {\n    mixerStatus = '입력 연결 실패';\n  } finally {\n    connecting = false;\n  }\n}\nfunction mixerLive() {\n  return !!(meter && audioCtx.state === 'running' && inputStream.getAudioTracks().some(track => track.readyState === 'live' && track.enabled && !track.muted));\n}\nfunction calibrate(strong) {\n  if (mixerLive()) calibration = {strong, until: millis() + 2000, readings: []};\n}\nfunction gust(dt) {\n  const live = mixerLive();\n  rms = 0;\n  if (live) {\n    meter.getFloatTimeDomainData(waveData);\n    let sum = 0, squares = 0;\n    for (const value of waveData) { sum += value; squares += value * value; }\n    rms = Math.sqrt(Math.max(0, squares / waveData.length - sq(sum / waveData.length)));\n    if (calibration) {\n      calibration.readings.push(rms);\n      if (millis() >= calibration.until || calibration.readings.length >= 300) {\n        const b = calibration.readings.sort((a, b) => a - b);\n        const v = b[Math.floor((b.length - 1) * (calibration.strong ? 0.85 : 0.65))];\n        if (calibration.strong) loud = Math.max(quiet + 0.002, v);\n        else { quiet = v; loud = Math.max(loud, quiet + 0.002); }\n        calibration = null;\n      }\n    }\n  } else {\n    calibration = null;\n  }\n  const target = live ? constrain((rms - quiet) / (loud - quiet), 0, 1) : 0;\n  wind += (target - wind) * (1 - Math.exp(-dt / (target > wind ? 0.10 : 0.95)));\n}\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  makeHorizon();\n  makeField();\n}\nfunction draw() {\n  const t = millis() / 1000;\n  const dt = Math.min(deltaTime / 1000, 0.05);\n  air.elapsed = t - cueAt;\n  image(backdrop, 0, 0);\n  gust(dt);\n  weatherTurn(t, dt);\n  if (showInfo) {\n    const names = ['봄', '여름', '가을', '겨울'];\n    const s = score[air.movement];\n    const status = calibration ? (calibration.strong ? '강한 구간 측정 중' : '조용한 구간 측정 중') : (mixerLive() ? '연결됨' : mixerStatus === '연결됨' ? '입력 끊김' : mixerStatus);\n    noStroke(); fill(4, 9, 19, 224); rect(16, 16, 470, 65, 5);\n    fill(217, 232, 250); textSize(13);\n    text(`${names[s]} ${air.movement % 3 + 1}악장  ·  큐 ${air.movement + 1}/12  ·  ${air.elapsed.toFixed(1)}초  ·  ${status}`, 28, 41);\n    text(`RMS ${rms.toFixed(3)}   Q ${quiet.toFixed(3)}   L ${loud.toFixed(3)}   바람 ${Math.round(wind * 100)}%`, 28, 64);\n  }\n}",
+        "notes": "첫 화면은 봄 1악장으로 대기합니다. 연주 순서에 맞춰 →로 다음 악장, ←로 이전 악장을 선택하세요. Home은 첫 큐, F는 전체 화면입니다. 한 계절 안의 세 악장도 각각 별도 큐이며, 계절이 바뀔 때만 약 4.8초 동안 풍경이 섞입니다. 음량으로 계절을 추정하지 않습니다.\n\n리허설에서는 믹서의 전용 출력을 오디오 인터페이스의 라인 입력으로 연결하고, 해당 인터페이스를 시스템 또는 브라우저의 기본 입력으로 지정하세요. HTTPS 또는 localhost에서 열고 M을 눌러 오디오 입력을 허용합니다. I로 상태 표시를 켜고, 조용한 구간에서 Q, 강한 구간에서 L을 눌러 각각 2초씩 측정하세요. 공연 전 I를 다시 눌러 표시를 숨깁니다. 입력이 없거나 끊겨도 악장 큐는 작동하며, 바람은 계절의 기본 속도로 돌아갑니다."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "canvas": {
+        "season_cue": {
+          "x": 92.67340460691042,
+          "y": -238.04345104912284
+        },
+        "weather_turn": {
+          "x": 82.35556300458413,
+          "y": 90.13114717286459
+        },
+        "gust": {
+          "x": 64.40744883541969,
+          "y": 546.1718923509018
+        },
+        "horizon": {
+          "x": 523.4072898830728,
+          "y": -123.05172724660771
+        },
+        "season_mark": {
+          "x": 518.8524590163934,
+          "y": 506.311475409836
+        },
+        "weather_field": {
+          "x": 1056.7364321949012,
+          "y": 188.42272813913897
+        }
+      }
+    },
+    "lens": null
+  }
+}

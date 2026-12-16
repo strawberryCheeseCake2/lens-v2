@@ -1,0 +1,116 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "axis",
+    "comparison",
+    "options",
+    "start"
+  ],
+  "properties": {
+    "axis": {
+      "type": "string"
+    },
+    "comparison": {
+      "type": "string",
+      "description": "For a Fix row, the common observable outcome, frame of reference and visual encoding shared by the Cause and sibling fixes. Empty for Cause rows. For a custom card, echo the supplied comparison if present."
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "summary",
+          "mechanism",
+          "node_ids",
+          "inspect",
+          "tools",
+          "thumbnail"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Short visual title. For a fix, state the visible change to the behavior named by the picked cause."
+          },
+          "summary": {
+            "type": "string",
+            "description": "One short sentence in everyday language. A cause says what might explain the behavior. A fix explains how its chosen approach produces the visible result in the title."
+          },
+          "mechanism": {
+            "type": "string",
+            "description": "Internal code reference and causal explanation. A cause identifies the specific rule or term producing the symptom. A fix identifies how it changes, replaces or neutralizes that selected rule's effect."
+          },
+          "node_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "inspect": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "shows"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "shows": {
+                "type": "string",
+                "maxLength": 36,
+                "description": "A short phrase naming the visible evidence."
+              }
+            }
+          },
+          "tools": {
+            "type": "array",
+            "description": "Optional evidence-gathering interactions for a cause; at least one manual editing tool for a fix.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "gesture",
+                "effect",
+                "node_ids"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "gesture": {
+                  "type": "string",
+                  "description": "What the artist does on the canvas."
+                },
+                "effect": {
+                  "type": "string",
+                  "maxLength": 36,
+                  "description": "A short phrase naming what the gesture reveals or changes."
+                },
+                "node_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "thumbnail": {
+            "type": "string",
+            "description": "<svg viewBox=\"0 0 160 100\">…</svg>"
+          }
+        }
+      },
+      "description": "One to three hypotheses when starting, two to four fixes for a selected hypothesis, or exactly one card for the artist's own suggestion."
+    },
+    "start": {
+      "type": "integer",
+      "description": "Index into options of the card recommended first."
+    }
+  }
+}

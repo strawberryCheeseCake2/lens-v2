@@ -1,4 +1,4 @@
-# dorin
+# lensV3
 
 Turn a prompt into a semantic structure (entities + behaviors), review and edit it as a node graph, then generate a p5.js procedural artwork from it.
 
@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-`.env` (see `.env.example`): `OPENAI_API_KEY`, optional `DORIN_MODEL` (default `gpt-6.2-sol`), `DORIN_REASONING_EFFORT` (default `medium`), `DORIN_LOG_DIR` (default `ai-logs`). The key is read only by the Vite dev server.
+`.env` (see `.env.example`): `OPENAI_API_KEY`, optional `LENSV3_MODEL` (default `gpt-6.2-sol`), `LENSV3_REASONING_EFFORT` (default `medium`), `LENSV3_LOG_DIR` (default `ai-logs`). The key is read only by the Vite dev server.
 
 ## Flow
 
@@ -32,9 +32,9 @@ Every AI request shows in a bar under the header with a running timer and **Canc
 
 **◎ Lens** (above the graph, or on the small output canvas; needs a generated output) opens a large canvas next to the graph.
 
-1. Write a concern (what you want to look into or change); with **✎ Annotate** you can also draw freehand or write notes on the artwork to point at what you mean (Undo / Clear above the canvas). Press **Inspect**: the current frame and the marked frame go to the AI with the text, and the AI proposes cards, each with a short description, the tools it would build, a read-only inspect overlay, and a simple thumbnail. Hovering a card highlights the entity / behavior nodes it involves.
-2. **Generate lens** builds the card into a lens program: the artwork plus overlays that reveal the hidden logic and runtime state, and direct-manipulation tools (sketching, dragging handles, painting, demonstrating…). Tool buttons sit above the canvas; the active tool's nodes, and whatever the lens is pointing at, are highlighted in the graph. **lens layer** hides the overlays; **Original** shows the current output.
-3. **Apply to nodes** captures what you set with the tools and the AI rewrites the affected nodes (content, links, new or removed nodes; hand-made data such as drawn curves goes into the node's `artist_data`) and the output sketch. Choose whether the node changes are overrides in this preset or palette defaults. Changed nodes flash in the graph and their thumbnails are redrawn; **↶ Undo** in the banner restores the state from before.
+1. Write what you want to understand or change. Use **✎ Annotate** to point at a region or leave a note. **Inspect** uses the sketch code, the available frame and your marks to propose **Cause** cards below the prompt.
+2. Each **Cause** card describes a suspected rule and the behavior it could explain. Open a cause to inspect its live state and computation. A cause can offer an additional experiment when a gesture reveals more evidence. The **Fix** section lists options for the selected cause.
+3. Each **Fix** card describes the change and its visible result. Fixes for a cause share a visual reference in their thumbnails and inspection overlays. Open a fix and shape it with a brush when the change can be painted into the artwork. Other fixes can use a motion demonstration or a direct manipulation tool. **Apply to nodes** commits the fix and your adjustments to the sketch and its nodes. Changed nodes are forked in the palette.
 
 ## History (restore from ai-logs)
 

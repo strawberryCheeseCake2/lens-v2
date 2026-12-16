@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { buildDoc, useFrameSnap } from './SketchFrame.jsx';
 
-// Runs inside the iframe before p5: window.dorinLens, the contract described in prompts/lens_build.system.md.
+// Runs inside the iframe before p5: window.lensV3, the contract described in prompts/lens_build.system.md.
 function bridgeScript(token, overlay) {
   return `(function(){
   var token=${JSON.stringify(token)};
-  function post(type,data){ try{ parent.postMessage({__dorinLens:token,type:type,data:data},'*'); }catch(e){} }
+  function post(type,data){ try{ parent.postMessage({__lensV3Lens:token,type:type,data:data},'*'); }catch(e){} }
   function redrawIfStill(){ try{ if(typeof isLooping==='function' && window._renderer && !isLooping()) redraw(); }catch(e){} }
   var lens={
     overlay:${overlay ? 'true' : 'false'}, tool:null, tools:[], capture:null,
@@ -18,7 +18,14 @@ function bridgeScript(token, overlay) {
     },
     focus:function(ids){ post('focus',{ids:Array.isArray(ids)?ids.map(String):[]}); }
   };
-  window.dorinLens=lens;
+  window.lensV3=lens;
+  // Programs restored from history can still use the previous bridge name and events.
+  window.lensV2=lens;
+  function notifyChange(name){
+    window.dispatchEvent(new Event('lensv3:'+name));
+    window.dispatchEvent(new Event('lensv2:'+name));
+    redrawIfStill();
+  }
   // What the artist sets is reported as it changes (autosave), but only after the app's restore, so the program's
   // starting values never overwrite a saved state. restore waits for setup() to assign lens.restore.
   var last=null, saving=false;
@@ -67,10 +74,10 @@ function bridgeScript(token, overlay) {
     lastSig=sig; sigInput=lastInput;
   },400);
   window.addEventListener('message',function(e){
-    var m=e.data; if(!m||m.__dorinLensIn!==token) return;
+    var m=e.data; if(!m||m.__lensV3LensIn!==token) return;
     if(m.type==='play') setPlaying(!!m.value);
-    if(m.type==='tool' && lens.tool!==m.value){ lens.tool=m.value; window.dispatchEvent(new Event('dorinlens:tool')); redrawIfStill(); }
-    if(m.type==='overlay' && lens.overlay!==!!m.value){ lens.overlay=!!m.value; window.dispatchEvent(new Event('dorinlens:overlay')); redrawIfStill(); }
+    if(m.type==='tool' && lens.tool!==m.value){ lens.tool=m.value; notifyChange('tool'); }
+    if(m.type==='overlay' && lens.overlay!==!!m.value){ lens.overlay=!!m.value; notifyChange('overlay'); }
     if(m.type==='restore') restore(m.value);
     if(m.type==='capture'){
       var reply;
@@ -97,14 +104,14 @@ export default function LensFrame({ code, overlay, tool, playing = true, onAnim,
   handlers.current = { onTools, onFocus, onError, onState, onAnim, savedState };
   useFrameSnap(token, frame, onSize, snapRef);
 
-  const send = (type, value) => frame.current?.contentWindow?.postMessage({ __dorinLensIn: token, type, value }, '*');
+  const send = (type, value) => frame.current?.contentWindow?.postMessage({ __lensV3LensIn: token, type, value }, '*');
 
   useEffect(() => {
     const onMessage = (e) => {
       const m = e.data;
       if (!m) return;
-      if (m.__dorin === token) handlers.current.onError?.(m.message);
-      if (m.__dorinLens !== token) return;
+      if (m.__lensV3 === token) handlers.current.onError?.(m.message);
+      if (m.__lensV3Lens !== token) return;
       if (m.type === 'tools') handlers.current.onTools?.(m.data.tools, m.data.tool);
       if (m.type === 'focus') handlers.current.onFocus?.(m.data.ids);
       if (m.type === 'anim') handlers.current.onAnim?.(m.data.animated, m.data.playing);

@@ -135,13 +135,13 @@ export default function GraphView({ graph: plan, badges, warnings, highlight, gh
   }, [nodes]);
 
   const onDragOver = useCallback((e) => {
-    if (!e.dataTransfer.types.includes('application/dorin-material')) return;
+    if (!e.dataTransfer.types.includes('application/lensv3-material')) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
   }, []);
   const onDrop = useCallback(
     (e) => {
-      const id = e.dataTransfer.getData('application/dorin-material');
+      const id = e.dataTransfer.getData('application/lensv3-material');
       if (!id) return;
       e.preventDefault();
       onDropMaterial(id, screenToFlowPosition({ x: e.clientX, y: e.clientY }));

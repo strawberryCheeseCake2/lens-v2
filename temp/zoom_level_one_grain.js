@@ -60,22 +60,22 @@ function blSnapshot() {
   return { turn_rule: turn_field.length ? 'local_brush' : 'original', turn_field };
 }
 
-function blTool() { return window.dorinLens?.tool || 'inspect'; }
+function blTool() { return window.lensV3?.tool || 'inspect'; }
 
 function blFocus(yes) {
   if (yes === blFocused) return;
   blFocused = yes;
-  window.dorinLens?.focus(yes ? [BL_NODE] : []);
+  window.lensV3?.focus(yes ? [BL_NODE] : []);
 }
 
 function blInstall(canvas) {
-  const lens = window.dorinLens;
+  const lens = window.lensV3;
   if (!lens) return;
-  window.dorinLens?.setTools([
+  window.lensV3?.setTools([
     { id: 'inspect', name: '한 점 따라보기', hint: '알갱이를 가리켜 방금 걸음과 다음 걸음을 비교하세요.', node_ids: [BL_NODE] },
     { id: 'pace', name: '한 점의 걸음 늘이기', hint: '알갱이를 눌러 나아가는 쪽으로 밀거나 반대로 당기세요.', node_ids: [BL_NODE] }
   ]);
-  if (window.dorinLens) window.dorinLens.capture = () => ({ ...blSnapshot(), grain_pace: Object.fromEntries(zpPace) });
+  if (window.lensV3) window.lensV3.capture = () => ({ ...blSnapshot(), grain_pace: Object.fromEntries(zpPace) });
   canvas.style.touchAction = 'none';
   function point(e) {
     const r = canvas.getBoundingClientRect();
@@ -95,7 +95,7 @@ function blInstall(canvas) {
     else zpPace.set(d.g.zpId, factor);
   }
   canvas.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || zpDrag || !window.dorinLens?.overlay) return;
+    if (e.button !== 0 || zpDrag || !window.lensV3?.overlay) return;
     zpPoint = point(e);
     if (blTool() !== 'pace') return;
     const g = zpPick(zpPoint);
@@ -113,11 +113,11 @@ function blInstall(canvas) {
   canvas.addEventListener('pointermove', e => {
     if (zpDrag && e.pointerId !== zpDrag.id) return;
     zpPoint = point(e);
-    if (zpDrag && window.dorinLens?.overlay && blTool() === 'pace') pull(zpPoint);
+    if (zpDrag && window.lensV3?.overlay && blTool() === 'pace') pull(zpPoint);
   });
   canvas.addEventListener('pointerup', e => {
     if (e.pointerId === zpDrag?.id) {
-      if (window.dorinLens?.overlay && blTool() === 'pace') pull(point(e));
+      if (window.lensV3?.overlay && blTool() === 'pace') pull(point(e));
       stop();
     }
     if (e.pointerType !== 'mouse') zpPoint = null;
@@ -125,8 +125,8 @@ function blInstall(canvas) {
   canvas.addEventListener('pointercancel', e => { if (e.pointerId === zpDrag?.id) clear(); });
   canvas.addEventListener('lostpointercapture', e => { if (e.pointerId === zpDrag?.id) clear(); });
   canvas.addEventListener('pointerleave', () => { if (!zpDrag) { zpPoint = null; blFocus(false); } });
-  window.addEventListener('dorinlens:tool', clear);
-  window.addEventListener('dorinlens:overlay', clear);
+  window.addEventListener('lensv3:tool', clear);
+  window.addEventListener('lensv3:overlay', clear);
 }
 
 // Both the brush and its dashed, non-editing preview use the same falloff and mixer.
@@ -442,7 +442,7 @@ function draw() {
   ctx.fillRect(0, 0, width, height);
   waterMemory(ctx, braid.grains);
   braid.paint(ctx);
-  if (window.dorinLens?.overlay) blOverlay(ctx);
+  if (window.lensV3?.overlay) blOverlay(ctx);
 }
 
 function stepWater() {

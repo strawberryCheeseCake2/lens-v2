@@ -1,13 +1,15 @@
 // Lens: pure helpers shared by the app and by history restore.
 //
 // lens session = { presetId, concern, annotation, analysis, cards, built: { [cardIndex]: { code, explanation, zoom?, zoomHistory? } }, active }
-// zoom (semantic zoom of a built lens) = { id, query, axis, aspects, from, options, current, base: { code, state }, built: { [key]: { code, explanation } } }
+// zoom (semantic zoom of a built lens) = { id, mode, query, axis, aspects, from, options, current, base: { code, state }, built: { [key]: { code, explanation } } }
+//   mode: 'explore' (lens_zoom: options are alternatives for one aspect, any depth) or 'debug' (lens_debug: axis is a symptom; level 1
+//   is hypothesis cards, level 2 solution cards under the hypothesis picked); the artist picks it when zooming.
 //   A tree of choices, coarsest first, laid out one level at a time. A key names one option by its path of indices ('2' = option 2
-//   of the coarsest level, '2.0' = option 0 of the level opened under it). options: { [parent key, '' for the coarsest]: { list, suggested } },
-//   each option { name, summary, node_ids, inspect, tools, thumbnail }; a level is laid out when its parent is picked (list empty: nothing finer).
+//   of the coarsest level, '2.0' = option 0 of the level opened under it). options: { [parent key, '' for the coarsest]: { list, suggested, comparison? } },
+//   each option { name, summary, mechanism?, node_ids, inspect, tools, thumbnail }; a level is laid out when its parent is picked.
 //   current: the key picked (null until the artist picks one; then the base program is shown). from: the card shown when zooming (as the model saw it).
 //   base: the program zoomed from and what the artist had set in it (capture() JSON text or null). An option is built as edits to the program
-//   of the choice above it, or to base.code when that is not built.
+//   of the choice above it, or to base.code. `source: 'artwork'` starts from the plain sketch and builds every card directly on it.
 // annotation = the artist's marks on the artwork with the concern, or null (see src/annotate.js)
 // card = { title, summary, node_ids, new_nodes: [{ type, id, name, summary }], new_links: [{ kind, from, to }],
 //          target: { name, shows } (shown read-only as the Inspect tool),
@@ -77,22 +79,24 @@ export function zoomLevel(result, knownIds) {
   const list = (result.options || []).map((o) => ({
     name: o.name || 'Option',
     summary: o.summary || '',
+    ...(o.mechanism ? { mechanism: o.mechanism } : {}),
     node_ids: known(o.node_ids),
     inspect: o.inspect || null,
     tools: knownTools(o.tools, known),
     thumbnail: o.thumbnail || '',
   }));
   const suggested = Math.min(Math.max(0, Math.round(Number(result.start) || 0)), Math.max(0, list.length - 1));
-  return { list, suggested };
+  return { list, suggested, ...(result.comparison ? { comparison: result.comparison } : {}) };
 }
 
 // annotation: the marks drawn on the lens with the zoom query (src/annotate.js), or null.
-export function newZoom(result, { id, query, base, from, knownIds, annotation = null }) {
+export function newZoom(result, { id, mode = 'explore', query, base, from, knownIds, annotation = null }) {
   const level = zoomLevel(result, knownIds);
   // A vague query comes back as aspects to choose from instead of options; picking one zooms again on it.
   const aspects = level.list.length ? [] : (result.aspects || []).filter((a) => a?.axis).map((a) => ({ axis: a.axis, summary: a.summary || '', thumbnail: a.thumbnail || '' }));
   return {
     id: id || Math.random().toString(36).slice(2),
+    mode,
     query,
     axis: result.axis || query || '',
     aspects,
@@ -117,11 +121,13 @@ export function zoomKeys(key) {
   const parts = key.split('.');
   return parts.map((_, i) => parts.slice(0, i + 1).join('.'));
 }
-// The program an option is built on: that of the nearest built choice above it, or the program zoomed from.
+// Debug cards share the pre-experiment program. Explore refines the nearest built choice above it.
 export function zoomBaseFor(z, key) {
-  const above = zoomKeys(zoomParent(key)).reverse().find((k) => z.built[k]);
+  const above = z.mode !== 'debug' && zoomKeys(zoomParent(key)).reverse().find((k) => z.built[k]);
   return above ? { code: z.built[above].code, state: z.built[above].startState ?? null, key: above } : { code: z.base.code, state: z.base.state, key: null };
 }
+
+export const isHypothesis = (z) => z?.mode === 'debug' && zoomKeys(z.current).length === 1;
 
 // Zooms left are kept on the built card (zoomHistory, most recent first) so they can be revisited as they were.
 const ZOOM_HISTORY = 8;
@@ -152,7 +158,7 @@ export function shownProgram(built) {
   if (!built) return null;
   const z = built.zoom;
   if (!z) return built;
-  if (z.current == null) return { code: z.base.code, explanation: '', base: true };
+  if (z.current == null) return z.source === 'artwork' ? null : { code: z.base.code, explanation: '', base: true };
   return z.built[z.current] || null;
 }
 
@@ -181,6 +187,26 @@ export function updateBuilt(session, index, fn) {
 
 export function newLensSession(presetId, concern, ideas, annotation = null) {
   return { presetId, concern, annotation, analysis: ideas.analysis, cards: ideas.cards, built: {}, active: null };
+}
+
+// The main Inspect flow shares the zoom tree and the existing saved-lens format.
+export function newInspectionSession(presetId, concern, result, { code, knownIds, annotation = null, id }) {
+  const zoom = {
+    ...newZoom(result, { id, mode: 'debug', query: concern, base: { code, state: null }, knownIds, annotation }),
+    source: 'artwork',
+  };
+  const card = { title: concern, summary: zoom.axis, node_ids: [], tools: [] };
+  return { ...newLensSession(presetId, concern, { analysis: '', cards: [card] }, annotation), built: { 0: { zoom } }, active: 0 };
+}
+
+// Older app snapshots may still pair an inspection with a subsequently generated artwork.
+export function lensForArtwork(session, code) {
+  if (!session || !code) return null;
+  if (session.saved) return session;
+  const root = Object.values(session.built || {})
+    .flatMap((built) => [built.zoom, ...(built.zoomHistory || [])])
+    .find((zoom) => zoom?.source === 'artwork');
+  return root && root.base?.code !== code ? null : session;
 }
 
 // What the model sees of a card when building or applying it.

@@ -4,6 +4,16 @@ import { canRestore, stateFromLog } from '../history.js';
 import { formatSeconds } from './Jobs.jsx';
 
 const TASK_NAMES = { plan: 'Design', thumbnail: 'Thumbnail', generate: 'Generate', repair: 'Fix error', check: 'Check', lens_ideas: 'Lens · inspect', lens_build: 'Lens · build', lens_repair: 'Lens · fix', lens_apply: 'Lens · apply' };
+const STARRED_LOGS_KEY = 'lensV3-history-starred';
+
+function loadStarredLogs() {
+  try {
+    const files = JSON.parse(localStorage.getItem(STARRED_LOGS_KEY));
+    return new Set(Array.isArray(files) ? files : []);
+  } catch {
+    return new Set();
+  }
+}
 
 function when(ts) {
   if (!ts) return '';
@@ -19,6 +29,7 @@ export default function HistoryPanel({ onRestore, onClose }) {
   const [busy, setBusy] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [query, setQuery] = useState('');
+  const [starred, setStarred] = useState(loadStarredLogs);
 
   const load = () => {
     setError(null);
@@ -27,6 +38,26 @@ export default function HistoryPanel({ onRestore, onClose }) {
       .catch((e) => setError(e.message));
   };
   useEffect(load, []);
+
+  useEffect(() => {
+    const syncStars = (e) => {
+      if (e.key === STARRED_LOGS_KEY || e.key === null) setStarred(loadStarredLogs());
+    };
+    window.addEventListener('storage', syncStars);
+    return () => window.removeEventListener('storage', syncStars);
+  }, []);
+
+  const toggleStar = (file) => {
+    const next = loadStarredLogs();
+    if (!next.delete(file)) next.add(file);
+    try {
+      localStorage.setItem(STARRED_LOGS_KEY, JSON.stringify([...next]));
+      setStarred(next);
+      setError(null);
+    } catch {
+      setError('Could not save the star in this browser.');
+    }
+  };
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -83,6 +114,7 @@ export default function HistoryPanel({ onRestore, onClose }) {
         <div className="history-list">
           {shown.map((s) => {
             const restorable = canRestore(s);
+            const isStarred = starred.has(s.file);
             return (
               <div key={s.file} className={`history-row task-${s.task} ${s.ok ? '' : 'failed'}`}>
                 <div className="history-main">
@@ -104,6 +136,16 @@ export default function HistoryPanel({ onRestore, onClose }) {
                     )}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  className="ghost history-star"
+                  aria-label="Star this log"
+                  aria-pressed={isStarred}
+                  title={isStarred ? 'Remove star' : 'Star this log'}
+                  onClick={() => toggleStar(s.file)}
+                >
+                  {isStarred ? '★' : '☆'}
+                </button>
                 <button
                   onClick={() => restore(s)}
                   disabled={!restorable || !!busy}

@@ -1,0 +1,408 @@
+{
+  "task": "generate",
+  "timestamp": "2026-12-15T04:33:55.021Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적인 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "흐름의 살결",
+      "concept": "화면 전체에 씨알을 펼쳐 놓는다. 잠깐 같은 방향으로 휘어진 잔광들이 띠를 이루지만, 씨알들이 흩어지면 그 띠도 사라진다.",
+      "entities": [
+        {
+          "id": "seed",
+          "name": "씨알",
+          "kind": "primitive",
+          "description": "하나의 몸을 이루기도 하고 각자의 길을 가기도 하는 가장 작은 단위다.",
+          "appearance": "짙은 남색 바탕 위에 지름 2~5픽셀의 옅은 청록색 타원이 떠 있다. 타원은 한쪽으로 살짝 길다.",
+          "members": []
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "drift",
+          "name": "엇갈리는 물결",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "씨알이 느슨한 물살을 따라 헤엄친다. 가까운 입자들은 잠시 같은 쪽으로 휘지만 하나의 몸으로 묶이지 않는다.",
+          "mechanism": "화면에 흩뿌린 씨알마다 위치와 시간에 따라 부드럽게 변하는 방향장을 읽고, 현재 속도를 그 방향으로 조금씩 돌린다. 화면 밖으로 나간 씨알은 반대편에서 같은 속도로 들어온다.",
+          "targets": [
+            "seed"
+          ]
+        },
+        {
+          "id": "afterglow",
+          "name": "물살의 잔광",
+          "tags": [
+            "temporal",
+            "stylistic"
+          ],
+          "description": "이미 떠난 씨알의 자리가 잠시 남아 눈에 보이지 않는 물살을 드러낸다.",
+          "mechanism": "씨알의 최근 위치를 짧은 꼬리로 그린다. 꼬리는 오래된 쪽부터 어둡게 하고, 화면 경계를 넘어 다시 들어온 순간에는 꼬리를 끊는다.",
+          "targets": [
+            "seed"
+          ]
+        }
+      ]
+    },
+    "width": "800",
+    "height": "800"
+  },
+  "system": "You write procedural artworks in p5.js 1.11 from an approved semantic structure.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## How to write the sketch\n\n- The structure is the specification, and the user has reviewed and possibly edited it. Every entity must exist in the artwork as described in its `appearance`. Every behavior must be implemented as described in its `mechanism`, acting on exactly its `targets`. Do not replace a described behavior with a simpler or more generic one.\n- A node may carry `artist_data`: JSON text with values the artist set by hand (painted regions, drawn curves, demonstrated paths, chosen values; coordinates normalized 0–1 to the canvas). Embed it as data in that node's code and use it as its `appearance` or `mechanism` says, exactly, not an approximation of it.\n- Where the structure is silent, make the choices that best serve the artwork's `concept`. You decide everything at the code level: data structures, algorithms, rendering, composition, timing. Use whatever p5.js offers that the piece needs.\n- Make the code mirror the structure so a person can trace each node into the sketch: give each entity and each behavior its own clearly separated code (a class, a function, or a block) and mark it with a comment that starts with its id in square brackets, e.g. `// [entity_id] Name`.\n- Write global-mode p5.js: define `setup()` and `draw()` (and input handlers such as `mousePressed()` when a behavior needs them). Call `createCanvas(800, 800)` in `setup()`.\n- The sketch must be self-contained: no external assets, no `loadX` calls, no libraries other than p5, no DOM elements outside the canvas.\n- It must run without errors and stay responsive: keep per-frame work bounded.\n- Return code only in `code`, as a string: no Markdown fences, no `<script>` tags. Put anything the user should know (how to interact, choices you made where the structure was silent) in `notes`.\n",
+  "user": "Artwork prompt:\n유기적인 파티클 애니메이션 만들어줘\n\nApproved structure:\n{\n  \"title\": \"흐름의 살결\",\n  \"concept\": \"화면 전체에 씨알을 펼쳐 놓는다. 잠깐 같은 방향으로 휘어진 잔광들이 띠를 이루지만, 씨알들이 흩어지면 그 띠도 사라진다.\",\n  \"entities\": [\n    {\n      \"id\": \"seed\",\n      \"name\": \"씨알\",\n      \"kind\": \"primitive\",\n      \"description\": \"하나의 몸을 이루기도 하고 각자의 길을 가기도 하는 가장 작은 단위다.\",\n      \"appearance\": \"짙은 남색 바탕 위에 지름 2~5픽셀의 옅은 청록색 타원이 떠 있다. 타원은 한쪽으로 살짝 길다.\",\n      \"members\": []\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"drift\",\n      \"name\": \"엇갈리는 물결\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"씨알이 느슨한 물살을 따라 헤엄친다. 가까운 입자들은 잠시 같은 쪽으로 휘지만 하나의 몸으로 묶이지 않는다.\",\n      \"mechanism\": \"화면에 흩뿌린 씨알마다 위치와 시간에 따라 부드럽게 변하는 방향장을 읽고, 현재 속도를 그 방향으로 조금씩 돌린다. 화면 밖으로 나간 씨알은 반대편에서 같은 속도로 들어온다.\",\n      \"targets\": [\n        \"seed\"\n      ]\n    },\n    {\n      \"id\": \"afterglow\",\n      \"name\": \"물살의 잔광\",\n      \"tags\": [\n        \"temporal\",\n        \"stylistic\"\n      ],\n      \"description\": \"이미 떠난 씨알의 자리가 잠시 남아 눈에 보이지 않는 물살을 드러낸다.\",\n      \"mechanism\": \"씨알의 최근 위치를 짧은 꼬리로 그린다. 꼬리는 오래된 쪽부터 어둡게 하고, 화면 경계를 넘어 다시 들어온 순간에는 꼬리를 끊는다.\",\n      \"targets\": [\n        \"seed\"\n      ]\n    }\n  ]\n}\n\nCanvas size: 800 x 800\n\nWrite the complete p5.js sketch.\n",
+  "duration_ms": 14594,
+  "usage": {
+    "input_tokens": 1281,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1278,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 1278,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 1149,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 2430
+  },
+  "response_id": "resp_05f48e9f702da501006b20c333861487d087aee942f056785e",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_05f48e9f702da501006b20c333861487d087aee942f056785e",
+    "object": "response",
+    "created_at": 1797309235,
+    "completed_at": 1797309249,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_05f48e9f702da501006b20c334a0ac87d09182d2a752a64724",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"code\": \"const COUNT = 820;\\nconst TAIL = 17;\\nconst TAU = Math.PI * 2;\\nlet seeds = [];\\nlet clock = 0;\\n\\n// [seed] 씨알\\nclass Seed {\\n  constructor() {\\n    this.x = random(width);\\n    this.y = random(height);\\n    this.angle = flowAngle(this.x, this.y, 0) + random(-0.6, 0.6);\\n    this.speed = random(28, 84);\\n    this.size = random(2, 5);\\n    this.light = random(155, 240);\\n    this.tx = new Float32Array(TAIL);\\n    this.ty = new Float32Array(TAIL);\\n    this.head = 0;\\n    this.length = 0;\\n  }\\n  render() {\\n    const a = this.angle;\\n    const dx = Math.cos(a), dy = Math.sin(a);\\n    const l = this.size * 0.5, w = l * 0.69;\\n    noStroke();\\n    fill(158, 241, 221, this.light);\\n    drawingContext.beginPath();\\n    drawingContext.ellipse(this.x, this.y, l, w, Math.atan2(dy, dx), 0, TAU);\\n    drawingContext.fill();\\n  }\\n}\\n\\n// [drift] 엇갈리는 물결\\nfunction flowAngle(x, y, t) {\\n  const broad = noise(x * 0.0028 + 12, y * 0.0028 + 20, t * 0.095);\\n  const fine = noise(x * 0.006 - 0.09 * t + 40, y * 0.006 + 60, t * 0.135 + 10);\\n  return (broad - 0.5) * 9.5 + (fine - 0.5) * 2.5 + 0.55 * t;\\n}\\n\\nfunction drift(s, dt) {\\n  const delta = flowAngle(s.x, s.y, clock) - s.angle;\\n  s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-2.3 * dt));\\n  s.x += Math.cos(s.angle) * s.speed * dt;\\n  s.y += Math.sin(s.angle) * s.speed * dt;\\n  const wrapped = s.x < 0 || s.x >= width || s.y < 0 || s.y >= height;\\n  if (wrapped) {\\n    s.x = (s.x + width) % width;\\n    s.y = (s.y + height) % height;\\n  }\\n  return wrapped;\\n}\\n\\n// [afterglow] 물살의 잔광\\nfunction afterglow(s, wrapped) {\\n  if (wrapped) s.length = 0;\\n  s.head = (s.head + 1) % TAIL;\\n  s.tx[s.head] = s.x;\\n  s.ty[s.head] = s.y;\\n  s.length = Math.min(s.length + 1, TAIL);\\n}\\n\\nfunction renderAfterglow() {\\n  noFill();\\n  strokeCap(ROUND);\\n  // Draw by age so all faint segments sit beneath the brighter tips.\\n  for (let age = TAIL - 1; age >= 1; age--) {\\n    const f = (TAIL - age) / (TAIL - 1);\\n    stroke(94, 217, 191, 3 + 67 * f * f);\\n    strokeWeight(0.55 + 0.95 * f);\\n    beginShape(LINES);\\n    for (const s of seeds) {\\n      if (s.length <= age) continue;\\n      const i = (s.head - age + TAIL) % TAIL;\\n      const j = (i + 1) % TAIL;\\n      vertex(s.tx[i], s.ty[i]);\\n      vertex(s.tx[j], s.ty[j]);\\n    }\\n    endShape();\\n  }\\n}\\n\\nfunction setup() {\\n  createCanvas(800, 800);\\n  pixelDensity(1);\\n  frameRate(60);\\n  noiseDetail(3, 0.48);\\n  for (let i = 0; i < COUNT; i++) {\\n    const s = new Seed();\\n    seeds.push(s);\\n    afterglow(s, false);\\n  }\\n}\\n\\nfunction draw() {\\n  const dt = Math.min(deltaTime / 1000, 0.04);\\n  clock += dt;\\n  background(7, 14, 34);\\n  for (const s of seeds) afterglow(s, drift(s, dt));\\n  renderAfterglow();\\n  for (const s of seeds) s.render();\\n}\\n\",\n  \"notes\": \"별도 조작 없이 감상하는 애니메이션입니다. 가까운 씨알들의 잔광이 잠시 띠를 이루다가, 물살이 바뀌면 다시 흩어집니다.\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "generate",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "notes"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 1281,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 1278,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 1278,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 1149,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 2430
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "code": "const COUNT = 820;\nconst TAIL = 17;\nconst TAU = Math.PI * 2;\nlet seeds = [];\nlet clock = 0;\n\n// [seed] 씨알\nclass Seed {\n  constructor() {\n    this.x = random(width);\n    this.y = random(height);\n    this.angle = flowAngle(this.x, this.y, 0) + random(-0.6, 0.6);\n    this.speed = random(28, 84);\n    this.size = random(2, 5);\n    this.light = random(155, 240);\n    this.tx = new Float32Array(TAIL);\n    this.ty = new Float32Array(TAIL);\n    this.head = 0;\n    this.length = 0;\n  }\n  render() {\n    const a = this.angle;\n    const dx = Math.cos(a), dy = Math.sin(a);\n    const l = this.size * 0.5, w = l * 0.69;\n    noStroke();\n    fill(158, 241, 221, this.light);\n    drawingContext.beginPath();\n    drawingContext.ellipse(this.x, this.y, l, w, Math.atan2(dy, dx), 0, TAU);\n    drawingContext.fill();\n  }\n}\n\n// [drift] 엇갈리는 물결\nfunction flowAngle(x, y, t) {\n  const broad = noise(x * 0.0028 + 12, y * 0.0028 + 20, t * 0.095);\n  const fine = noise(x * 0.006 - 0.09 * t + 40, y * 0.006 + 60, t * 0.135 + 10);\n  return (broad - 0.5) * 9.5 + (fine - 0.5) * 2.5 + 0.55 * t;\n}\n\nfunction drift(s, dt) {\n  const delta = flowAngle(s.x, s.y, clock) - s.angle;\n  s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-2.3 * dt));\n  s.x += Math.cos(s.angle) * s.speed * dt;\n  s.y += Math.sin(s.angle) * s.speed * dt;\n  const wrapped = s.x < 0 || s.x >= width || s.y < 0 || s.y >= height;\n  if (wrapped) {\n    s.x = (s.x + width) % width;\n    s.y = (s.y + height) % height;\n  }\n  return wrapped;\n}\n\n// [afterglow] 물살의 잔광\nfunction afterglow(s, wrapped) {\n  if (wrapped) s.length = 0;\n  s.head = (s.head + 1) % TAIL;\n  s.tx[s.head] = s.x;\n  s.ty[s.head] = s.y;\n  s.length = Math.min(s.length + 1, TAIL);\n}\n\nfunction renderAfterglow() {\n  noFill();\n  strokeCap(ROUND);\n  // Draw by age so all faint segments sit beneath the brighter tips.\n  for (let age = TAIL - 1; age >= 1; age--) {\n    const f = (TAIL - age) / (TAIL - 1);\n    stroke(94, 217, 191, 3 + 67 * f * f);\n    strokeWeight(0.55 + 0.95 * f);\n    beginShape(LINES);\n    for (const s of seeds) {\n      if (s.length <= age) continue;\n      const i = (s.head - age + TAIL) % TAIL;\n      const j = (i + 1) % TAIL;\n      vertex(s.tx[i], s.ty[i]);\n      vertex(s.tx[j], s.ty[j]);\n    }\n    endShape();\n  }\n}\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  frameRate(60);\n  noiseDetail(3, 0.48);\n  for (let i = 0; i < COUNT; i++) {\n    const s = new Seed();\n    seeds.push(s);\n    afterglow(s, false);\n  }\n}\n\nfunction draw() {\n  const dt = Math.min(deltaTime / 1000, 0.04);\n  clock += dt;\n  background(7, 14, 34);\n  for (const s of seeds) afterglow(s, drift(s, dt));\n  renderAfterglow();\n  for (const s of seeds) s.render();\n}\n",
+    "notes": "별도 조작 없이 감상하는 애니메이션입니다. 가까운 씨알들의 잔광이 잠시 띠를 이루다가, 물살이 바뀌면 다시 흩어집니다."
+  },
+  "app_meta": {
+    "label": "Generate",
+    "presetId": "canvas"
+  },
+  "app_state": {
+    "prompt": "유기적인 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "흐름의 살결",
+      "concept": "작은 입자들이 잠시 같은 움직임을 공유할 때, 화면에 살아 있는 몸의 윤곽이 생긴다. 한 버전에서는 입자들이 함께 숨 쉬고, 다른 버전에서는 서로 스쳐 지나가며 흐름의 결을 드러낸다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "seed",
+            "name": "씨알",
+            "kind": "primitive",
+            "description": "하나의 몸을 이루기도 하고 각자의 길을 가기도 하는 가장 작은 단위다.",
+            "appearance": "짙은 남색 바탕 위에 지름 2~5픽셀의 옅은 청록색 타원이 떠 있다. 타원은 한쪽으로 살짝 길다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101f2b');\n  randomSeed(6);\n  noStroke();\n  fill('#a3ded0');\n  for (let i = 0; i < 28; i++) {\n    let d = random(2, 5);\n    ellipse(random(40, 120), random(45, 115), d * 1.4, d);\n  }\n}"
+          },
+          {
+            "id": "membrane",
+            "name": "숨막",
+            "kind": "collection",
+            "description": "씨알이 하나의 닫힌 껍질을 공유하는 무리다. 안과 밖은 선이 아니라 입자가 모인 자리로 구분된다.",
+            "appearance": "씨알 수백 개가 폭이 고르지 않은 둥근 띠를 이룬다. 가운데는 비어 있고 테두리에는 연결선이 없다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101f2b');\n  randomSeed(3);\n  noStroke();\n  fill('#a3ded0');\n  for (let i = 0; i < 320; i++) {\n    let a = random(TWO_PI);\n    let r = 47 + 5 * sin(3 * a) + random(-6, 6);\n    ellipse(80 + r * cos(a), 80 + r * sin(a), 2.8, 1.9);\n  }\n}"
+          },
+          {
+            "id": "pore",
+            "name": "빈 숨구멍",
+            "kind": "primitive",
+            "description": "흐름을 끌어당기지 않고 옆으로 비켜 보내는 빈자리다.",
+            "appearance": "느슨한 황토빛 점들이 작은 타원의 가장자리를 둘러싼다. 타원 안은 바탕과 같은 짙은 남색이다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101f2b');\n  noStroke();\n  fill('#c18c64');\n  for (let i = 0; i < 22; i++) {\n    let a = i * TWO_PI / 22;\n    ellipse(80 + 35 * cos(a), 80 + 25 * sin(a), 2.5);\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "breath",
+            "name": "한 몸의 호흡",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "같은 띠에 속한 씨알들이 벌어졌다 좁아진다. 막의 부위마다 박자가 조금씩 어긋나 단단한 고리처럼 보이지 않는다.",
+            "mechanism": "각 씨알에 띠를 따라 도는 초기 각도와 고정된 반지름 편차를 준다. 약 6초 주기로 띠의 반지름을 늘렸다 줄이되, 중심에서 본 방향에 따라 호흡의 위상을 조금씩 늦춘다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(7);\n  for (let i = 0; i < 250; i++) grains.push([random(TWO_PI), random(-5, 5)]);\n  noStroke();\n}\nfunction draw() {\n  background('#101f2b');\n  fill('#a3ded0');\n  let t = millis() / 1000;\n  for (let [a0, w] of grains) {\n    let a = a0 + t * 0.16;\n    let r = 46 + w + 5 * sin(3 * a) + 10 * sin(TWO_PI * t / 6 + cos(a));\n    ellipse(80 + r * cos(a), 80 + r * sin(a), 2.6, 1.8);\n  }\n}"
+          },
+          {
+            "id": "drift",
+            "name": "엇갈리는 물결",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "씨알이 느슨한 물살을 따라 헤엄친다. 가까운 입자들은 잠시 같은 쪽으로 휘지만 하나의 몸으로 묶이지 않는다.",
+            "mechanism": "화면에 흩뿌린 씨알마다 위치와 시간에 따라 부드럽게 변하는 방향장을 읽고, 현재 속도를 그 방향으로 조금씩 돌린다. 화면 밖으로 나간 씨알은 반대편에서 같은 속도로 들어온다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(9);\n  for (let i = 0; i < 110; i++) grains.push({x:random(160), y:random(160), a:0});\n}\nfunction draw() {\n  background('#101f2b');\n  let t = millis() / 1000;\n  stroke('#a3ded0');\n  strokeWeight(2);\n  for (let g of grains) {\n    let a = 5 * noise(g.x / 65, g.y / 65, t / 6) - 2.5;\n    g.a += 0.08 * sin(a - g.a);\n    let x = cos(g.a), y = sin(g.a);\n    g.x = (g.x + x + 160) % 160;\n    g.y = (g.y + y + 160) % 160;\n    line(g.x - x, g.y - y, g.x + x, g.y + y);\n  }\n}"
+          },
+          {
+            "id": "afterglow",
+            "name": "물살의 잔광",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "이미 떠난 씨알의 자리가 잠시 남아 눈에 보이지 않는 물살을 드러낸다.",
+            "mechanism": "씨알의 최근 위치를 짧은 꼬리로 그린다. 꼬리는 오래된 쪽부터 어둡게 하고, 화면 경계를 넘어 다시 들어온 순간에는 꼬리를 끊는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101f2b');\n  let t = millis() / 1000;\n  for (let j = 0; j < 3; j++) {\n    for (let k = 15; k >= 0; k--) {\n      let a = t * 1.8 + j * TWO_PI / 3 - k * 0.045;\n      fill(163, 222, 208, 250 - 16 * k);\n      ellipse(80 + 52 * cos(a), 80 + 28 * sin(2 * a), k === 0 ? 4 : 2);\n    }\n  }\n}"
+          },
+          {
+            "id": "skirt",
+            "name": "빈자리 돌아가기",
+            "tags": [
+              "spatial",
+              "temporal"
+            ],
+            "description": "비어 있는 숨구멍이 흐름을 두 갈래로 가른다. 남는 것은 발광 궤적이 아니라 아무것도 통과하지 않는 자리다.",
+            "mechanism": "숨구멍 가까이에서 안쪽으로 향하는 씨알의 속도를 타원 가장자리에 접하는 방향으로 돌린다. 씨알이 타원 안에 들어가면 가장자리로 되돌리고, 멀어지면 원래 물살에 맡긴다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101f2b');\n  fill('#c18c64');\n  for (let i = 0; i < 22; i++) {\n    let a = i * TWO_PI / 22;\n    circle(80 + 28 * cos(a), 80 + 20 * sin(a), 2);\n  }\n  fill('#a3ded0');\n  for (let i = 0; i < 56; i++) {\n    let x = (i * 47 + millis() / 27) % 160;\n    let lane = i % 8 - 3.5;\n    let bend = 22 * exp(-sq((x - 80) / 35));\n    ellipse(x, 80 + lane * 9 + Math.sign(lane) * bend, 3.5, 2);\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "quiet_pore",
+            "description": "물살이 지나간 자리에 빛을 남기는 대신, 물살이 한 번도 닿지 않는 빈자리를 만든다.",
+            "replaces": [
+              "afterglow"
+            ],
+            "with": [
+              "pore",
+              "skirt"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "skirt",
+                "to": "pore"
+              },
+              {
+                "kind": "target",
+                "from": "skirt",
+                "to": "seed"
+              }
+            ]
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "shared_breath",
+          "name": "함께 쉬는 숨",
+          "concept": "화면 중앙의 비어 있는 공간을 씨알의 띠가 감싼다. 씨알은 띠를 따라 천천히 돌고, 호흡은 한쪽에서 다른 쪽으로 번져 윤곽이 고정되지 않는다.",
+          "entities": [
+            {
+              "id": "seed",
+              "members": []
+            },
+            {
+              "id": "membrane",
+              "members": [
+                "seed"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "breath",
+              "targets": [
+                "membrane"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "passing_water",
+          "name": "스쳐 가는 물살",
+          "concept": "화면 전체에 씨알을 펼쳐 놓는다. 잠깐 같은 방향으로 휘어진 잔광들이 띠를 이루지만, 씨알들이 흩어지면 그 띠도 사라진다.",
+          "entities": [
+            {
+              "id": "seed",
+              "members": []
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "drift",
+              "targets": [
+                "seed"
+              ]
+            },
+            {
+              "id": "afterglow",
+              "targets": [
+                "seed"
+              ]
+            }
+          ]
+        }
+      ],
+      "canvas": {
+        "id": "canvas",
+        "name": "Canvas",
+        "concept": "화면 전체에 씨알을 펼쳐 놓는다. 잠깐 같은 방향으로 휘어진 잔광들이 띠를 이루지만, 씨알들이 흩어지면 그 띠도 사라진다.",
+        "from": "passing_water",
+        "entities": [
+          {
+            "id": "seed",
+            "members": []
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "drift",
+            "targets": [
+              "seed"
+            ]
+          },
+          {
+            "id": "afterglow",
+            "targets": [
+              "seed"
+            ]
+          }
+        ]
+      }
+    },
+    "outputs": {},
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "canvas": {
+        "drift": {
+          "x": 0,
+          "y": 0
+        },
+        "afterglow": {
+          "x": 0,
+          "y": 250
+        },
+        "seed": {
+          "x": 330,
+          "y": 125
+        }
+      }
+    },
+    "lens": null
+  }
+}

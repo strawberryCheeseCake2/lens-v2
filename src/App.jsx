@@ -10,7 +10,7 @@ import MiniPreview from './components/MiniPreview.jsx';
 import IssuesPanel from './components/IssuesPanel.jsx';
 import HistoryPanel from './components/HistoryPanel.jsx';
 import LensPanel from './components/LensPanel.jsx';
-import { applyLensResult, lensesOf, withoutLens, cardIds, renameNodeMarks, savedLensOf, sessionFromSaved, cardForLLM, newEditOptions, newLensSession, newZoom, stashZoom, revisitZoom, forgetZoom, updateZoom, zoomLevel, zoomOption, zoomKeys, zoomParent, zoomBaseFor, normalizeCards, shownCardForLLM, shownProgram, updateBuilt } from './lens.js';
+import { applyLensResult, isHypothesis, lensesOf, lensForArtwork, withoutLens, cardIds, renameNodeMarks, savedLensOf, sessionFromSaved, cardForLLM, newEditOptions, newInspectionSession, newZoom, stashZoom, revisitZoom, forgetZoom, updateZoom, zoomLevel, zoomOption, zoomKeys, zoomParent, zoomBaseFor, normalizeCards, shownCardForLLM, shownProgram, updateBuilt } from './lens.js';
 import {
   PRESET_COUNT,
   emptyPlan,
@@ -34,11 +34,12 @@ import {
 } from './structure.js';
 
 // v4: the canvas model (saves from before it are not loaded).
-const STORE_KEY = 'dorin-state-v4';
+const STORE_KEY = 'lensV3-state-v4';
+const LEGACY_STORE_KEY = 'lensV2-state-v4';
 
 function loadState() {
   try {
-    const st = JSON.parse(localStorage.getItem(STORE_KEY)) || {};
+    const st = JSON.parse(localStorage.getItem(STORE_KEY) ?? localStorage.getItem(LEGACY_STORE_KEY)) || {};
     return st.plan?.canvas ? st : {};
   } catch {
     return {};
@@ -68,13 +69,16 @@ export default function App() {
   // Node positions: { canvas: { [materialId]: {x, y} }, [presetId]: … (where a preset's nodes go when it is loaded) }
   const positions = useRef(saved.positions || {});
   // Lens session (see src/lens.js) and what the graph highlights for it.
-  const [lens, setLens] = useState(saved.lens || null);
+  const [lens, setLens] = useState(() => lensForArtwork(saved.lens, saved.outputs?.[CANVAS]?.code));
   const [lensOpen, setLensOpen] = useState(false);
   const [lensHover, setLensHover] = useState(null); // node ids of the hovered card
   const [lensHoverCard, setLensHoverCard] = useState(null); // index of the hovered card (its proposed nodes show as ghosts)
   const [lensTool, setLensTool] = useState([]); // node ids of the active lens tool
   const [lensFocus, setLensFocus] = useState([]); // node ids the lens program points at right now
   const [appliedFlash, setAppliedFlash] = useState(null); // node ids changed by the last lens apply
+  const artworkRevisionRef = useRef(0);
+  const artworkRevision = artworkRevisionRef.current;
+  const lensRequests = useRef(new Set());
 
   // The canvas: what the artist is working on (shaped like a preset; see structure.js). Presets are only loaded onto it.
   const preset = plan.canvas;
@@ -116,27 +120,49 @@ export default function App() {
 
   // Runs one AI request as a job. Resolves with the result, or null when cancelled.
   const runJob = async (task, label, vars, meta = {}) => {
+    const isLens = task.startsWith('lens_');
+    const usesArtwork = isLens || task === 'generate' || task === 'repair';
+    if (usesArtwork && artworkRevision !== artworkRevisionRef.current) return null;
     const id = Math.random().toString(36).slice(2);
     const controller = new AbortController();
+    if (isLens) lensRequests.current.add(controller);
     setJobs((js) => [...js, { id, task, label, meta, started: Date.now(), status: 'running', controller }]);
     const finish = (status) => {
       setJobs((js) => js.map((j) => (j.id === id ? { ...j, status, ended: Date.now() } : j)));
       setTimeout(() => setJobs((js) => js.filter((j) => j.id !== id)), 8000);
     };
+    const stale = () => controller.signal.aborted || (usesArtwork && artworkRevision !== artworkRevisionRef.current);
     try {
       const result = await callTask(task, { ...vars, _state: snapshot(), _meta: { label, ...meta } }, controller.signal);
+      if (stale()) {
+        finish('cancelled');
+        return null;
+      }
       finish('done');
       return result;
     } catch (e) {
-      if (e.name === 'AbortError') {
+      if (e.name === 'AbortError' || stale()) {
         finish('cancelled');
         return null;
       }
       finish('failed');
       throw e;
+    } finally {
+      lensRequests.current.delete(controller);
     }
   };
   const cancelJob = (id) => jobs.find((j) => j.id === id)?.controller.abort();
+
+  const resetArtworkLens = () => {
+    artworkRevisionRef.current += 1;
+    for (const request of lensRequests.current) request.abort();
+    setLens(null);
+    setLensHover(null);
+    setLensHoverCard(null);
+    setLensTool([]);
+    setLensFocus([]);
+    setAppliedFlash(null);
+  };
 
   // ---- updates ----
   // Changes the canvas (never a preset).
@@ -165,6 +191,8 @@ export default function App() {
       positions.current = {};
       setPlan(next);
       setOutputs({});
+      resetArtworkLens();
+      setLensOpen(false);
       setUndoStack([]);
       setSelectedId(null);
       setPlanSeq((s) => s + 1);
@@ -229,7 +257,10 @@ export default function App() {
         { prompt, structure: structureForLLM(resolved), width: String(size.w), height: String(size.h) },
         { presetId: forId }
       );
-      if (result) setOutputs((o) => ({ ...o, [forId]: result }));
+      if (result) {
+        resetArtworkLens();
+        setOutputs((o) => ({ ...o, [forId]: result }));
+      }
     } catch (e) {
       fail(e);
     }
@@ -271,7 +302,10 @@ export default function App() {
         { prompt, structure: structureForLLM(resolved), code: outputs[forId].code, error: errorText },
         { presetId: forId }
       );
-      if (result) setOutputs((o) => ({ ...o, [forId]: result }));
+      if (result) {
+        resetArtworkLens();
+        setOutputs((o) => ({ ...o, [forId]: result }));
+      }
     } catch (e) {
       fail(e);
     }
@@ -288,17 +322,31 @@ export default function App() {
     const output = outputs[pid];
     if (!output) return;
     const forId = pid;
-    const known = new Set([...resolved.entities, ...resolved.behaviors].map((x) => x.id));
+    const known = knownIds();
+    const id = Math.random().toString(36).slice(2);
     setError(null);
     try {
       const result = await runJob(
-        'lens_ideas',
+        'lens_debug',
         `Lens: inspect “${concern.slice(0, 40)}”`,
-        { ...lensBase(), code: output.code, concern, ...marksVars(annotation), custom: 'none' },
-        { presetId: forId, annotation: annotation ? { size: annotation.size, marks: annotation.marks, notes: annotation.notes } : null }
+        {
+          ...lensBase(),
+          source: 'artwork',
+          code: output.code,
+          concern,
+          query: concern,
+          card: null,
+          state: noState,
+          axis: 'not chosen yet',
+          path: 'none (lay out the hypotheses)',
+          comparison: '',
+          custom: 'none',
+          ...marksVars(annotation),
+        },
+        { presetId: forId, source: 'artwork', zoomId: id, annotation: annotation ? { size: annotation.size, marks: annotation.marks, notes: annotation.notes } : null }
       );
       if (!result) return;
-      setLens(newLensSession(forId, concern, normalizeCards(result, known), annotation));
+      setLens(newInspectionSession(forId, concern, result, { code: output.code, knownIds: known, annotation, id }));
       setLensHover(null);
       setLensHoverCard(null);
     } catch (e) {
@@ -404,7 +452,7 @@ export default function App() {
     const index = session?.active;
     const built = session?.built[index];
     const program = shownProgram(built);
-    if (!program || program.base || !request) return;
+    if (!program || program.base || isHypothesis(built.zoom) || !request) return;
     const level = shownLevel(built);
     const sel = tools.find((t) => t.id === selected);
     const vars = {
@@ -482,58 +530,80 @@ export default function App() {
 
   // picked: query is an aspect the artist chose from the ones a vague zoom offered. Lays out the coarsest level only.
   // annotation: marks the artist drew on the lens with the query, or null; kept on the zoom and sent with each of its calls.
-  const zoomLens = async (query, state, picked = false, annotation = null) => {
+  // mode: 'explore' (lens_zoom: a tree of choices on one aspect) or 'debug' (lens_debug: hypothesis cards for a symptom, then
+  // solution cards under the one picked). Both share the zoom tree; only the tasks and their prompts differ.
+  const zoomLens = async (query, state, picked = false, annotation = null, mode = 'explore') => {
+    const debug = mode === 'debug';
     const session = lensSession;
     const index = session?.active;
     const built = session?.built[index];
     const program = shownProgram(built);
-    if (!program) return;
+    if (!program || isHypothesis(built.zoom)) return;
     const known = cardIds(session.cards[index], knownIds());
     const from = shownCardForLLM(session.cards[index], built);
     const zoomId = Math.random().toString(36).slice(2);
     setError(null);
     try {
       const result = await runJob(
-        'lens_zoom',
-        `Lens: zoom${query ? ` “${query.slice(0, 30)}”` : ''}`,
+        debug ? 'lens_debug' : 'lens_zoom',
+        `Lens: ${debug ? 'debug' : 'zoom'}${query ? ` “${query.slice(0, 30)}”` : ''}`,
         {
           ...lensBase(),
           concern: session.concern,
+          source: 'lens',
           card: from,
           code: program.code,
           state: state ?? noState,
           query: picked ? `${query} (the artist picked this aspect)` : query || "none (zoom on the current lens's concern)",
           axis: 'not chosen yet',
-          path: 'none (the zoom starts: lay out the coarsest level)',
+          path: debug ? 'none (the debug zoom starts: lay out the hypotheses)' : 'none (the zoom starts: lay out the coarsest level)',
+          comparison: '',
           custom: 'none',
           ...marksVars(annotation),
         },
-        { presetId: pid, index, query, picked, zoomId, base_state: state ?? null }
+        { presetId: pid, index, query, picked, zoomId, mode, base_state: state ?? null }
       );
       if (!result) return;
       setLens((l) =>
-        l && l.presetId === session.presetId && l.concern === session.concern
-          ? updateBuilt(l, index, (b) => ({ ...stashZoom(b), zoom: newZoom(result, { id: zoomId, query, base: { code: program.code, state: state ?? null }, from, knownIds: known, annotation }) }))
-          : l
+        updateBuilt(l, index, (b) =>
+          b === built ? { ...stashZoom(b), zoom: newZoom(result, { id: zoomId, mode, query, base: { code: program.code, state: state ?? null }, from, knownIds: known, annotation }) } : b
+        )
       );
     } catch (e) {
       fail(e);
     }
   };
 
-  const zoomPathForLLM = (zoom, key) => zoomKeys(key).map((k, i) => ({ level: i + 1, name: zoomOption(zoom, k)?.name, summary: zoomOption(zoom, k)?.summary }));
+  const isZoomJob = (j) => j.task === 'lens_zoom' || j.task === 'lens_debug';
+  // The task that lays out a level of this zoom, or (build) that builds one of its options.
+  const zoomTask = (zoom, build = false) => `lens_${zoom.mode === 'debug' ? 'debug' : 'zoom'}${build ? '_level' : ''}`;
+  // A debug zoom has two levels: hypotheses, then solutions under the hypothesis picked; nothing is laid out under a solution.
+  const zoomLeaf = (zoom, key) => zoom.mode === 'debug' && zoomKeys(key).length >= 2;
+
+  const zoomPathForLLM = (zoom, key) =>
+    zoomKeys(key).map((k, i) => {
+      const option = zoomOption(zoom, k);
+      if (zoom.mode !== 'debug') return { level: i + 1, name: option?.name, summary: option?.summary };
+      return { level: i + 1, ...cardForLLM(option), lens: zoom.built[k]?.explanation };
+    });
+
+  const zoomSourceVars = (session, index, zoom, comparison = '') => ({
+    source: zoom.source ?? 'lens',
+    card: zoom.source === 'artwork' ? null : zoom.from ?? cardForLLM(session.cards[index]),
+    ...(zoom.mode === 'debug' ? { comparison } : {}),
+  });
 
   // Lays out the level under a picked option: finer alternatives within it.
   const layOutZoomLevel = async (index, zoom, key) => {
     const session = lensSession;
     try {
       const result = await runJob(
-        'lens_zoom',
-        `Lens: zoom finer under “${zoomOption(zoom, key).name.slice(0, 30)}”`,
+        zoomTask(zoom),
+        zoom.mode === 'debug' ? `Lens: solutions for “${zoomOption(zoom, key).name.slice(0, 30)}”` : `Lens: zoom finer under “${zoomOption(zoom, key).name.slice(0, 30)}”`,
         {
           ...lensBase(),
           concern: session.concern,
-          card: zoom.from ?? cardForLLM(session.cards[index]),
+          ...zoomSourceVars(session, index, zoom),
           code: zoom.base.code,
           state: zoom.base.state ?? noState,
           query: zoom.query || "none (zoom on the current lens's concern)",
@@ -556,35 +626,38 @@ export default function App() {
     const session = lensSession;
     const base = zoomBaseFor(zoom, key);
     const option = zoomOption(zoom, key);
+    const parent = zoomParent(key);
+    const row = zoom.options[parent];
+    const startState = (zoom.mode === 'debug' ? base.state : state ?? base.state) ?? null;
     setError(null);
     try {
       const result = await runJob(
-        'lens_zoom_level',
-        `Lens: zoom option “${option.name}”`,
+        zoomTask(zoom, true),
+        `Lens: ${zoom.mode === 'debug' ? 'debug card' : 'zoom option'} “${option.name}”`,
         {
           ...lensBase(),
           concern: session.concern,
-          card: cardForLLM(session.cards[index]),
+          ...zoomSourceVars(session, index, zoom, row.comparison),
           code: base.code,
-          state: state ?? base.state ?? noState,
+          state: startState ?? noState,
           axis: zoom.axis,
-          path: zoomParent(key) ? zoomPathForLLM(zoom, zoomParent(key)) : 'none (this option is at the coarsest level)',
-          siblings: zoom.options[zoomParent(key)].list.filter((o) => o !== option).map((o) => ({ name: o.name, summary: o.summary })),
+          path: parent ? zoomPathForLLM(zoom, parent) : zoom.mode === 'debug' ? 'none (the card is a hypothesis)' : 'none (this option is at the coarsest level)',
+          siblings: row.list.filter((o) => o !== option).map(({ name, summary, inspect }) => ({ name, summary, ...(zoom.mode === 'debug' ? { inspect } : {}) })),
           level: { level: zoomKeys(key).length, ...option },
           ...marksVars(zoom.annotation),
         },
-        { presetId: pid, index, zoomId: zoom.id, level: key, base: base.key, state: state ?? null }
+        { presetId: pid, index, zoomId: zoom.id, level: key, base: base.key, state: state ?? null, startState }
       );
       if (!result) return;
       // startState: what the artist had set in the base program, restored when this program first runs (before it has its own).
-      const built = { ...result, startState: state ?? base.state ?? null };
+      const built = { ...result, startState };
       setLens((l) => updateBuilt(l, index, (b) => updateZoom(b, zoom.id, (z) => ({ ...z, built: { ...z.built, [key]: built } }))));
     } catch (e) {
       fail(e);
     }
   };
 
-  // The artist's own option at a level, described in words: one option designed from it, added to that level and picked.
+  // Add the artist's own option to its row. Legacy zooms also open it immediately.
   const addCustomZoomOption = async (parent, idea, state) => {
     const session = lensSession;
     const index = session?.active;
@@ -594,18 +667,18 @@ export default function App() {
     setError(null);
     try {
       const result = await runJob(
-        'lens_zoom',
-        `Lens: own zoom choice “${idea.slice(0, 30)}”`,
+        zoomTask(zoom),
+        `Lens: own ${zoom.mode === 'debug' ? 'debug card' : 'zoom choice'} “${idea.slice(0, 30)}”`,
         {
           ...lensBase(),
           concern: session.concern,
-          card: zoom.from ?? cardForLLM(session.cards[index]),
+          ...zoomSourceVars(session, index, zoom, level.comparison),
           code: zoom.base.code,
           state: zoom.base.state ?? noState,
           query: zoom.query || "none (zoom on the current lens's concern)",
           axis: zoom.axis,
-          path: parent ? zoomPathForLLM(zoom, parent) : 'none (the option is at the coarsest level)',
-          custom: `${idea}\n\nOptions already at this level: ${level.list.map((o) => o.name).join('; ') || 'none'}`,
+          path: parent ? zoomPathForLLM(zoom, parent) : zoom.mode === 'debug' ? 'none (the card is a hypothesis)' : 'none (the option is at the coarsest level)',
+          custom: `${idea}\n\nOptions already at this level: ${level.list.map(({ name, summary }) => `${name} (${summary})`).join('; ') || 'none'}`,
           ...marksVars(zoom.annotation),
         },
         { presetId: pid, index, zoomId: zoom.id, customAt: parent, custom: idea }
@@ -613,11 +686,16 @@ export default function App() {
       const option = result && zoomLevel(result, cardIds(session.cards[index], knownIds())).list[0];
       if (!option) return;
       const key = parent ? `${parent}.${level.list.length}` : String(level.list.length);
-      const add = (z) => ({ ...z, current: key, options: { ...z.options, [parent]: { ...z.options[parent], list: [...z.options[parent].list, option] } } });
+      const add = (z) => ({
+        ...z,
+        current: z.source === 'artwork' ? z.current : key,
+        options: { ...z.options, [parent]: { ...z.options[parent], list: [...z.options[parent].list, option] } },
+      });
       setLens((l) => updateBuilt(l, index, (b) => updateZoom(b, zoom.id, add)));
+      if (zoom.source === 'artwork') return;
       const next = add(zoom);
       buildZoomLevel(index, next, key, state);
-      layOutZoomLevel(index, next, key);
+      if (!zoomLeaf(next, key)) layOutZoomLevel(index, next, key);
     } catch (e) {
       fail(e);
     }
@@ -630,14 +708,18 @@ export default function App() {
     const zoom = lensSession?.built[index]?.zoom;
     if (!zoom || !zoomOption(zoom, key) || (key === zoom.current && !retry)) return;
     if (key !== zoom.current) setLens((l) => updateBuilt(l, index, (b) => (b.zoom?.id === zoom.id ? { ...b, zoom: { ...b.zoom, current: key } } : b)));
-    const building = running.some((j) => j.task === 'lens_zoom_level' && j.meta.zoomId === zoom.id && j.meta.level === key);
+    const building = running.some((j) => j.task === zoomTask(zoom, true) && j.meta.zoomId === zoom.id && j.meta.level === key);
     if (!zoom.built[key] && !building) buildZoomLevel(index, zoom, key, state);
-    const layingOut = running.some((j) => j.task === 'lens_zoom' && j.meta.zoomId === zoom.id && j.meta.parent === key);
-    if (!zoom.options[key] && !layingOut) layOutZoomLevel(index, zoom, key);
+    const layingOut = running.some((j) => j.task === zoomTask(zoom) && j.meta.zoomId === zoom.id && j.meta.parent === key);
+    if (!zoom.options[key] && !layingOut && !zoomLeaf(zoom, key)) layOutZoomLevel(index, zoom, key);
   };
 
   // Leaving keeps the zoom in the card's history; it can be revisited as it was, or forgotten.
-  const exitZoom = () => setLens((l) => updateBuilt(l, lensSession?.active, stashZoom));
+  const exitZoom = () => setLens((l) => updateBuilt(l, lensSession?.active, (b) => {
+    if (b.zoom?.source === 'artwork') return { ...b, zoom: { ...b.zoom, current: null } };
+    const inspection = b.zoomHistory?.find((z) => z.source === 'artwork');
+    return inspection ? revisitZoom(b, inspection.id) : stashZoom(b);
+  }));
   const revisitLensZoom = (id) => setLens((l) => updateBuilt(l, lensSession?.active, (b) => revisitZoom(b, id)));
   const forgetLensZoom = (id) => setLens((l) => updateBuilt(l, lensSession?.active, (b) => forgetZoom(b, id)));
 
@@ -646,7 +728,7 @@ export default function App() {
     const card = lensSession?.cards[index];
     const built = lensSession?.built[index];
     const program = shownProgram(built);
-    if (!program) return;
+    if (!program || isHypothesis(built.zoom)) return;
     const forId = pid;
     setError(null);
     try {
@@ -665,10 +747,8 @@ export default function App() {
       setPlan(next);
       const code = renameNodeMarks(result.code, { ...idMap, ...forkOf });
       setOutputs((o) => ({ ...o, [forId]: { code, notes: [result.explanation, result.notes].filter(Boolean).join('\n\n') } }));
-      setLens(null);
+      resetArtworkLens();
       setLensOpen(false);
-      setLensHover(null);
-      setLensHoverCard(null);
       setBeforeRestore({ state: before, file: null, label: `Lens applied: ${card.title}`, notes: [result.explanation] });
       setPlanSeq((n) => n + 1);
       setAppliedFlash(changed);
@@ -726,13 +806,11 @@ export default function App() {
 
   const loadAppState = (st, restoredCheck = null) => {
     for (const j of jobs) if (j.status === 'running') j.controller.abort();
+    resetArtworkLens();
     positions.current = structuredClone(st.positions || {});
     setPrompt(st.prompt || '');
-    setLens(st.lens || null);
+    setLens(lensForArtwork(st.lens, st.outputs?.[CANVAS]?.code));
     setLensOpen(!!st.lensOpen);
-    setLensHover(null);
-    setLensHoverCard(null);
-    setAppliedFlash(null);
     setPlan(st.plan || emptyPlan());
     setOutputs(st.outputs || {});
     if (st.size) setSize(st.size);
@@ -952,7 +1030,7 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <div className="brand">dorin</div>
+        <div className="brand">lensV3</div>
         <textarea
           key={flash?.prompt ? flash.key : 'prompt'}
           className={`prompt ${flash?.prompt ? 'warn-flash' : ''}`}
@@ -1081,12 +1159,6 @@ export default function App() {
               </div>
             </div>
           )}
-          {hasPlan && (preset?.concept || plan.title) && (
-            <div className="plan-title">
-              <strong>{plan.title}</strong>
-              <span>{preset?.concept || plan.concept}</span>
-            </div>
-          )}
           {!hasPlan && !planJob && <div className="graph-empty">Enter a prompt to design entities and behaviors.</div>}
           {planJob && !hasPlan && (
             <div className="graph-empty">
@@ -1094,6 +1166,12 @@ export default function App() {
             </div>
           )}
           <div className="flow">
+            {hasPlan && (preset?.concept || plan.title) && (
+              <div className="plan-title">
+                <strong>{plan.title}</strong>
+                <span>{preset?.concept || plan.concept}</span>
+              </div>
+            )}
             <ReactFlowProvider key={`${planSeq}:${pid}`}>
               <GraphView
                 graph={resolved}
@@ -1136,22 +1214,22 @@ export default function App() {
         </section>
         {lensOpen ? (
           <LensPanel
-            key={pid}
+            key={artworkRevision}
             presetName="Canvas"
             output={outputs[pid] || null}
             session={lensSession}
             jobs={{
-              ideas: running.find((j) => j.task === 'lens_ideas' && !j.meta.custom && j.meta.presetId === pid),
+              ideas: running.find((j) => j.task === 'lens_debug' && j.meta.source === 'artwork' && j.meta.presetId === pid),
               customCard: running.find((j) => j.task === 'lens_ideas' && j.meta.custom && j.meta.presetId === pid),
               build: running.find((j) => j.task === 'lens_build' && j.meta.presetId === pid),
               repair: running.find((j) => j.task === 'lens_repair' && j.meta.presetId === pid),
               apply: running.find((j) => j.task === 'lens_apply' && j.meta.presetId === pid),
-              zoom: running.find((j) => j.task === 'lens_zoom' && j.meta.parent == null && j.meta.customAt == null && j.meta.presetId === pid && j.meta.index === lensSession?.active),
-              customOptions: running.filter((j) => j.task === 'lens_zoom' && j.meta.customAt != null && j.meta.presetId === pid && j.meta.index === lensSession?.active),
-              zoomLevels: running.filter((j) => j.task === 'lens_zoom' && j.meta.parent != null && j.meta.presetId === pid && j.meta.index === lensSession?.active),
+              zoom: running.find((j) => isZoomJob(j) && j.meta.parent == null && j.meta.customAt == null && j.meta.presetId === pid && j.meta.index === lensSession?.active),
+              customOptions: running.filter((j) => isZoomJob(j) && j.meta.customAt != null && j.meta.presetId === pid && j.meta.index === lensSession?.active),
+              zoomLevels: running.filter((j) => isZoomJob(j) && j.meta.parent != null && j.meta.presetId === pid && j.meta.index === lensSession?.active),
               editOptions: running.find((j) => j.task === 'lens_edit_options' && j.meta.presetId === pid && j.meta.index === lensSession?.active),
               edit: running.find((j) => j.task === 'lens_edit' && j.meta.presetId === pid && j.meta.index === lensSession?.active),
-              levels: running.filter((j) => j.task === 'lens_zoom_level' && j.meta.presetId === pid && j.meta.index === lensSession?.active),
+              levels: running.filter((j) => (j.task === 'lens_zoom_level' || j.task === 'lens_debug_level') && j.meta.presetId === pid && j.meta.index === lensSession?.active),
             }}
             nameOf={nodeName}
             onInspect={inspectLens}
@@ -1250,7 +1328,11 @@ export default function App() {
                 onGenerate={generate}
                 repairingJob={repairJob}
                 onRepair={repair}
-                onCodeEdit={(code) => setOutputs((o) => ({ ...o, [pid]: { ...o[pid], code } }))}
+                onCodeEdit={(code) => {
+                  if (code === outputs[pid]?.code) return;
+                  resetArtworkLens();
+                  setOutputs((o) => ({ ...o, [pid]: { ...o[pid], code } }));
+                }}
               />
             )}
           </div>

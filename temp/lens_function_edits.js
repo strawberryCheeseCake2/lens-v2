@@ -37,22 +37,22 @@ function blSnapshot() {
   return { turn_rule: turn_field.length ? 'local_brush' : 'original', turn_field };
 }
 
-function blTool() { return window.dorinLens?.tool || 'inspect'; }
+function blTool() { return window.lensV3?.tool || 'inspect'; }
 
 function blFocus(yes) {
   if (yes === blFocused) return;
   blFocused = yes;
-  window.dorinLens?.focus(yes ? [BL_NODE] : []);
+  window.lensV3?.focus(yes ? [BL_NODE] : []);
 }
 
 function blInstall(canvas) {
-  if (!window.dorinLens) return;
-  window.dorinLens?.setTools([
+  if (!window.lensV3) return;
+  window.lensV3?.setTools([
     { id: 'inspect', name: '지나가는 물살', hint: '물결을 가리켜 알갱이가 방금 움직인 방향을 살펴보세요.', node_ids: [BL_NODE] },
     { id: 'paint', name: '방향 칠하기', hint: '알갱이를 보내고 싶은 쪽으로 화면을 쓸어 여러 물살을 만들어 보세요.', node_ids: [BL_NODE] },
     { id: 'erase', name: '물살 닦아내기', hint: '붓질의 가운데나 가장자리를 문질러 그 자리의 힘만 줄여 보세요.', node_ids: [BL_NODE] }
   ]);
-  window.dorinLens.capture = blSnapshot;
+  window.lensV3.capture = blSnapshot;
   canvas.style.touchAction = 'none';
   function point(e) {
     const rect = canvas.getBoundingClientRect();
@@ -68,7 +68,7 @@ function blInstall(canvas) {
   canvas.addEventListener('pointerdown', e => {
     if (e.button !== 0 || blDrag) return;
     blPointer = point(e);
-    if (!window.dorinLens?.overlay || blTool() === 'inspect') return;
+    if (!window.lensV3?.overlay || blTool() === 'inspect') return;
     e.preventDefault();
     const p = blPointer;
     blDrag = { id: e.pointerId, mode: blTool(), x: p.x, y: p.y, carry: 0, lastX: p.x, lastY: p.y };
@@ -79,7 +79,7 @@ function blInstall(canvas) {
   canvas.addEventListener('pointermove', e => {
     if (blDrag && e.pointerId !== blDrag.id) return;
     blPointer = point(e);
-    if (blDrag && window.dorinLens?.overlay) {
+    if (blDrag && window.lensV3?.overlay) {
       const samples = e.getCoalescedEvents?.();
       if (samples?.length) for (const sample of samples) blStroke(point(sample));
       else blStroke(blPointer);
@@ -88,7 +88,7 @@ function blInstall(canvas) {
   canvas.addEventListener('pointerup', e => {
     if (e.pointerId === blDrag?.id) {
       const p = point(e);
-      if (window.dorinLens?.overlay) {
+      if (window.lensV3?.overlay) {
         blStroke(p);
         const dx = p.x - blDrag.lastX, dy = p.y - blDrag.lastY;
         const d = Math.hypot(dx, dy);
@@ -108,8 +108,8 @@ function blInstall(canvas) {
   });
   canvas.addEventListener('lostpointercapture', e => { if (e.pointerId === blDrag?.id) clear(); });
   canvas.addEventListener('pointerleave', () => { if (!blDrag) { blPointer = null; blFocus(false); } });
-  window.addEventListener('dorinlens:tool', clear);
-  window.addEventListener('dorinlens:overlay', clear);
+  window.addEventListener('lensv3:tool', clear);
+  window.addEventListener('lensv3:overlay', clear);
 }
 
 // Both the brush and its dashed, non-editing preview use the same falloff and mixer.
@@ -388,7 +388,7 @@ function setup() {
 }
 
 // !! 교체: draw (원본 13줄 → 14줄)
-// !!   끝에 `if (window.dorinLens?.overlay) blOverlay(ctx);` 한 줄 추가 (렌즈 레이어가 켜졌을 때만 오버레이). 나머지는 원본 그대로
+// !!   끝에 `if (window.lensV3?.overlay) blOverlay(ctx);` 한 줄 추가 (렌즈 레이어가 켜졌을 때만 오버레이). 나머지는 원본 그대로
 function draw() {
   accumulator += Math.min(deltaTime / 1000, 0.1);
   while (accumulator >= STEP) {
@@ -401,7 +401,7 @@ function draw() {
   ctx.fillRect(0, 0, width, height);
   waterMemory(ctx, braid.grains);
   braid.paint(ctx);
-  if (window.dorinLens?.overlay) blOverlay(ctx);
+  if (window.lensV3?.overlay) blOverlay(ctx);
 }
 
 function stepWater() {

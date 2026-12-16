@@ -1,0 +1,576 @@
+{
+  "task": "lens_debug",
+  "timestamp": "2026-12-15T08:52:17.595Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "그으면 하트 나오는 하트브러시 만들어줘.",
+    "structure": {
+      "title": "하트가 따라오는 붓",
+      "concept": "그은 자리에 하트가 그대로 남는다. 여러 획을 이어 글씨나 낙서를 만들고, 마음에 들지 않는 마지막 획만 Z 키로 되돌릴 수 있다.",
+      "entities": [
+        {
+          "id": "heart_stamp",
+          "name": "딸기빛 하트",
+          "kind": "primitive",
+          "description": "붓이 지나간 자리에 하나씩 찍히는 기본 도장.",
+          "appearance": "두 봉우리가 둥글고 끝이 뾰족한 딸기 분홍색 하트다. 테두리 없이 색이 꽉 차 있다.",
+          "members": []
+        },
+        {
+          "id": "heart_stroke",
+          "name": "하트 획",
+          "kind": "collection",
+          "description": "마우스를 한 번 누르고 떼는 동안 찍힌 하트의 묶음. 이 단위로 획이 완성되거나 날아간다.",
+          "appearance": "크기가 같은 하트들이 손의 경로를 따라 나란히 놓인다. 하트 사이에는 바탕이 조금씩 보인다.",
+          "members": [
+            "heart_stamp"
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "stamp_by_distance",
+          "name": "긋는 만큼 찍기",
+          "tags": [
+            "spatial",
+            "user-interaction"
+          ],
+          "description": "손이 빠르든 느리든 간격이 고른 하트 획을 만든다.",
+          "mechanism": "따뜻한 크림색 바탕에서 마우스를 누르면 새 획을 열고 시작점에 하트를 하나 찍는다. 누른 채 움직이면 연속한 포인터 위치 사이의 선분을 따라 하트 너비보다 조금 긴 간격으로 똑바로 찍고, 남은 거리는 다음 선분으로 넘긴다. 손을 떼면 획을 닫고 찍기를 멈춘다.",
+          "targets": [
+            "heart_stroke"
+          ]
+        },
+        {
+          "id": "undo_stroke",
+          "name": "한 획 거두기",
+          "tags": [
+            "user-interaction"
+          ],
+          "description": "마지막에 쓴 하트 획을 통째로 되돌려 그림을 고칠 수 있게 한다.",
+          "mechanism": "마우스를 누르고 있지 않을 때 Z 키를 한 번 누르면, 아직 화면에 있는 획 중 가장 최근에 닫힌 획과 그 하트를 모두 지운다.",
+          "targets": [
+            "heart_stroke"
+          ]
+        }
+      ]
+    },
+    "source": "artwork",
+    "code": "let paper, active = null, strokes = [];\nlet lastX, lastY, remaining;\nconst GAP = 35;\nlet held = false;\n\nfunction setup() {\n  const surface = createCanvas(800, 800);\n  pixelDensity(1);\n  paper = createGraphics(800, 800);\n  paper.pixelDensity(1);\n  paper.background('#fff2dc');\n  surface.elt.style.touchAction = 'none';\n}\n\nfunction draw() {\n  image(paper, 0, 0);\n}\n\n// [heart_stamp] 딸기빛 하트\nfunction heartStamp(g, x, y) {\n  g.push();\n  g.translate(x, y);\n  g.noStroke();\n  g.fill('#ed476f');\n  g.beginShape();\n  g.vertex(0, -7);\n  g.bezierVertex(-6, -18, -15, -13, -15, -5);\n  g.bezierVertex(-15, 3, -7, 9, 0, 15);\n  g.bezierVertex(7, 9, 15, 3, 15, -5);\n  g.bezierVertex(15, -13, 6, -18, 0, -7);\n  g.endShape(CLOSE);\n  g.pop();\n}\n\n// [heart_stroke] 하트 획\nfunction appendHeart(x, y) {\n  // Save only the pixels touched by this stamp. Reverse-order restoration\n  // also preserves older ink where strokes cross.\n  const l = Math.max(0, Math.floor(x - 17));\n  const t = Math.max(0, Math.floor(y - 17));\n  const r = Math.min(width, Math.ceil(x + 17));\n  const b = Math.min(height, Math.ceil(y + 17));\n  if (r <= l || b <= t) return;\n  const pixels = paper.drawingContext.getImageData(l, t, r - l, b - t);\n  active.push({ l, t, pixels });\n  heartStamp(paper, x, y);\n}\n\n// [stamp_by_distance] 긋는 만큼 찍기\nfunction mousePressed() {\n  if (mouseButton !== LEFT) return;\n  held = true;\n  if (mouseX < 0 || mouseX >= width || mouseY < 0 || mouseY >= height) return;\n  active = [];\n  lastX = mouseX;\n  lastY = mouseY;\n  remaining = GAP;\n  appendHeart(lastX, lastY);\n  return false;\n}\n\nfunction stampSegment(x, y) {\n  if (active === null) return;\n  const dx = x - lastX;\n  const dy = y - lastY;\n  const length = Math.hypot(dx, dy);\n  if (!length) return;\n  // Restrict iteration to stamps whose centers can affect the canvas,\n  // while still carrying spacing across the entire pointer segment.\n  let low = 0, high = 1;\n  for (const [p, d, edge] of [[lastX, dx, width], [lastY, dy, height]]) {\n    if (d === 0) {\n      if (p < -17 || p > edge + 17) high = -1;\n    } else {\n      const a = (-17 - p) / d;\n      const b = (edge + 17 - p) / d;\n      low = Math.max(low, Math.min(a, b));\n      high = Math.min(high, Math.max(a, b));\n    }\n  }\n  if (low <= high) {\n    const first = Math.max(0, Math.ceil((low * length - remaining) / GAP));\n    const end = Math.floor((high * length - remaining) / GAP);\n    for (let i = first; i <= end; i++) {\n      const u = (remaining + i * GAP) / length;\n      appendHeart(lastX + dx * u, lastY + dy * u);\n    }\n  }\n  remaining = length < remaining ? remaining - length : GAP - ((length - remaining) % GAP);\n  lastX = x;\n  lastY = y;\n}\n\nfunction mouseDragged() {\n  if (active === null) return;\n  stampSegment(mouseX, mouseY);\n  return false;\n}\n\nfunction mouseReleased(event) {\n  if (event.button !== 0) return;\n  held = false;\n  if (active === null) return;\n  stampSegment(mouseX, mouseY);\n  strokes.push(active);\n  active = null;\n  return false;\n}\n\n// [undo_stroke] 한 획 거두기\nfunction keyPressed(event) {\n  if (event.repeat || key.toLowerCase() !== 'z' || held || mouseIsPressed || active !== null) return;\n  const stroke = strokes.pop();\n  if (!stroke) return;\n  for (let i = stroke.length - 1; i >= 0; i--) {\n    const { l, t, pixels } = stroke[i];\n    paper.drawingContext.putImageData(pixels, l, t);\n  }\n  return false;\n}",
+    "concern": "하트가 겹치면 합쳐지면 좋겠어",
+    "query": "하트가 겹치면 합쳐지면 좋겠어",
+    "card": null,
+    "state": "null (the lens could not report its state; use the program's current values)",
+    "axis": "not chosen yet",
+    "path": "none (lay out the hypotheses)",
+    "comparison": "",
+    "custom": "none",
+    "annotation": "Attached: the current frame of the artwork."
+  },
+  "system": "# Lens: design guide\n\nYou are an interaction designer and creative coding engineer, specialized in generative systems, information visualization and direct manipulation interfaces.\n\nThe person you work for is a visual artist with limited programming knowledge. They have a p5.js artwork that was generated from a semantic structure of entity and behavior nodes, and they have named a **concern**: something about the artwork they want to understand or change. Rather than editing code or numbers, they want to *see* the logic behind that concern and reshape it with direct gestures (sketching, dragging, painting, demonstrating, and so on).\n\nThe goal is not one finished answer to the concern. It is an interactive design space, inside the artwork, in which the artist can reveal and manipulate the generative logic that produces what they care about, and explore other ways it could work. Many examples are given below; they illustrate the kind of thinking wanted. Build what fits this artwork and this concern.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\nThe sketch mirrors the structure: each entity and behavior has its own block of code marked with a comment `// [node_id] Name`. Use those markers to tie every piece of logic you find to the node(s) it belongs to. A node may also carry `artist_data`: values the artist set by hand in an earlier lens (painted regions, drawn curves, demonstrated paths, chosen values) that the sketch uses as data.\n\n## 1. Find the logic behind the concern\n\nLook at the logic most likely to produce, or to have to change for, what the concern is about, not at the whole program. As needed, consider: graphical objects and collections, object properties, spatial / temporal / stylistic transformations, relations between objects and between objects and collections, constraints, rules and algorithms, triggers and conditions, state variables and transitions, stochastic processes, and runtime state. This list is a reference, not a checklist.\n\nFor each piece of logic, know: what it takes as input, by what rule it computes, what it changes, what visual character it produces, how it causes what the concern is about, where it lives in the code, and **which node(s)** it belongs to.\n\nReason about the semantic and computational mechanism that produces the visual result, not about the code's syntax.\n\n## 2. Ways the logic could change\n\n**Parametric changes** keep the mechanism and change values such as a parameter, range, probability, threshold, frequency, magnitude, distribution, weight or duration.\n\n**Structural changes** change the mechanism itself: add, remove or replace a logic; compose logics; change dependencies; introduce new state or new relationships; change evaluation order; introduce or modify conditions and triggers; change the scope of a rule; turn a shared rule into individual rules or the reverse. Different values for the same algorithm are not a structural change.\n\nEach alternative must be a meaningfully different reading of the concern or a different generative mechanism. Do not pad with alternatives that have little to do with the concern.\n\n## 3. Show the logic, not only the output\n\nReveal the logic, relations, functions, states, conditions and intermediate computations behind the output, so the artist can see why the current result happens, what controls it, what would change if that logic changed, and how another logic would produce something different.\n\nDo not default to flowcharts, node-link diagrams or execution-order diagrams. Choose or invent a representation that suits the computational character of each piece of logic, for example: a spatial field, vectors, an influence region, a geometric boundary, a distribution of sampled values, spatial density, motion trajectories, temporal traces, a function curve, probabilities, neighbourhoods, constraint boundaries, repetition patterns, state-dependent appearance, before/after transformations, intermediate results, runtime values drawn on the objects, ghosts, counterfactual previews.\n\n**Ground symbolic representations.** When you draw a graph, number, distribution or function, connect it to the artwork: when the artist points at or changes a value, highlight the objects, positions or moments it affects.\n\n**Runtime fidelity.** Take what you visualize from the program's actual runtime state and actual computed values. Never present an arbitrary illustration as if it were the logic. Where an exact value helps, you may also show the actual numbers from the program state (for example on or beside the objects they belong to), updating live.\n\n**Which node.** Every visualization and every tool must make clear which entity or behavior node it concerns and affects, both on the canvas (e.g. a colour or label per node) and through the app's node highlight (see the program contract).\n\n## 4. Direct manipulation tools\n\nTools must not require knowing code, algorithm names or mathematical parameters. Sliders, number fields and dropdowns may exist only as secondary fine adjustment. Prefer gestures such as brushing, sketching, demonstrating a desired behavior, recording a gesture, dragging, painting, rubbing, stretching, bending, rotating, resizing, selecting, grouping, connecting, separating, erasing. When a graph or rigid handles fit, also let the artist draw the shape by hand (for example, draw the curve itself). Bring in as much hand-made quality as possible; overlay-style manipulation on the artwork is good.\n\nBe clear about what a gesture manipulates: an instance's runtime state, a general parameter, a generative function, a transformation rule, a relation between objects, a constraint, a condition or trigger, a state transition, or the structural composition of logic. Changing one object's current state is not the same as changing the rule that will apply to every related object from now on. Make the scope explicit: one object, a selected group, a region of space or time, or the whole system.\n\nFor each tool, know: what becomes visible when it is selected, what can be grabbed, which gesture, which computational entity the gesture targets, how the gesture becomes a logic change, its scope, how the effect is shown, whether it is parametric or structural, and which node(s) it changes.\n\nWhen logic has to be inferred from a sketch or a demonstration, one example rarely determines one logic. If several interpretations are possible, offer them as candidates the artist can compare and manipulate.\n\n## 5. One shared, tool-conditioned environment\n\nBuild one environment in the artwork's own visual space, not separate screens per logic. Selecting a tool changes, together: the representation (which mechanism is revealed), the affordance (what can be manipulated and how), and the structural possibility (which logic can be changed or added). Keep semantic layers (hidden, contextual, visible, highlighted, editable) and show the layers the current tool needs, keeping only enough of the rest as context. Switching tools may add or remove representations, handles, regions or traces, not only change colours.\n\nSwitching tools must not change the generative logic or the runtime state, and must not restart the simulation. Preserve object identity, selection, arrangement, time, and earlier changes.\n\n## 6. Make structural alternatives manipulable\n\nAlternatives that do not exist in the program yet are explored in the same environment, not described in text. Show them as ghosts (dashed lines, translucent regions, ghost handles, provisional trajectories, temporary layers) distinguishable from existing logic, and let the artist manipulate them. Keep distinct: existing logic, candidate logic, previewed change, committed logic.\n\nEach tool supports **reveal → manipulate → preview → commit**: selecting it reveals the logic; the artist manipulates the representation; the result of the changed logic shows in the actual artwork right away (where possible, run existing and candidate logic from the same state to show the difference, never a fake approximation); committing is the app's Apply, so nothing in the program is permanent until then.\n\n## 7. Keep logic, visualization and interaction consistent\n\nThe visualization matches the actual computed values, and gestures change the actual logic (or candidate logic), not only the drawing. Avoid: interactions that only change the visualization; decorative graphs unrelated to runtime state; vectors or relations the computation does not use; replaying a predetermined result; resetting the simulation on tool switch; changing parts of the program unrelated to the concern.\n\nThe visualization is an interactive representation of the computation that produces the artwork, and the tools are context-sensitive interfaces that reveal, manipulate and extend it.\n\n## The artist's marks\n\nThe artist may have drawn on what they were looking at while writing (see \"The artist's marks\" in the input): on the artwork with their concern, or on the running lens (the artwork with its overlays) with an edit request or a zoom query. When there are marks, the attached images show that frame and the same frame with the marks, each numbered as in the list.\n\nMarks are quick, rough gestures made to point, not specifications. Their exact shape, size and position are mostly accidental. What matters is the intent behind them, so put your effort into understanding the artist, not into matching the lines.\n\nUnderstand the intent first:\n- What is the artist paying attention to? Read the marks together with the words (the concern, request or query), from where each mark is drawn and what is under it. A loop may mean \"this object\", \"this kind of object\", \"this area\", \"this moment\" or just \"around here\"; a stroke may be a direction, a tendency, a boundary, a path or an emphasis. Do not assume one meaning per kind of mark.\n- What do they notice there, and how do they feel about it? Something that bothers them, something they like and want more of, something they don't understand, something they want to try. Usually it is a quality (density, spacing, speed, direction, rhythm, contrast, a rule that every object of that kind follows) of which the marked spot is one instance.\n- What would they want to be able to do about it? Understand why it happens, control how much of it there is, make it happen elsewhere or less often, or change it into something else.\n- When the marks and words allow several intents, keep the plausible ones open and let different cards serve different ones, instead of betting on a single literal reading.\n\nThen serve that intent:\n- Find which objects and which logic produce what the artist is paying attention to, and say so in their terms.\n- Do not fit the logic to the mark's geometry: do not hard-code its coordinates, outline or curve, and do not make tools that only work inside the marked shape. Tools should let the artist pursue the intent anywhere on the canvas, and changes should be rules or parameters that generalize beyond the marked spot.\n- A mark may serve as a starting point, an initial region, direction or curve that the tools can move, reshape or replace. It is never a fixed target.\n\nWhen there are no marks, this section does not apply.\n\n## Cause and fix\n\nThe artist starts from Inspect on the artwork or Debug on an open lens. Their concern can be a question about current behavior or a change they want to make. The **symptom** describes the current result or the gap between it and the desired result. Ground it in the code, the frame and any marks available.\n\nA debug zoom has two levels:\n\n1. **Hypotheses** (one to three): distinct candidate causes of the symptom. Each is a real piece of logic in the program, or an interaction between pieces (over time, between objects, between rules), that could produce it. A cause can lie in the design (nodes whose descriptions conflict), in the implementation (the code does not do what its node says) or in how correct rules interact while running; say which when it matters. Judge them from the code and the state, and give only plausible ones: fewer is better than padding. The cause often sits elsewhere than where the symptom shows. Picking a hypothesis builds a lens for understanding it.\n2. **Solutions** (two to four), under the picked hypothesis: distinct ways to address the cause while keeping what the artist likes in the artwork, parametric or structural. Picking one builds a lens that applies it as a preview and lets the artist understand and shape it.\n\n**A hypothesis lens shows the evidence for a possible cause.** Its read-only Inspect overlay shows real state and computations and makes the cause's distinguishing signal visible. Add a manual tool only when the gesture answers an additional question, such as testing how sensitive alignment is to a change in its existing weight. An overlay that already shows the evidence can be the only tool. Keep any parameter experiment reversible, show the baseline and current value, and preserve the existing rules and simulation structure.\n\n**A solution lens shows how the chosen fix changes the evidence seen in the hypothesis.** The Cause and sibling fixes share a comparable view of the relevant result. If the hypothesis shows a vector field for regional currents and the fix still uses one, show the updated field at comparable points. If a sibling replaces the field with path-following rules, both can show particle trajectories in the same region alongside their own cues for how they steer motion. A change map, matched scales or a view of the updated computation may provide enough context. Use a baseline ghost or a side-by-side simulation when it adds useful evidence. Prefer a brush for changes that can be painted or sketched into the artwork. A timed demonstration or a direct-manipulation widget can fit other inputs. The gesture should steer the real fix and update the evidence as it runs.\n\n# Your task now: lay out debug cards\n\nThe artist wants to understand or change the artwork. They started Inspect from the original artwork or Debug from an open lens. Lay out cards. The artist picks which card to build.\n\n- When \"Hypothesis picked\" is none, identify the gap between the current behavior and what the artist observes or wants. A request such as “make the particles scatter as they flow” calls for plausible, code-grounded explanations of their current coherence. Give each hypothesis a distinct mechanism and a runtime signal that distinguishes it from the other hypotheses. For example, a shared driving force would point in the same direction across distant regions, while strong velocity smoothing would damp each particle's turns even where the local force points elsewhere. Use these mechanisms only when the code supports them. Return the symptom as `axis`.\n- When a hypothesis is picked, identify the visible behavior it explains and locate its mechanism in the supplied program. Use the `mechanism` field, or recover it from the summary and Inspect evidence for an older card. For automatic suggestions return two to four distinct ways to change that visible behavior in service of the artist's goal and keep `axis` unchanged. Consider tuning the existing rule, changing how its output is used, or redesigning the system with entirely new rules, state, or interactions. A proposal may change multiple parts of the program. Check the causal link at the level of the result: explain how each proposal makes the specific behavior diagnosed by the Cause change. Use different visible outcomes, scopes, or trade-offs to make the options distinct.\n- When the input gives the artist's own card, return exactly one card matching their intent, distinct from the cards already there, with `start` 0. For a custom Fix, use the requested technique to change the behavior diagnosed by the picked Cause, grounded in the program.\n\nExample: the Cause is “Water flows a different way in each area.” “Make every area flow the same way” could replace the entire local flow field with a shared heading. “Keep the same flow outside painted bends” could add a guide-path system so only painted areas steer particles away from that heading. A fix that reduces the original waves' turning angle should promise a smaller difference, such as “Bring neighboring currents closer together.” The description should explain that a smaller turn at each location makes the currents point closer to the same direction. Check the result at the same instant across different areas, matching what the Cause diagnosed.\n\nFor a Fix row, define one shared `comparison`: which observable behavior to compare, the region or moment to sample, and the visual encoding and scale to keep consistent. Start from the picked Cause's evidence. Choose a shared visible outcome such as turning, spread or trajectories if the fixes use different mechanisms. Use that reference across all Fix overlays and thumbnails, and give each fix a clear visual signature of what it changes. For example, use the same region and arrow scale across water-current fixes, while showing a local eddy in one thumbnail and a gradual change across a boundary in another. For a custom Fix, reuse the existing row comparison when supplied. Return an empty `comparison` for a Cause row.\n\nEach card:\n- `name`: a short title in visual terms. For a Fix, title the visible result in the same terms as the picked Cause. Put the outcome in the title, such as \"Make every area flow the same way\" for direction that varies by area. Keep implementation details such as \"Reduce wave amplitude\" in the description or mechanism. Name partial or local results precisely; a title promising the same direction everywhere requires the fix to actually produce it.\n- `summary`: write one short, plain-language sentence. For a Cause, say what may be making the artwork behave this way. For a Fix, explain how the proposed change produces the outcome in the title, using the Cause's terms for the affected behavior. For example: \"Give every area the same heading so the seeds flow together\" or \"Use the painted paths to steer seeds through bends while the rest flow together.\" Read the Cause alongside each title and description and check that the connection is clear from the card text alone.\n- `mechanism`: internal handoff to the next generation step, separate from the artist-facing description. For a cause, identify the actual function, expression, state update or interaction that creates the symptom, and say how. If two causes share a function, name the specific term or rule that distinguishes this one. For a fix, specify the proposed logic and explain how it yields the stated result for the diagnosed behavior, including how any new rules or state fit into the program.\n- `node_ids`: for a hypothesis, the entity and behavior nodes whose logic it blames; for a solution, the nodes whose content or rules it changes. Only ids that exist in the structure.\n- `inspect`: `name`, `shows`: the card's read-only overlay of actual runtime state. For a hypothesis, describe what shows whether and how its mechanism produces the symptom. For a fix, explain how the overlay makes the change legible. Keep a cause-side measure when it still applies. If the fix replaces the mechanism, compare a shared visible outcome or reveal the new computation in the region or moment where the symptom appeared.\n- `tools`: Each entry has `name`, `gesture`, `effect`, and `node_ids`. A hypothesis can return an empty list. Include an extra tool only when manipulating an existing parameter or making a targeted probe gives evidence the Inspect overlay alone would not reveal. A fix includes at least one manual tool. Prefer a brush whenever painting, erasing or sketching on the artwork can meaningfully change the fix, such as specifying local direction, strength, influence regions or paths. When the input is timing or motion, a demonstration can capture it. Use a handle or widget for a parameter or shape that maps directly to that interaction. Specify how the input changes the actual rule or state and how the overlay responds.\n- `thumbnail`: a small self-contained SVG, `<svg viewBox=\"0 0 160 100\">…</svg>`, that sketches the card: a simplified impression of the symptom with the cause (or the fix) on top, so the cards are easy to tell apart. A few simple shapes in the artwork's palette, under about 2,500 characters, no text, no scripts, no links, no images.\n\n`start` is the index of the card you recommend first: the most likely cause, or the solution that best removes it while keeping the artwork.\n\nReturn `axis`, `comparison`, `options` (the cards) and `start`.\n",
+  "user": "Artwork prompt:\n그으면 하트 나오는 하트브러시 만들어줘.\n\nStructure (the canvas: what the artist has assembled):\n{\n  \"title\": \"하트가 따라오는 붓\",\n  \"concept\": \"그은 자리에 하트가 그대로 남는다. 여러 획을 이어 글씨나 낙서를 만들고, 마음에 들지 않는 마지막 획만 Z 키로 되돌릴 수 있다.\",\n  \"entities\": [\n    {\n      \"id\": \"heart_stamp\",\n      \"name\": \"딸기빛 하트\",\n      \"kind\": \"primitive\",\n      \"description\": \"붓이 지나간 자리에 하나씩 찍히는 기본 도장.\",\n      \"appearance\": \"두 봉우리가 둥글고 끝이 뾰족한 딸기 분홍색 하트다. 테두리 없이 색이 꽉 차 있다.\",\n      \"members\": []\n    },\n    {\n      \"id\": \"heart_stroke\",\n      \"name\": \"하트 획\",\n      \"kind\": \"collection\",\n      \"description\": \"마우스를 한 번 누르고 떼는 동안 찍힌 하트의 묶음. 이 단위로 획이 완성되거나 날아간다.\",\n      \"appearance\": \"크기가 같은 하트들이 손의 경로를 따라 나란히 놓인다. 하트 사이에는 바탕이 조금씩 보인다.\",\n      \"members\": [\n        \"heart_stamp\"\n      ]\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"stamp_by_distance\",\n      \"name\": \"긋는 만큼 찍기\",\n      \"tags\": [\n        \"spatial\",\n        \"user-interaction\"\n      ],\n      \"description\": \"손이 빠르든 느리든 간격이 고른 하트 획을 만든다.\",\n      \"mechanism\": \"따뜻한 크림색 바탕에서 마우스를 누르면 새 획을 열고 시작점에 하트를 하나 찍는다. 누른 채 움직이면 연속한 포인터 위치 사이의 선분을 따라 하트 너비보다 조금 긴 간격으로 똑바로 찍고, 남은 거리는 다음 선분으로 넘긴다. 손을 떼면 획을 닫고 찍기를 멈춘다.\",\n      \"targets\": [\n        \"heart_stroke\"\n      ]\n    },\n    {\n      \"id\": \"undo_stroke\",\n      \"name\": \"한 획 거두기\",\n      \"tags\": [\n        \"user-interaction\"\n      ],\n      \"description\": \"마지막에 쓴 하트 획을 통째로 되돌려 그림을 고칠 수 있게 한다.\",\n      \"mechanism\": \"마우스를 누르고 있지 않을 때 Z 키를 한 번 누르면, 아직 화면에 있는 획 중 가장 최근에 닫힌 획과 그 하트를 모두 지운다.\",\n      \"targets\": [\n        \"heart_stroke\"\n      ]\n    }\n  ]\n}\n\nThe artist's concern when the lens was made:\n하트가 겹치면 합쳐지면 좋겠어\n\nInspect source (artwork or lens):\nartwork\n\nCurrent lens card (null for the original artwork):\nnull\n\nCurrent program:\nlet paper, active = null, strokes = [];\nlet lastX, lastY, remaining;\nconst GAP = 35;\nlet held = false;\n\nfunction setup() {\n  const surface = createCanvas(800, 800);\n  pixelDensity(1);\n  paper = createGraphics(800, 800);\n  paper.pixelDensity(1);\n  paper.background('#fff2dc');\n  surface.elt.style.touchAction = 'none';\n}\n\nfunction draw() {\n  image(paper, 0, 0);\n}\n\n// [heart_stamp] 딸기빛 하트\nfunction heartStamp(g, x, y) {\n  g.push();\n  g.translate(x, y);\n  g.noStroke();\n  g.fill('#ed476f');\n  g.beginShape();\n  g.vertex(0, -7);\n  g.bezierVertex(-6, -18, -15, -13, -15, -5);\n  g.bezierVertex(-15, 3, -7, 9, 0, 15);\n  g.bezierVertex(7, 9, 15, 3, 15, -5);\n  g.bezierVertex(15, -13, 6, -18, 0, -7);\n  g.endShape(CLOSE);\n  g.pop();\n}\n\n// [heart_stroke] 하트 획\nfunction appendHeart(x, y) {\n  // Save only the pixels touched by this stamp. Reverse-order restoration\n  // also preserves older ink where strokes cross.\n  const l = Math.max(0, Math.floor(x - 17));\n  const t = Math.max(0, Math.floor(y - 17));\n  const r = Math.min(width, Math.ceil(x + 17));\n  const b = Math.min(height, Math.ceil(y + 17));\n  if (r <= l || b <= t) return;\n  const pixels = paper.drawingContext.getImageData(l, t, r - l, b - t);\n  active.push({ l, t, pixels });\n  heartStamp(paper, x, y);\n}\n\n// [stamp_by_distance] 긋는 만큼 찍기\nfunction mousePressed() {\n  if (mouseButton !== LEFT) return;\n  held = true;\n  if (mouseX < 0 || mouseX >= width || mouseY < 0 || mouseY >= height) return;\n  active = [];\n  lastX = mouseX;\n  lastY = mouseY;\n  remaining = GAP;\n  appendHeart(lastX, lastY);\n  return false;\n}\n\nfunction stampSegment(x, y) {\n  if (active === null) return;\n  const dx = x - lastX;\n  const dy = y - lastY;\n  const length = Math.hypot(dx, dy);\n  if (!length) return;\n  // Restrict iteration to stamps whose centers can affect the canvas,\n  // while still carrying spacing across the entire pointer segment.\n  let low = 0, high = 1;\n  for (const [p, d, edge] of [[lastX, dx, width], [lastY, dy, height]]) {\n    if (d === 0) {\n      if (p < -17 || p > edge + 17) high = -1;\n    } else {\n      const a = (-17 - p) / d;\n      const b = (edge + 17 - p) / d;\n      low = Math.max(low, Math.min(a, b));\n      high = Math.min(high, Math.max(a, b));\n    }\n  }\n  if (low <= high) {\n    const first = Math.max(0, Math.ceil((low * length - remaining) / GAP));\n    const end = Math.floor((high * length - remaining) / GAP);\n    for (let i = first; i <= end; i++) {\n      const u = (remaining + i * GAP) / length;\n      appendHeart(lastX + dx * u, lastY + dy * u);\n    }\n  }\n  remaining = length < remaining ? remaining - length : GAP - ((length - remaining) % GAP);\n  lastX = x;\n  lastY = y;\n}\n\nfunction mouseDragged() {\n  if (active === null) return;\n  stampSegment(mouseX, mouseY);\n  return false;\n}\n\nfunction mouseReleased(event) {\n  if (event.button !== 0) return;\n  held = false;\n  if (active === null) return;\n  stampSegment(mouseX, mouseY);\n  strokes.push(active);\n  active = null;\n  return false;\n}\n\n// [undo_stroke] 한 획 거두기\nfunction keyPressed(event) {\n  if (event.repeat || key.toLowerCase() !== 'z' || held || mouseIsPressed || active !== null) return;\n  const stroke = strokes.pop();\n  if (!stroke) return;\n  for (let i = stroke.length - 1; i >= 0; i--) {\n    const { l, t, pixels } = stroke[i];\n    paper.drawingContext.putImageData(pixels, l, t);\n  }\n  return false;\n}\n\nWhat the artist has set in the current lens:\nnull (the lens could not report its state; use the program's current values)\n\nWhat the artist wants to understand or change:\n하트가 겹치면 합쳐지면 좋겠어\n\nArtwork or lens frame and any marks drawn by the artist:\nAttached: the current frame of the artwork.\n\nSymptom:\nnot chosen yet\n\nHypothesis picked:\nnone (lay out the hypotheses)\n\nExisting visual comparison for this row (empty when starting a row):\n\n\nThe artist's own card:\nnone\n",
+  "input_images": [
+    "data:image/jpeg;base64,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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//2Q=="
+  ],
+  "duration_ms": 12430,
+  "usage": {
+    "input_tokens": 7486,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 7483,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 7483,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 638,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 8124
+  },
+  "response_id": "resp_0c59043b9385678a006b20ffc22a1887d0b7bc1bbe06730cdb",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0c59043b9385678a006b20ffc22a1887d0b7bc1bbe06730cdb",
+    "object": "response",
+    "created_at": 1797324738,
+    "completed_at": 1797324749,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_0c59043b9385678a006b20ffc3b98c87d0833726d63ff69087",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"axis\": \"겹친 하트의 분홍색은 이어지지만, 교차점의 바깥선은 여러 하트를 포개 놓은 모양 그대로예요.\",\n  \"comparison\": \"\",\n  \"options\": [\n    {\n      \"name\": \"색은 이어져도 모양은 그대로\",\n      \"summary\": \"하트가 겹쳐도 붓은 원래 모양 그대로 도장을 찍어서, 겹친 자리가 새 모양으로 바뀌지 않아요.\",\n      \"mechanism\": \"[heart_stroke]의 appendHeart(x, y)는 되돌리기용 픽셀을 저장한 뒤 [heart_stamp]의 heartStamp(paper, x, y)를 호출한다. heartStamp는 주변 잉크와 무관하게 같은 베지어 윤곽을 불투명한 분홍색으로 채운다. 겹친 내부는 이미 한 색으로 이어지지만, 겹침에 반응해 바깥선을 다듬거나 여러 도장을 새 하트 하나로 바꾸는 규칙은 없다.\",\n      \"node_ids\": [\"heart_stroke\", \"heart_stamp\"],\n      \"inspect\": {\n        \"name\": \"겹친 면과 남은 윤곽\",\n        \"shows\": \"다음 도장이 찍힐 때 실제 도장 경로와 찍기 직전 paper의 잉크를 비교해 겹친 면만 반투명하게 표시하고, 찍힌 뒤의 바깥선을 같은 자리에서 보여준다. 기존 획에는 화면에 남은 외곽만 표시한다. 저장된 기록에는 도장 중심이 없으므로 기존 교차점의 개별 윤곽을 추정해 그리지 않는다.\"\n      },\n      \"tools\": [],\n      \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#fff2dc\\\"/><g fill=\\\"#ed476f\\\"><path d=\\\"M66 39C51 18 29 34 33 50C36 65 54 75 66 86C78 75 96 65 99 50C103 34 81 18 66 39Z\\\"/><path d=\\\"M97 28C82 7 60 23 64 39C67 54 85 64 97 75C109 64 127 54 130 39C134 23 112 7 97 28Z\\\"/></g><path d=\\\"M66 39C51 18 29 34 33 50C36 65 54 75 66 86C78 75 96 65 99 50C103 34 81 18 66 39Z\\\" fill=\\\"none\\\" stroke=\\\"#fff2dc\\\" stroke-width=\\\"1.5\\\" stroke-dasharray=\\\"4 3\\\"/></svg>\"\n    }\n  ],\n  \"start\": 0\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "lens_debug",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "axis",
+            "comparison",
+            "options",
+            "start"
+          ],
+          "properties": {
+            "axis": {
+              "type": "string"
+            },
+            "comparison": {
+              "type": "string",
+              "description": "For a Fix row, the common observable outcome, frame of reference and visual encoding shared by the Cause and sibling fixes. Empty for Cause rows. For a custom card, echo the supplied comparison if present."
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "summary",
+                  "mechanism",
+                  "node_ids",
+                  "inspect",
+                  "tools",
+                  "thumbnail"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Short visual title. For a fix, state the visible change to the behavior named by the picked cause."
+                  },
+                  "summary": {
+                    "type": "string",
+                    "description": "One short sentence in everyday language. A cause says what might explain the behavior. A fix explains how its chosen approach produces the visible result in the title."
+                  },
+                  "mechanism": {
+                    "type": "string",
+                    "description": "Internal code reference and causal explanation. A cause identifies the specific rule or term producing the symptom. A fix identifies how it changes, replaces or neutralizes that selected rule's effect."
+                  },
+                  "node_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "inspect": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "shows"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "shows": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "tools": {
+                    "type": "array",
+                    "description": "Optional evidence-gathering interactions for a cause; at least one manual editing tool for a fix.",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "name",
+                        "gesture",
+                        "effect",
+                        "node_ids"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "gesture": {
+                          "type": "string",
+                          "description": "What the artist does on the canvas."
+                        },
+                        "effect": {
+                          "type": "string",
+                          "description": "What additional evidence the gesture reveals or how it steers the fix and changes the artwork."
+                        },
+                        "node_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "thumbnail": {
+                    "type": "string",
+                    "description": "<svg viewBox=\"0 0 160 100\">…</svg>"
+                  }
+                }
+              },
+              "description": "One to three hypotheses when starting, two to four fixes for a selected hypothesis, or exactly one card for the artist's own suggestion."
+            },
+            "start": {
+              "type": "integer",
+              "description": "Index into options of the card recommended first."
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 7486,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 7483,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 7483,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 638,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 8124
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "axis": "겹친 하트의 분홍색은 이어지지만, 교차점의 바깥선은 여러 하트를 포개 놓은 모양 그대로예요.",
+    "comparison": "",
+    "options": [
+      {
+        "name": "색은 이어져도 모양은 그대로",
+        "summary": "하트가 겹쳐도 붓은 원래 모양 그대로 도장을 찍어서, 겹친 자리가 새 모양으로 바뀌지 않아요.",
+        "mechanism": "[heart_stroke]의 appendHeart(x, y)는 되돌리기용 픽셀을 저장한 뒤 [heart_stamp]의 heartStamp(paper, x, y)를 호출한다. heartStamp는 주변 잉크와 무관하게 같은 베지어 윤곽을 불투명한 분홍색으로 채운다. 겹친 내부는 이미 한 색으로 이어지지만, 겹침에 반응해 바깥선을 다듬거나 여러 도장을 새 하트 하나로 바꾸는 규칙은 없다.",
+        "node_ids": [
+          "heart_stroke",
+          "heart_stamp"
+        ],
+        "inspect": {
+          "name": "겹친 면과 남은 윤곽",
+          "shows": "다음 도장이 찍힐 때 실제 도장 경로와 찍기 직전 paper의 잉크를 비교해 겹친 면만 반투명하게 표시하고, 찍힌 뒤의 바깥선을 같은 자리에서 보여준다. 기존 획에는 화면에 남은 외곽만 표시한다. 저장된 기록에는 도장 중심이 없으므로 기존 교차점의 개별 윤곽을 추정해 그리지 않는다."
+        },
+        "tools": [],
+        "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#fff2dc\"/><g fill=\"#ed476f\"><path d=\"M66 39C51 18 29 34 33 50C36 65 54 75 66 86C78 75 96 65 99 50C103 34 81 18 66 39Z\"/><path d=\"M97 28C82 7 60 23 64 39C67 54 85 64 97 75C109 64 127 54 130 39C134 23 112 7 97 28Z\"/></g><path d=\"M66 39C51 18 29 34 33 50C36 65 54 75 66 86C78 75 96 65 99 50C103 34 81 18 66 39Z\" fill=\"none\" stroke=\"#fff2dc\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\"/></svg>"
+      }
+    ],
+    "start": 0
+  },
+  "app_meta": {
+    "label": "Lens: inspect “하트가 겹치면 합쳐지면 좋겠어”",
+    "presetId": "canvas",
+    "source": "artwork",
+    "zoomId": "qg4h3jzbrvm",
+    "annotation": {
+      "size": [
+        800,
+        800
+      ],
+      "marks": [],
+      "notes": "Attached: the current frame of the artwork."
+    }
+  },
+  "app_state": {
+    "prompt": "그으면 하트 나오는 하트브러시 만들어줘.",
+    "plan": {
+      "title": "하트가 따라오는 붓",
+      "concept": "마우스로 화면을 긋는 동안 지나간 자리에 하트가 찍힌다. 같은 하트라도 자리에 남으면 손글씨가 되고, 손을 떼자마자 떠오르면 날려 보내는 마음이 된다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "heart_stamp",
+            "name": "딸기빛 하트",
+            "kind": "primitive",
+            "description": "붓이 지나간 자리에 하나씩 찍히는 기본 도장.",
+            "appearance": "두 봉우리가 둥글고 끝이 뾰족한 딸기 분홍색 하트다. 테두리 없이 색이 꽉 차 있다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#fff7f2');\n  noStroke();\n  fill('#eb4f79');\n  beginShape();\n  vertex(80, 110);\n  bezierVertex(68, 97, 45, 83, 50, 66);\n  bezierVertex(54, 50, 73, 50, 80, 65);\n  bezierVertex(87, 50, 106, 50, 110, 66);\n  bezierVertex(115, 83, 92, 97, 80, 110);\n  endShape(CLOSE);\n}"
+          },
+          {
+            "id": "heart_stroke",
+            "name": "하트 획",
+            "kind": "collection",
+            "description": "마우스를 한 번 누르고 떼는 동안 찍힌 하트의 묶음. 이 단위로 획이 완성되거나 날아간다.",
+            "appearance": "크기가 같은 하트들이 손의 경로를 따라 나란히 놓인다. 하트 사이에는 바탕이 조금씩 보인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#fff7f2');\n  noStroke();\n  fill('#eb4f79');\n  for (let i = 0; i < 5; i++) {\n    push();\n    translate(26 + 27 * i, 104 - 23 * sin(i * 0.65) - i * 5);\n    circle(-5, -4, 12);\n    circle(5, -4, 12);\n    triangle(-10, 0, 10, 0, 0, 12);\n    pop();\n  }\n}"
+          },
+          {
+            "id": "hollow_heart",
+            "name": "속 빈 하트",
+            "kind": "primitive",
+            "description": "색을 채우는 대신 윤곽만 남겨, 앞서 그린 흔적이 겹친 자리에서도 보이게 하는 도장.",
+            "appearance": "딸기 분홍색 가는 선으로 그린 둥근 하트다. 안쪽은 완전히 투명하다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#fff7f2');\n  noFill();\n  stroke('#eb4f79');\n  strokeWeight(3);\n  beginShape();\n  vertex(80, 110);\n  bezierVertex(68, 97, 45, 83, 50, 66);\n  bezierVertex(54, 50, 73, 50, 80, 65);\n  bezierVertex(87, 50, 106, 50, 110, 66);\n  bezierVertex(115, 83, 92, 97, 80, 110);\n  endShape(CLOSE);\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "stamp_by_distance",
+            "name": "긋는 만큼 찍기",
+            "tags": [
+              "spatial",
+              "user-interaction"
+            ],
+            "description": "손이 빠르든 느리든 간격이 고른 하트 획을 만든다.",
+            "mechanism": "따뜻한 크림색 바탕에서 마우스를 누르면 새 획을 열고 시작점에 하트를 하나 찍는다. 누른 채 움직이면 연속한 포인터 위치 사이의 선분을 따라 하트 너비보다 조금 긴 간격으로 똑바로 찍고, 남은 거리는 다음 선분으로 넘긴다. 손을 떼면 획을 닫고 찍기를 멈춘다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#fff7f2');\n  let x = 20 + 120 * min((frameCount % 150) / 100, 1);\n  for (let a = 20; a <= x; a += 24) {\n    let y = pathY(a);\n    fill('#eb4f79');\n    circle(a - 4, y - 3, 10);\n    circle(a + 4, y - 3, 10);\n    triangle(a - 8, y, a + 8, y, a, y + 9);\n  }\n  fill('#67384a');\n  circle(x, pathY(x) + 16, 5);\n}\nfunction pathY(x) {\n  return 90 - 24 * sin((x - 20) / 42);\n}"
+          },
+          {
+            "id": "float_on_release",
+            "name": "손을 떼면 날아가기",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic",
+              "user-interaction"
+            ],
+            "description": "그리는 동안에는 획이 손끝에 붙어 있고, 완성되는 순간 작은 하트 무리가 되어 떠난다.",
+            "mechanism": "마우스를 떼어 획이 닫히면 그 획의 하트들이 동시에 위로 움직인다. 하트별로 좌우 방향과 상승 속도를 조금씩 달리하고, 약 2초 동안 투명하게 변하게 한 뒤 획을 제거한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#fff7f2');\n  let f = frameCount % 156;\n  let t = constrain((f - 30) / 120, 0, 1);\n  for (let i = 0; i < 4; i++) {\n    let x = 44 + i * 24 + (i - 1.5) * 9 * t;\n    let y = 114 - i * 4 - (52 + 7 * (i % 2)) * t;\n    fill(235, 79, 121, 255 * (1 - t));\n    circle(x - 4, y - 3, 10);\n    circle(x + 4, y - 3, 10);\n    triangle(x - 8, y, x + 8, y, x, y + 9);\n  }\n  if (f < 30) {\n    fill('#67384a');\n    circle(116, 120, 5);\n  }\n}"
+          },
+          {
+            "id": "undo_stroke",
+            "name": "한 획 거두기",
+            "tags": [
+              "user-interaction"
+            ],
+            "description": "마지막에 쓴 하트 획을 통째로 되돌려 그림을 고칠 수 있게 한다.",
+            "mechanism": "마우스를 누르고 있지 않을 때 Z 키를 한 번 누르면, 아직 화면에 있는 획 중 가장 최근에 닫힌 획과 그 하트를 모두 지운다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#fff7f2');\n  let removed = frameCount % 150 >= 85;\n  noStroke();\n  fill('#eb4f79');\n  for (let row = 0; row < (removed ? 1 : 2); row++) {\n    for (let i = 0; i < 4; i++) {\n      let x = 43 + i * 24, y = 50 + row * 33 - i * 3;\n      circle(x - 4, y - 3, 10);\n      circle(x + 4, y - 3, 10);\n      triangle(x - 8, y, x + 8, y, x, y + 9);\n    }\n  }\n  fill(removed ? '#eb4f79' : '#67384a');\n  rect(66, 112, 28, 25, 5);\n  fill('#fff7f2');\n  textAlign(CENTER, CENTER);\n  text('Z', 80, 124);\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "ink_to_outline",
+            "description": "꽉 찬 도장을 속 빈 도장으로 바꾼다. 여러 번 덧그으면 앞선 자국을 덮는 대신 하트 윤곽이 교차한다.",
+            "replaces": [
+              "heart_stamp"
+            ],
+            "with": [
+              "hollow_heart"
+            ],
+            "links": []
+          },
+          {
+            "id": "keep_the_letter",
+            "description": "손을 뗄 때 날아가는 효과를 없애고, 그린 획을 종이 위에 남긴다. 지울 때는 마지막 획부터 한 줄씩 거둔다.",
+            "replaces": [
+              "float_on_release"
+            ],
+            "with": [
+              "undo_stroke"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "undo_stroke",
+                "to": "heart_stroke"
+              }
+            ]
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "heart_letter",
+          "name": "하트 손글씨",
+          "concept": "그은 자리에 하트가 그대로 남는다. 여러 획을 이어 글씨나 낙서를 만들고, 마음에 들지 않는 마지막 획만 Z 키로 되돌릴 수 있다.",
+          "entities": [
+            {
+              "id": "heart_stamp",
+              "members": []
+            },
+            {
+              "id": "heart_stroke",
+              "members": [
+                "heart_stamp"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "stamp_by_distance",
+              "targets": [
+                "heart_stroke"
+              ]
+            },
+            {
+              "id": "undo_stroke",
+              "targets": [
+                "heart_stroke"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "heart_sendoff",
+          "name": "하트 날리기",
+          "concept": "긋는 동안에는 하트가 손의 경로를 보여 준다. 손을 떼면 그 획만 위로 흩어지고, 앞선 획이 사라지는 동안에도 새 획을 그릴 수 있다.",
+          "entities": [
+            {
+              "id": "heart_stamp",
+              "members": []
+            },
+            {
+              "id": "heart_stroke",
+              "members": [
+                "heart_stamp"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "stamp_by_distance",
+              "targets": [
+                "heart_stroke"
+              ]
+            },
+            {
+              "id": "float_on_release",
+              "targets": [
+                "heart_stroke"
+              ]
+            }
+          ]
+        }
+      ],
+      "canvas": {
+        "id": "canvas",
+        "name": "Canvas",
+        "concept": "그은 자리에 하트가 그대로 남는다. 여러 획을 이어 글씨나 낙서를 만들고, 마음에 들지 않는 마지막 획만 Z 키로 되돌릴 수 있다.",
+        "from": "heart_letter",
+        "entities": [
+          {
+            "id": "heart_stamp",
+            "members": []
+          },
+          {
+            "id": "heart_stroke",
+            "members": [
+              "heart_stamp"
+            ]
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "stamp_by_distance",
+            "targets": [
+              "heart_stroke"
+            ]
+          },
+          {
+            "id": "undo_stroke",
+            "targets": [
+              "heart_stroke"
+            ]
+          }
+        ]
+      }
+    },
+    "outputs": {
+      "canvas": {
+        "code": "let paper, active = null, strokes = [];\nlet lastX, lastY, remaining;\nconst GAP = 35;\nlet held = false;\n\nfunction setup() {\n  const surface = createCanvas(800, 800);\n  pixelDensity(1);\n  paper = createGraphics(800, 800);\n  paper.pixelDensity(1);\n  paper.background('#fff2dc');\n  surface.elt.style.touchAction = 'none';\n}\n\nfunction draw() {\n  image(paper, 0, 0);\n}\n\n// [heart_stamp] 딸기빛 하트\nfunction heartStamp(g, x, y) {\n  g.push();\n  g.translate(x, y);\n  g.noStroke();\n  g.fill('#ed476f');\n  g.beginShape();\n  g.vertex(0, -7);\n  g.bezierVertex(-6, -18, -15, -13, -15, -5);\n  g.bezierVertex(-15, 3, -7, 9, 0, 15);\n  g.bezierVertex(7, 9, 15, 3, 15, -5);\n  g.bezierVertex(15, -13, 6, -18, 0, -7);\n  g.endShape(CLOSE);\n  g.pop();\n}\n\n// [heart_stroke] 하트 획\nfunction appendHeart(x, y) {\n  // Save only the pixels touched by this stamp. Reverse-order restoration\n  // also preserves older ink where strokes cross.\n  const l = Math.max(0, Math.floor(x - 17));\n  const t = Math.max(0, Math.floor(y - 17));\n  const r = Math.min(width, Math.ceil(x + 17));\n  const b = Math.min(height, Math.ceil(y + 17));\n  if (r <= l || b <= t) return;\n  const pixels = paper.drawingContext.getImageData(l, t, r - l, b - t);\n  active.push({ l, t, pixels });\n  heartStamp(paper, x, y);\n}\n\n// [stamp_by_distance] 긋는 만큼 찍기\nfunction mousePressed() {\n  if (mouseButton !== LEFT) return;\n  held = true;\n  if (mouseX < 0 || mouseX >= width || mouseY < 0 || mouseY >= height) return;\n  active = [];\n  lastX = mouseX;\n  lastY = mouseY;\n  remaining = GAP;\n  appendHeart(lastX, lastY);\n  return false;\n}\n\nfunction stampSegment(x, y) {\n  if (active === null) return;\n  const dx = x - lastX;\n  const dy = y - lastY;\n  const length = Math.hypot(dx, dy);\n  if (!length) return;\n  // Restrict iteration to stamps whose centers can affect the canvas,\n  // while still carrying spacing across the entire pointer segment.\n  let low = 0, high = 1;\n  for (const [p, d, edge] of [[lastX, dx, width], [lastY, dy, height]]) {\n    if (d === 0) {\n      if (p < -17 || p > edge + 17) high = -1;\n    } else {\n      const a = (-17 - p) / d;\n      const b = (edge + 17 - p) / d;\n      low = Math.max(low, Math.min(a, b));\n      high = Math.min(high, Math.max(a, b));\n    }\n  }\n  if (low <= high) {\n    const first = Math.max(0, Math.ceil((low * length - remaining) / GAP));\n    const end = Math.floor((high * length - remaining) / GAP);\n    for (let i = first; i <= end; i++) {\n      const u = (remaining + i * GAP) / length;\n      appendHeart(lastX + dx * u, lastY + dy * u);\n    }\n  }\n  remaining = length < remaining ? remaining - length : GAP - ((length - remaining) % GAP);\n  lastX = x;\n  lastY = y;\n}\n\nfunction mouseDragged() {\n  if (active === null) return;\n  stampSegment(mouseX, mouseY);\n  return false;\n}\n\nfunction mouseReleased(event) {\n  if (event.button !== 0) return;\n  held = false;\n  if (active === null) return;\n  stampSegment(mouseX, mouseY);\n  strokes.push(active);\n  active = null;\n  return false;\n}\n\n// [undo_stroke] 한 획 거두기\nfunction keyPressed(event) {\n  if (event.repeat || key.toLowerCase() !== 'z' || held || mouseIsPressed || active !== null) return;\n  const stroke = strokes.pop();\n  if (!stroke) return;\n  for (let i = stroke.length - 1; i >= 0; i--) {\n    const { l, t, pixels } = stroke[i];\n    paper.drawingContext.putImageData(pixels, l, t);\n  }\n  return false;\n}",
+        "notes": "마우스를 클릭하면 하트 하나가 찍히고, 누른 채 움직이면 일정한 간격으로 하트가 이어져요. 마우스를 뗀 뒤 Z 키를 누르면 마지막 획 전체가 지워져요."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "canvas": {
+        "stamp_by_distance": {
+          "x": 35.27581329561528,
+          "y": -305.31824611032533
+        },
+        "undo_stroke": {
+          "x": 0,
+          "y": 537.072135785007
+        },
+        "heart_stamp": {
+          "x": 104.96463932107494,
+          "y": 139.5968882602546
+        },
+        "heart_stroke": {
+          "x": 660,
+          "y": 125
+        }
+      }
+    },
+    "lens": null
+  }
+}

@@ -4,6 +4,8 @@ You turn what an artist did in a lens into changes to an artwork's semantic stru
 
 A lens is a p5.js program that extends the artwork with overlays and direct manipulation tools for one concern. The artist used its tools and pressed Apply. You receive the structure on the canvas (what the artist has assembled), the lens program, the card it was built from, and `state`: what the lens's `capture()` returned at that moment (what the artist painted, drew, demonstrated, selected, which candidate logic was active, and the values they changed), or null when it could not be read (then use the program's current values).
 
+For a selected debug fix, apply the previewed rule with its current settings, including its default settings if the artist pressed Apply without adjusting a tool.
+
 ## 1. Change the structure
 
 Express what the artist set as changes to the nodes, so that the structure alone describes the new artwork:
@@ -22,7 +24,7 @@ The final sketch is the lens program turned into the plain artwork the artist no
 
 - Feed what the artist set through the same logic it drove in the lens, so the effect appears in the same places with the same strength. Keep the active candidate logic as the artwork's logic.
 - Hand-made data is never written in the code. The app declares a global `ARTIST_DATA` at the top of the sketch: every node's `artist_data` after this apply, parsed, keyed by node id. Code reads it as `ARTIST_DATA.node_id` (for example `ARTIST_DATA.bank_bend.field`). Where the lens program writes such data out or reads it from a tool's state, read it from `ARTIST_DATA` instead.
-- Remove unselected candidates, tools, overlays, ghosts, handles, labels, `capture`, and every use of `window.dorinLens`, so it runs standalone: rewrite each declaration that has any of them, and remove the declarations only the lens used (its tool classes, overlay helpers, lens-only state and event handlers).
+- Remove unselected candidates, tools, overlays, ghosts, handles, labels, `capture`, and all lens API references (`window.lensV3`, its legacy alias `window.lensV2`, and their events), so the sketch runs standalone. Rewrite each declaration that has any of them, and remove the declarations only the lens used (its tool classes, overlay helpers, lens-only state and event handlers).
 - Keep the artwork's rendering, animation, canvas size, and any interaction that belongs to the artwork itself.
 - The sketch mirrors the changed structure: each node, including new ones, has its own block marked `// [node_id] Name`; removed nodes have none.
 - Do not add features or change anything the artist did not touch. Global-mode p5.js 1.11, no Markdown fences, no `<script>` tags.

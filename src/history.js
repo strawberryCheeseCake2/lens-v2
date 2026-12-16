@@ -4,7 +4,7 @@
 // Restoring = that snapshot + the call's result applied the way the app applies it. Logs from before the canvas
 // model (no canvas in their snapshot) cannot be restored.
 import { CANVAS, normalizePlan } from './structure.js';
-import { applyLensResult, cardIds, renameNodeMarks, savedLensOf, newEditOptions, newLensSession, newZoom, normalizeCards, updateBuilt, updateZoom, zoomLevel, stashZoom } from './lens.js';
+import { applyLensResult, cardIds, renameNodeMarks, savedLensOf, newEditOptions, newInspectionSession, newLensSession, newZoom, normalizeCards, updateBuilt, updateZoom, zoomLevel, stashZoom } from './lens.js';
 
 const ok = (e) => !e.error && e.output != null;
 
@@ -41,6 +41,7 @@ function fromSnapshot(entry) {
     case 'generate':
     case 'repair':
       state.outputs[CANVAS] = entry.output;
+      state.lens = null;
       break;
     case 'check':
       check = { presetId: CANVAS, summary: entry.output.summary, issues: entry.output.issues, basis: JSON.stringify([entry.input_vars.prompt, entry.input_vars.structure]) };
@@ -89,9 +90,15 @@ function fromSnapshot(entry) {
       state.lens.active = meta.index;
       break;
     }
-    case 'lens_zoom': {
-      if (!state.lens?.built?.[meta.index]) break;
+    case 'lens_zoom':
+    case 'lens_debug': {
       const known = new Set([...(entry.input_vars.structure?.entities || []), ...(entry.input_vars.structure?.behaviors || [])].map((m) => m.id));
+      if (entry.task === 'lens_debug' && meta.source === 'artwork') {
+        const annotation = meta.annotation ? { ...meta.annotation, images: entry.input_images || [] } : null;
+        state.lens = newInspectionSession(CANVAS, entry.input_vars.concern, entry.output, { code: entry.input_vars.code, knownIds: known, annotation, id: meta.zoomId });
+        break;
+      }
+      if (!state.lens?.built?.[meta.index]) break;
       const ids = cardIds(state.lens?.cards?.[meta.index], known);
       // The artist's own option, added to its level; a finer level under a picked option; or a new zoom (its coarsest level).
       if (meta.customAt != null) {
@@ -107,13 +114,15 @@ function fromSnapshot(entry) {
       }
       // The marks drawn on the lens with the query: their description in the vars, their images in the log entry.
       const marks = entry.input_vars.annotation && entry.input_vars.annotation !== 'none' ? { notes: entry.input_vars.annotation, images: entry.input_images || [] } : null;
-      const zoom = newZoom(entry.output, { id: meta.zoomId, query: meta.query || '', base: { code: entry.input_vars.code, state: meta.base_state ?? null }, from: entry.input_vars.card ?? null, knownIds: ids, annotation: marks });
+      const zoom = newZoom(entry.output, { id: meta.zoomId, mode: entry.task === 'lens_debug' ? 'debug' : 'explore', query: meta.query || '', base: { code: entry.input_vars.code, state: meta.base_state ?? null }, from: entry.input_vars.card ?? null, knownIds: ids, annotation: marks });
       state.lens = { ...updateBuilt(state.lens, meta.index, (b) => ({ ...stashZoom(b), zoom })), active: meta.index };
       break;
     }
-    case 'lens_zoom_level': {
+    case 'lens_zoom_level':
+    case 'lens_debug_level': {
       const key = String(meta.level);
-      state.lens = { ...updateBuilt(state.lens, meta.index, (b) => updateZoom(b, meta.zoomId, (z) => ({ ...z, current: key, built: { ...z.built, [key]: entry.output } }))), active: meta.index };
+      const program = { ...entry.output, startState: meta.startState ?? meta.state ?? null };
+      state.lens = { ...updateBuilt(state.lens, meta.index, (b) => updateZoom(b, meta.zoomId, (z) => ({ ...z, current: key, built: { ...z.built, [key]: program } }))), active: meta.index };
       break;
     }
     case 'lens_apply': {

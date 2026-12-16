@@ -9,7 +9,7 @@ function Card({ plan, item, type, preset, selected, busy, onSelect, onAdd }) {
       className={`pal-card ${type} ${used ? 'used' : ''} ${selected ? 'selected' : ''}`}
       draggable={!used}
       onDragStart={(e) => {
-        e.dataTransfer.setData('application/dorin-material', item.id);
+        e.dataTransfer.setData('application/lensv3-material', item.id);
         e.dataTransfer.effectAllowed = 'copy';
       }}
       onClick={() => onSelect(item.id)}

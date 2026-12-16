@@ -24,7 +24,7 @@ const TASKS = {
     system: 'lens_build.system.md',
     user: 'lens_build.user.md',
     schema: 'lens_build.schema.json',
-    // Its own reasoning effort (most of its time is writing code, not thinking); DORIN_LENS_BUILD_EFFORT overrides.
+    // Its own reasoning effort (most of its time is writing code, not thinking); LENSV3_LENS_BUILD_EFFORT overrides.
     effort: 'low',
     post: (out, vars) => ({ ...out, code: assembleLens(vars.code, out.edits, out.added_code) }),
   },
@@ -35,6 +35,15 @@ const TASKS = {
   lens_zoom_level: {
     system: 'lens_zoom_level.system.md',
     user: 'lens_zoom_level.user.md',
+    schema: 'lens_zoom_level.schema.json',
+    effort: 'low',
+    post: (out, vars) => ({ ...out, code: assembleLens(vars.code, out.edits, out.added_code) }),
+  },
+  // Shared by main Inspect and Debug zoom. The first call designs Cause or Fix cards, and the level call builds the picked card.
+  lens_debug: { system: 'lens_debug.system.md', user: 'lens_debug.user.md', schema: 'lens_debug.schema.json' },
+  lens_debug_level: {
+    system: 'lens_debug_level.system.md',
+    user: 'lens_debug_level.user.md',
     schema: 'lens_zoom_level.schema.json',
     effort: 'low',
     post: (out, vars) => ({ ...out, code: assembleLens(vars.code, out.edits, out.added_code) }),
@@ -55,17 +64,18 @@ const TASKS = {
   lens_apply: { system: 'lens_apply.system.md', user: 'lens_apply.user.md', schema: 'lens_apply.schema.json', effort: 'low', post: finishApply },
 };
 
-export function dorinApi(env) {
+export function lensV3Api(env) {
+  const setting = (name) => env[`LENSV3_${name}`] || env[`LENSV2_${name}`];
   const apiKey = env.OPENAI_API_KEY;
-  const model = env.DORIN_MODEL || 'gpt-6.2-sol';
-  const defaultEffort = env.DORIN_REASONING_EFFORT || 'medium';
-  const writeLog = createLogger(env.DORIN_LOG_DIR || 'ai-logs');
+  const model = setting('MODEL') || 'gpt-6.2-sol';
+  const defaultEffort = setting('REASONING_EFFORT') || 'medium';
+  const writeLog = createLogger(setting('LOG_DIR') || 'ai-logs');
 
   // app: { state, meta } sent by the browser — the app's state right before this call, so the log can restore it.
   // images: data URLs attached to the user message (the lens sends the artwork frame and the artist's annotations).
   async function run(task, vars, signal, app = {}, images = []) {
     const spec = TASKS[task];
-    const effort = (spec.effort && (env[`DORIN_${task.toUpperCase()}_EFFORT`] || spec.effort)) || defaultEffort;
+    const effort = (spec.effort && (setting(`${task.toUpperCase()}_EFFORT`) || spec.effort)) || defaultEffort;
     const system = fill(readPrompt(spec.system), vars);
     const user = fill(readPrompt(spec.user), vars);
     const schema = readSchema(spec.schema);
@@ -101,7 +111,7 @@ export function dorinApi(env) {
   }
 
   return {
-    name: 'dorin-api',
+    name: 'lensv3-api',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         // History: GET /api/logs (summaries) and GET /api/logs/<file> (one entry, for restoring).
@@ -132,10 +142,10 @@ export function dorinApi(env) {
           res.end(JSON.stringify(out));
         } catch (err) {
           if (controller.signal.aborted) {
-            console.log(`[dorin] /api/${match[1]} cancelled`);
+            console.log(`[lensV3] /api/${match[1]} cancelled`);
             return;
           }
-          console.error(`[dorin] /api/${match[1]} failed:`, err.message);
+          console.error(`[lensV3] /api/${match[1]} failed:`, err.message);
           res.statusCode = 500;
           res.end(JSON.stringify({ error: err.message, log: err.logFile }));
         }

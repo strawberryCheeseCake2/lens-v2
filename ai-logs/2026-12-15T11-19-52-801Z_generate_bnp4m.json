@@ -1,0 +1,479 @@
+{
+  "task": "generate",
+  "timestamp": "2026-12-15T11:19:24.610Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "파티클 미디어 아트를 만들것인데,, 부산 광안리 불꽃축제가 연상되는 파티클 미디어 아트를 만들어줘",
+    "structure": {
+      "title": "광안리, 두 번 피는 빛",
+      "concept": "먼저 다리의 길이를 따라 불꽃이 좌우로 이어지고, 마지막 세 발이 겹치며 하늘과 바다가 한꺼번에 밝아진다. 불티가 꺼지고도 수면에 색이 남아 짧은 쉼을 채운다.",
+      "entities": [
+        {
+          "id": "bridge",
+          "name": "광안대교의 불빛",
+          "kind": "primitive",
+          "description": "밤의 무대를 광안리로 알아보게 하는 기준선이다.",
+          "appearance": "짙은 남색 화면의 아래쪽 3분의 1을 가로지르는 가느다란 청백색 다리다. 두 주탑과 처진 케이블, 상판을 따라 이어진 작은 불빛이 보인다.",
+          "members": []
+        },
+        {
+          "id": "spark",
+          "name": "꽃잎 불티",
+          "kind": "primitive",
+          "description": "맨눈으로 한 덩어리처럼 보이는 불꽃을 낱낱의 빛으로 풀어낸다.",
+          "appearance": "한 발 안의 불티는 같은 금빛, 산호빛 또는 옅은 보랏빛을 띤다. 각 불티는 밝은 점과 이동 방향 뒤로 붙은 짧은 꼬리로 보인다.",
+          "members": []
+        },
+        {
+          "id": "water_glint",
+          "name": "잔물결 조각",
+          "kind": "primitive",
+          "description": "하늘의 빛을 받아 잠시 떠 있다가 사라지는 바다 쪽 파티클이다.",
+          "appearance": "다리 아래에만 나타나는 짧고 낮은 가로 빛 조각이다. 색은 불티와 같지만 더 흐리고, 조각 사이로 남색 물이 드러난다.",
+          "members": []
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "finale",
+          "name": "다리 위 피날레",
+          "tags": [
+            "temporal",
+            "spatial",
+            "stylistic"
+          ],
+          "description": "여러 꽃이 좌우로 번지고 마지막에 겹쳐 피며 축제의 절정을 만든다.",
+          "mechanism": "다리 상판 위의 왼쪽·가운데·오른쪽 하늘에서 차례로 터뜨린 뒤, 세 곳에서 거의 동시에 한 발씩 더 피우고 잠시 쉰다. 각 발은 한 가지 색을 고르고, 불티를 중심에서 사방으로 뿌려 초반에는 빠르게 벌어지다가 아래로 휘며 어두워지게 한다.",
+          "targets": [
+            "bridge",
+            "spark"
+          ]
+        },
+        {
+          "id": "water_echo",
+          "name": "물에 남는 두 번째 불꽃",
+          "tags": [
+            "temporal",
+            "spatial",
+            "stylistic"
+          ],
+          "description": "불꽃의 색이 물 위에서 잘게 부서지고, 원래 불티가 사라진 뒤에도 잠깐 남는다.",
+          "mechanism": "상판 높이를 수평 반사축으로 삼아 살아 있는 불티 일부의 상하 위치를 뒤집고, 반사 높이를 다리 아래 공간에 맞게 압축해 같은 색의 잔물결 조각을 찍는다. 각 조각을 물결에 맞춰 좌우로 흔들고, 발광을 멈춘 불티의 조각도 잠시 따로 감쇠시킨다.",
+          "targets": [
+            "bridge",
+            "spark",
+            "water_glint"
+          ]
+        }
+      ]
+    },
+    "width": "800",
+    "height": "800"
+  },
+  "system": "You write procedural artworks in p5.js 1.11 from an approved semantic structure.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## How to write the sketch\n\n- The structure is the specification, and the user has reviewed and possibly edited it. Every entity must exist in the artwork as described in its `appearance`. Every behavior must be implemented as described in its `mechanism`, acting on exactly its `targets`. Do not replace a described behavior with a simpler or more generic one.\n- A node may carry `artist_data`: JSON text with values the artist set by hand (painted regions, drawn curves, demonstrated paths, chosen values; coordinates normalized 0–1 to the canvas). Embed it as data in that node's code and use it as its `appearance` or `mechanism` says, exactly, not an approximation of it.\n- Where the structure is silent, make the choices that best serve the artwork's `concept`. You decide everything at the code level: data structures, algorithms, rendering, composition, timing. Use whatever p5.js offers that the piece needs.\n- Make the code mirror the structure so a person can trace each node into the sketch: give each entity and each behavior its own clearly separated code (a class, a function, or a block) and mark it with a comment that starts with its id in square brackets, e.g. `// [entity_id] Name`.\n- Write global-mode p5.js: define `setup()` and `draw()` (and input handlers such as `mousePressed()` when a behavior needs them). Call `createCanvas(800, 800)` in `setup()`.\n- The sketch must be self-contained: no external assets, no `loadX` calls, no libraries other than p5, no DOM elements outside the canvas.\n- It must run without errors and stay responsive: keep per-frame work bounded.\n- Return code only in `code`, as a string: no Markdown fences, no `<script>` tags. Put anything the user should know (how to interact, choices you made where the structure was silent) in `notes`.\n",
+  "user": "Artwork prompt:\n파티클 미디어 아트를 만들것인데,, 부산 광안리 불꽃축제가 연상되는 파티클 미디어 아트를 만들어줘\n\nApproved structure:\n{\n  \"title\": \"광안리, 두 번 피는 빛\",\n  \"concept\": \"먼저 다리의 길이를 따라 불꽃이 좌우로 이어지고, 마지막 세 발이 겹치며 하늘과 바다가 한꺼번에 밝아진다. 불티가 꺼지고도 수면에 색이 남아 짧은 쉼을 채운다.\",\n  \"entities\": [\n    {\n      \"id\": \"bridge\",\n      \"name\": \"광안대교의 불빛\",\n      \"kind\": \"primitive\",\n      \"description\": \"밤의 무대를 광안리로 알아보게 하는 기준선이다.\",\n      \"appearance\": \"짙은 남색 화면의 아래쪽 3분의 1을 가로지르는 가느다란 청백색 다리다. 두 주탑과 처진 케이블, 상판을 따라 이어진 작은 불빛이 보인다.\",\n      \"members\": []\n    },\n    {\n      \"id\": \"spark\",\n      \"name\": \"꽃잎 불티\",\n      \"kind\": \"primitive\",\n      \"description\": \"맨눈으로 한 덩어리처럼 보이는 불꽃을 낱낱의 빛으로 풀어낸다.\",\n      \"appearance\": \"한 발 안의 불티는 같은 금빛, 산호빛 또는 옅은 보랏빛을 띤다. 각 불티는 밝은 점과 이동 방향 뒤로 붙은 짧은 꼬리로 보인다.\",\n      \"members\": []\n    },\n    {\n      \"id\": \"water_glint\",\n      \"name\": \"잔물결 조각\",\n      \"kind\": \"primitive\",\n      \"description\": \"하늘의 빛을 받아 잠시 떠 있다가 사라지는 바다 쪽 파티클이다.\",\n      \"appearance\": \"다리 아래에만 나타나는 짧고 낮은 가로 빛 조각이다. 색은 불티와 같지만 더 흐리고, 조각 사이로 남색 물이 드러난다.\",\n      \"members\": []\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"finale\",\n      \"name\": \"다리 위 피날레\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\",\n        \"stylistic\"\n      ],\n      \"description\": \"여러 꽃이 좌우로 번지고 마지막에 겹쳐 피며 축제의 절정을 만든다.\",\n      \"mechanism\": \"다리 상판 위의 왼쪽·가운데·오른쪽 하늘에서 차례로 터뜨린 뒤, 세 곳에서 거의 동시에 한 발씩 더 피우고 잠시 쉰다. 각 발은 한 가지 색을 고르고, 불티를 중심에서 사방으로 뿌려 초반에는 빠르게 벌어지다가 아래로 휘며 어두워지게 한다.\",\n      \"targets\": [\n        \"bridge\",\n        \"spark\"\n      ]\n    },\n    {\n      \"id\": \"water_echo\",\n      \"name\": \"물에 남는 두 번째 불꽃\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\",\n        \"stylistic\"\n      ],\n      \"description\": \"불꽃의 색이 물 위에서 잘게 부서지고, 원래 불티가 사라진 뒤에도 잠깐 남는다.\",\n      \"mechanism\": \"상판 높이를 수평 반사축으로 삼아 살아 있는 불티 일부의 상하 위치를 뒤집고, 반사 높이를 다리 아래 공간에 맞게 압축해 같은 색의 잔물결 조각을 찍는다. 각 조각을 물결에 맞춰 좌우로 흔들고, 발광을 멈춘 불티의 조각도 잠시 따로 감쇠시킨다.\",\n      \"targets\": [\n        \"bridge\",\n        \"spark\",\n        \"water_glint\"\n      ]\n    }\n  ]\n}\n\nCanvas size: 800 x 800\n\nWrite the complete p5.js sketch.\n",
+  "duration_ms": 28191,
+  "usage": {
+    "input_tokens": 1662,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1659,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 1659,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 2026,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 3688
+  },
+  "response_id": "resp_069f8ddcb39ca7d2006b21223d15d487d0b6b2610af4600406",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_069f8ddcb39ca7d2006b21223d15d487d0b6b2610af4600406",
+    "object": "response",
+    "created_at": 1797333565,
+    "completed_at": 1797333592,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_069f8ddcb39ca7d2006b21223dd2e087d0bb9c0e22432d5993",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"code\": \"const DECK = 551;\\nconst palette = [[255, 199, 103], [255, 117, 132], [195, 167, 255]];\\nlet backdrop, sparks = [], glints = [], clock = 0, cueIndex = 0;\\nconst cues = [[0.25,177,321,0,143],[0.95,400,244,1,153],[1.65,624,310,2,143],[3.08,187,257,2,172],[3.15,400,170,0,200],[3.22,613,250,1,172]];\\n\\nfunction setup() {\\n  createCanvas(800, 800);\\n  pixelDensity(1);\\n  backdrop = createGraphics(800, 800);\\n  backdrop.pixelDensity(1);\\n  for (let y = 0; y < 800; y++) {\\n    const k = y / DECK;\\n    if (y <= DECK) backdrop.stroke(5 + 8*k, 10 + 12*k, 29 + 17*k);\\n    else {\\n      const q = (y-DECK)/(800-DECK);\\n      backdrop.stroke(6-2*q, 15-7*q, 34-13*q);\\n    }\\n    backdrop.line(0,y,800,y);\\n  }\\n}\\n\\n// [bridge] 광안대교의 불빛\\nfunction bridge() {\\n  push();\\n  noFill();\\n  stroke(119, 171, 213, 85);\\n  strokeWeight(5);\\n  line(0,DECK,800,DECK);\\n  strokeWeight(1);\\n  for (let x = 16; x < 800; x += 21) {\\n    const cy = x < 228 ? cableY(x,0,228,539,476,12) : x <= 572 ? cableY(x,228,572,476,476,57) : cableY(x,572,800,476,539,12);\\n    line(x,cy,x,DECK);\\n  }\\n  stroke(150,204,235,205);\\n  beginShape();\\n  for(let x=0;x<=800;x+=4) vertex(x,x<228?cableY(x,0,228,539,476,12):x<=572?cableY(x,228,572,476,476,57):cableY(x,572,800,476,539,12));\\n  endShape();\\n  for (const x of [228,572]) {\\n    stroke(140,195,231,210);\\n    strokeWeight(2);\\n    line(x-6,473,x-6,DECK+17);\\n    line(x+6,473,x+6,DECK+17);\\n    line(x-6,484,x+6,484);\\n    line(x-6,514,x+6,514);\\n    stroke(223,239,255);\\n    point(x-6,472); point(x+6,472);\\n  }\\n  strokeWeight(1);\\n  stroke(164,204,234,185);\\n  line(0,DECK,800,DECK);\\n  for (let x=3;x<800;x+=7) {\\n    stroke(210,234,255,x%5===0?245:155);\\n    point(x,DECK-2);\\n  }\\n  pop();\\n}\\nfunction cableY(x,a,b,left,right,sag) {\\n  const u = (x-a)/(b-a);\\n  return left+(right-left)*u+4*sag*u*(1-u);\\n}\\n\\n// [spark] 꽃잎 불티\\nclass Spark {\\n  constructor(x,y,vx,vy,col,echo) {\\n    Object.assign(this,{x,y,vx,vy,col,echo,age:0,life:random(1.15,2.35),phase:random(TWO_PI)});\\n  }\\n  paint() {\\n    const f = pow(max(0,1-this.age/this.life),0.9)*(0.84+0.16*sin(this.phase+this.age*32));\\n    const [r,g,b] = this.col;\\n    stroke(r,g,b,150*f);\\n    strokeWeight(0.9);\\n    line(this.x,this.y,this.x-this.vx*0.035,this.y-this.vy*0.035);\\n    stroke(r,g,b,45*f);\\n    strokeWeight(4);\\n    point(this.x,this.y);\\n    stroke(r,g,b,255*f);\\n    strokeWeight(1.8);\\n    point(this.x,this.y);\\n  }\\n}\\n\\n// [water_glint] 잔물결 조각\\nclass WaterGlint {\\n  constructor(s) {\\n    this.s = s;\\n    this.col = s.col;\\n    this.phase = random(TWO_PI);\\n    this.offset = random(-12,12);\\n    this.width = random(2,10);\\n    this.fade = 1;\\n  }\\n  paint(t) {\\n    const depth = this.y-DECK;\\n    const wave = sin(t*3.9 + this.y*0.082 + this.phase)* (2+depth*0.058);\\n    const x = this.x + this.offset + wave;\\n    const w = this.width*(0.8+depth*0.007)*(1+0.19*sin(t*4+this.phase));\\n    const [r,g,b] = this.col;\\n    stroke(r,g,b, (25+22*sin(this.phase+t*3)**2)*this.fade);\\n    strokeWeight(1.1);\\n    line(x-w/2,this.y,x+w/2,this.y);\\n  }\\n}\\n\\n// [finale] 다리 위 피날레\\nfunction finale(dt) {\\n  clock += dt;\\n  if (clock >= 7.65) { clock -= 7.65; cueIndex = 0; }\\n  while(cueIndex<cues.length && clock>=cues[cueIndex][0]) {\\n    const [,x,y,c,n] = cues[cueIndex++];\\n    const turn = random(TWO_PI);\\n    for(let i=0;i<n;i++) {\\n      const a = turn+TWO_PI*i/n+random(-0.028,0.028);\\n      const lobes = 0.84+0.16*cos(9*(a-turn));\\n      const speed = random(0.42,1)*lobes*(n>=170?263:216);\\n      sparks.push(new Spark(x,y,cos(a)*speed,sin(a)*speed,palette[c],i%3===0));\\n    }\\n  }\\n  const drag = exp(-1.37*dt);\\n  for (const s of sparks) {\\n    s.age += dt;\\n    s.vx *= drag;\\n    s.vy = s.vy*drag+108*dt;\\n    s.x += s.vx*dt;\\n    s.y += s.vy*dt;\\n  }\\n}\\n\\n// [water_echo] 물에 남는 두 번째 불꽃\\nfunction waterEcho(dt) {\\n  for (const s of sparks) {\\n    if (!s.echo || s.age>=s.life || s.y>=DECK) continue;\\n    if (!s.glint) {\\n      s.glint = new WaterGlint(s);\\n      glints.push(s.glint);\\n    }\\n    const g = s.glint;\\n    g.x = s.x;\\n    g.y = DECK+(DECK-s.y)*0.54;\\n    g.fade = 0.34+0.66*(1-s.age/s.life);\\n  }\\n  for (const g of glints) {\\n    if (g.s && (g.s.age>=g.s.life || g.s.y>=DECK)) g.s = null;\\n    if (!g.s) g.fade *= exp(-2.55*dt);\\n    if (g.fade>0.016) g.paint(millis()*0.001);\\n  }\\n  glints = glints.filter(g=>g.fade>0.016);\\n}\\n\\nfunction draw() {\\n  const dt = min(deltaTime/1000,0.05);\\n  blendMode(BLEND);\\n  image(backdrop,0,0);\\n  finale(dt);\\n  blendMode(ADD);\\n  waterEcho(dt);\\n  for (const s of sparks) if (s.age<s.life && s.y<DECK) s.paint();\\n  sparks = sparks.filter(s=>s.age<s.life);\\n  blendMode(BLEND);\\n  bridge();\\n}\",\n  \"notes\": \"별도 조작 없이 반복됩니다. 광안대교 위로 왼쪽·가운데·오른쪽 불꽃이 차례로 피고, 마지막 세 발은 거의 동시에 터집니다. 하늘의 불티가 사라진 뒤에도 바다에는 같은 색의 잔물결이 잠시 남습니다.\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "generate",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "notes"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 1662,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 1659,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 1659,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 2026,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 3688
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "code": "const DECK = 551;\nconst palette = [[255, 199, 103], [255, 117, 132], [195, 167, 255]];\nlet backdrop, sparks = [], glints = [], clock = 0, cueIndex = 0;\nconst cues = [[0.25,177,321,0,143],[0.95,400,244,1,153],[1.65,624,310,2,143],[3.08,187,257,2,172],[3.15,400,170,0,200],[3.22,613,250,1,172]];\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  backdrop = createGraphics(800, 800);\n  backdrop.pixelDensity(1);\n  for (let y = 0; y < 800; y++) {\n    const k = y / DECK;\n    if (y <= DECK) backdrop.stroke(5 + 8*k, 10 + 12*k, 29 + 17*k);\n    else {\n      const q = (y-DECK)/(800-DECK);\n      backdrop.stroke(6-2*q, 15-7*q, 34-13*q);\n    }\n    backdrop.line(0,y,800,y);\n  }\n}\n\n// [bridge] 광안대교의 불빛\nfunction bridge() {\n  push();\n  noFill();\n  stroke(119, 171, 213, 85);\n  strokeWeight(5);\n  line(0,DECK,800,DECK);\n  strokeWeight(1);\n  for (let x = 16; x < 800; x += 21) {\n    const cy = x < 228 ? cableY(x,0,228,539,476,12) : x <= 572 ? cableY(x,228,572,476,476,57) : cableY(x,572,800,476,539,12);\n    line(x,cy,x,DECK);\n  }\n  stroke(150,204,235,205);\n  beginShape();\n  for(let x=0;x<=800;x+=4) vertex(x,x<228?cableY(x,0,228,539,476,12):x<=572?cableY(x,228,572,476,476,57):cableY(x,572,800,476,539,12));\n  endShape();\n  for (const x of [228,572]) {\n    stroke(140,195,231,210);\n    strokeWeight(2);\n    line(x-6,473,x-6,DECK+17);\n    line(x+6,473,x+6,DECK+17);\n    line(x-6,484,x+6,484);\n    line(x-6,514,x+6,514);\n    stroke(223,239,255);\n    point(x-6,472); point(x+6,472);\n  }\n  strokeWeight(1);\n  stroke(164,204,234,185);\n  line(0,DECK,800,DECK);\n  for (let x=3;x<800;x+=7) {\n    stroke(210,234,255,x%5===0?245:155);\n    point(x,DECK-2);\n  }\n  pop();\n}\nfunction cableY(x,a,b,left,right,sag) {\n  const u = (x-a)/(b-a);\n  return left+(right-left)*u+4*sag*u*(1-u);\n}\n\n// [spark] 꽃잎 불티\nclass Spark {\n  constructor(x,y,vx,vy,col,echo) {\n    Object.assign(this,{x,y,vx,vy,col,echo,age:0,life:random(1.15,2.35),phase:random(TWO_PI)});\n  }\n  paint() {\n    const f = pow(max(0,1-this.age/this.life),0.9)*(0.84+0.16*sin(this.phase+this.age*32));\n    const [r,g,b] = this.col;\n    stroke(r,g,b,150*f);\n    strokeWeight(0.9);\n    line(this.x,this.y,this.x-this.vx*0.035,this.y-this.vy*0.035);\n    stroke(r,g,b,45*f);\n    strokeWeight(4);\n    point(this.x,this.y);\n    stroke(r,g,b,255*f);\n    strokeWeight(1.8);\n    point(this.x,this.y);\n  }\n}\n\n// [water_glint] 잔물결 조각\nclass WaterGlint {\n  constructor(s) {\n    this.s = s;\n    this.col = s.col;\n    this.phase = random(TWO_PI);\n    this.offset = random(-12,12);\n    this.width = random(2,10);\n    this.fade = 1;\n  }\n  paint(t) {\n    const depth = this.y-DECK;\n    const wave = sin(t*3.9 + this.y*0.082 + this.phase)* (2+depth*0.058);\n    const x = this.x + this.offset + wave;\n    const w = this.width*(0.8+depth*0.007)*(1+0.19*sin(t*4+this.phase));\n    const [r,g,b] = this.col;\n    stroke(r,g,b, (25+22*sin(this.phase+t*3)**2)*this.fade);\n    strokeWeight(1.1);\n    line(x-w/2,this.y,x+w/2,this.y);\n  }\n}\n\n// [finale] 다리 위 피날레\nfunction finale(dt) {\n  clock += dt;\n  if (clock >= 7.65) { clock -= 7.65; cueIndex = 0; }\n  while(cueIndex<cues.length && clock>=cues[cueIndex][0]) {\n    const [,x,y,c,n] = cues[cueIndex++];\n    const turn = random(TWO_PI);\n    for(let i=0;i<n;i++) {\n      const a = turn+TWO_PI*i/n+random(-0.028,0.028);\n      const lobes = 0.84+0.16*cos(9*(a-turn));\n      const speed = random(0.42,1)*lobes*(n>=170?263:216);\n      sparks.push(new Spark(x,y,cos(a)*speed,sin(a)*speed,palette[c],i%3===0));\n    }\n  }\n  const drag = exp(-1.37*dt);\n  for (const s of sparks) {\n    s.age += dt;\n    s.vx *= drag;\n    s.vy = s.vy*drag+108*dt;\n    s.x += s.vx*dt;\n    s.y += s.vy*dt;\n  }\n}\n\n// [water_echo] 물에 남는 두 번째 불꽃\nfunction waterEcho(dt) {\n  for (const s of sparks) {\n    if (!s.echo || s.age>=s.life || s.y>=DECK) continue;\n    if (!s.glint) {\n      s.glint = new WaterGlint(s);\n      glints.push(s.glint);\n    }\n    const g = s.glint;\n    g.x = s.x;\n    g.y = DECK+(DECK-s.y)*0.54;\n    g.fade = 0.34+0.66*(1-s.age/s.life);\n  }\n  for (const g of glints) {\n    if (g.s && (g.s.age>=g.s.life || g.s.y>=DECK)) g.s = null;\n    if (!g.s) g.fade *= exp(-2.55*dt);\n    if (g.fade>0.016) g.paint(millis()*0.001);\n  }\n  glints = glints.filter(g=>g.fade>0.016);\n}\n\nfunction draw() {\n  const dt = min(deltaTime/1000,0.05);\n  blendMode(BLEND);\n  image(backdrop,0,0);\n  finale(dt);\n  blendMode(ADD);\n  waterEcho(dt);\n  for (const s of sparks) if (s.age<s.life && s.y<DECK) s.paint();\n  sparks = sparks.filter(s=>s.age<s.life);\n  blendMode(BLEND);\n  bridge();\n}",
+    "notes": "별도 조작 없이 반복됩니다. 광안대교 위로 왼쪽·가운데·오른쪽 불꽃이 차례로 피고, 마지막 세 발은 거의 동시에 터집니다. 하늘의 불티가 사라진 뒤에도 바다에는 같은 색의 잔물결이 잠시 남습니다."
+  },
+  "app_meta": {
+    "label": "Generate",
+    "presetId": "canvas"
+  },
+  "app_state": {
+    "prompt": "파티클 미디어 아트를 만들것인데,, 부산 광안리 불꽃축제가 연상되는 파티클 미디어 아트를 만들어줘",
+    "plan": {
+      "title": "광안리, 두 번 피는 빛",
+      "concept": "광안리 불꽃축제를 하늘에서 한 번, 바다에서 또 한 번 피는 빛으로 해석한다. 광안대교의 낮고 긴 불빛은 시선을 붙들고, 불꽃과 물빛은 그 위아래에서 서로 다른 속도로 사라진다. 하나의 프리셋은 여러 발이 겹치는 피날레를, 다른 하나는 불꽃이 꺼진 뒤에도 바다를 바라보게 되는 순간을 담는다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "bridge",
+            "name": "광안대교의 불빛",
+            "kind": "primitive",
+            "description": "밤의 무대를 광안리로 알아보게 하는 기준선이다.",
+            "appearance": "짙은 남색 화면의 아래쪽 3분의 1을 가로지르는 가느다란 청백색 다리다. 두 주탑과 처진 케이블, 상판을 따라 이어진 작은 불빛이 보인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#081326');\n  stroke('#9ccce6');\n  line(8, 105, 152, 105);\n  line(42, 73, 42, 112);\n  line(118, 73, 118, 112);\n  noFill();\n  bezier(42, 74, 60, 111, 100, 111, 118, 74);\n  line(8, 103, 42, 74);\n  line(118, 74, 152, 103);\n  stroke('#e4f5ff');\n  for (let x = 9; x < 153; x += 8) point(x, 106);\n}"
+          },
+          {
+            "id": "spark",
+            "name": "꽃잎 불티",
+            "kind": "primitive",
+            "description": "맨눈으로 한 덩어리처럼 보이는 불꽃을 낱낱의 빛으로 풀어낸다.",
+            "appearance": "한 발 안의 불티는 같은 금빛, 산호빛 또는 옅은 보랏빛을 띤다. 각 불티는 밝은 점과 이동 방향 뒤로 붙은 짧은 꼬리로 보인다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#081326');\n  translate(80, 79);\n  for (let i = 0; i < 26; i++) {\n    let a = TWO_PI * i / 26;\n    let r = 37 + 8 * sin(i * 5);\n    stroke('#bf745b');\n    line(cos(a) * (r - 7), sin(a) * (r - 7), cos(a) * r, sin(a) * r);\n    stroke('#ffd487');\n    strokeWeight(2);\n    point(cos(a) * r, sin(a) * r);\n    strokeWeight(1);\n  }\n}"
+          },
+          {
+            "id": "water_glint",
+            "name": "잔물결 조각",
+            "kind": "primitive",
+            "description": "하늘의 빛을 받아 잠시 떠 있다가 사라지는 바다 쪽 파티클이다.",
+            "appearance": "다리 아래에만 나타나는 짧고 낮은 가로 빛 조각이다. 색은 불티와 같지만 더 흐리고, 조각 사이로 남색 물이 드러난다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#081326');\n  randomSeed(9);\n  for (let i = 0; i < 65; i++) {\n    let y = random(61, 142);\n    let x = 80 + random(-1, 1) * map(y, 61, 142, 12, 49);\n    stroke(255, 179, 117, random(30, 165));\n    line(x, y, x + random(3, 13), y);\n  }\n}"
+          },
+          {
+            "id": "shore_heads",
+            "name": "해변의 관객",
+            "kind": "primitive",
+            "description": "하늘만 보던 구도를 모래사장에 서 있는 사람의 시점으로 옮기는 선택 재료다.",
+            "appearance": "화면 맨 아래에 작은 머리와 둥근 어깨가 거의 검은 실루엣으로 겹쳐 보인다. 얼굴은 그리지 않는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#081326');\n  noStroke();\n  fill('#02050d');\n  for (let i = 0; i < 7; i++) {\n    let x = i * 25 + 5;\n    let y = 116 + 10 * sin(i * 2);\n    ellipse(x, y, 16, 19);\n    ellipse(x, y + 24, 34, 34);\n    rect(x - 17, y + 24, 34, 160 - y - 24);\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "finale",
+            "name": "다리 위 피날레",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "여러 꽃이 좌우로 번지고 마지막에 겹쳐 피며 축제의 절정을 만든다.",
+            "mechanism": "다리 상판 위의 왼쪽·가운데·오른쪽 하늘에서 차례로 터뜨린 뒤, 세 곳에서 거의 동시에 한 발씩 더 피우고 잠시 쉰다. 각 발은 한 가지 색을 고르고, 불티를 중심에서 사방으로 뿌려 초반에는 빠르게 벌어지다가 아래로 휘며 어두워지게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#081326');\n  stroke('#9ccce6');\n  line(8, 119, 152, 119);\n  let t = (millis() / 1000) % 4;\n  let starts = [0, .48, .96, 1.85, 1.89, 1.93];\n  let inks = [[255, 204, 119], [255, 130, 125], [194, 172, 255]];\n  for (let j = 0; j < starts.length; j++) {\n    let u = (t - starts[j]) / 1.05;\n    if (u < 0 || u >= 1) continue;\n    let r = 31 * (1 - pow(1 - u, 2));\n    stroke(...inks[j % 3], 255 * (1 - u));\n    strokeWeight(2);\n    for (let k = 0; k < 24; k++) {\n      let a = k * TWO_PI / 24;\n      point(34 + 46 * (j % 3) + cos(a) * r, 52 + sin(a) * r + 15 * u * u);\n    }\n    strokeWeight(1);\n  }\n}"
+          },
+          {
+            "id": "single_bloom",
+            "name": "한 발과 긴 쉼",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "장관보다 불꽃 사이의 정적을 길게 느끼게 한다.",
+            "mechanism": "두 주탑 사이 상공에 옅은 금빛 한 발만 터뜨려 불티가 둥글게 벌어진 뒤 아래로 처지면서 사라지게 한다. 바다의 마지막 반사까지 사라질 만큼 기다리고, 빈 하늘을 한 박자 더 남긴 뒤 반복한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#081326');\n  stroke('#9ccce6');\n  line(10, 113, 150, 113);\n  let u = ((millis() / 1000) % 6) / 1.8;\n  if (u >= 1) return;\n  let r = 38 * (1 - pow(1 - u, 3));\n  stroke(255, 212, 143, 255 * (1 - u));\n  strokeWeight(2);\n  for (let i = 0; i < 46; i++) {\n    let a = i * TWO_PI / 46;\n    let d = r * (.89 + .11 * sin(i * 12));\n    point(80 + cos(a) * d, 53 + sin(a) * d + 18 * u * u);\n  }\n}"
+          },
+          {
+            "id": "water_echo",
+            "name": "물에 남는 두 번째 불꽃",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "불꽃의 색이 물 위에서 잘게 부서지고, 원래 불티가 사라진 뒤에도 잠깐 남는다.",
+            "mechanism": "상판 높이를 수평 반사축으로 삼아 살아 있는 불티 일부의 상하 위치를 뒤집고, 반사 높이를 다리 아래 공간에 맞게 압축해 같은 색의 잔물결 조각을 찍는다. 각 조각을 물결에 맞춰 좌우로 흔들고, 발광을 멈춘 불티의 조각도 잠시 따로 감쇠시킨다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#081326');\n  stroke('#9ccce6');\n  line(12, 89, 148, 89);\n  let t = (millis() / 1000) % 3.5;\n  let r = min(32, 32 * t);\n  for (let i = 0; i < 30; i++) {\n    let a = i * TWO_PI / 30;\n    let x = 80 + cos(a) * r;\n    let y = 49 + sin(a) * r;\n    stroke(255, 204, 119, 255 * max(0, 1 - t / 1.3));\n    point(x, y);\n    let w = x + 7 * sin(y * .4 + t * 6);\n    let h = 89 + (89 - y) * .81;\n    stroke(255, 171, 110, 155 * max(0, 1 - t / 2.4));\n    line(w - 4, h, w + 4, h);\n  }\n}"
+          },
+          {
+            "id": "broken_tide",
+            "name": "빛을 흩트리는 너울",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "바다가 불꽃의 모양을 되풀이하는 대신 색만 가져가도록 바꾼다.",
+            "mechanism": "불티가 밝아질 때마다 같은 색 조각을 그 불꽃 아래의 좁은 세로 띠에 찍되, 조각의 깊이는 불티 높이와 무관하게 정한다. 깊이마다 다른 방향과 속도로 조각을 밀어 띠를 흩트리고, 다리 아래 화면 가장자리에 닿거나 어두워지면 지운다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\nfunction draw() {\n  background('#081326');\n  stroke('#9ccce6');\n  line(10, 65, 150, 65);\n  let t = (millis() / 1000) % 3;\n  for (let i = 0; i < 42; i++) {\n    let b = i % 5;\n    let y = 78 + b * 15 + 3 * sin(i * 11);\n    let v = (b % 2 === 0 ? 1 : -1) * (8 + 6 * b);\n    let x = 80 + 17 * sin(i * 7) + v * t;\n    stroke(255, 145, 128, 160 * max(0, 1 - t / 2.6));\n    line(x, y, x + 5 + b * 2, y);\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "rough_water",
+            "description": "거울처럼 불꽃을 닮아 있던 수면을, 빛의 색만 남기고 형태는 지워 버리는 바다로 바꾼다.",
+            "replaces": [
+              "water_echo"
+            ],
+            "with": [
+              "broken_tide"
+            ],
+            "links": []
+          },
+          {
+            "id": "from_the_beach",
+            "description": "맨 앞에 관객 실루엣을 더해, 멀리서 본 야경을 광안리 모래사장에서 함께 올려다보는 장면으로 바꾼다.",
+            "replaces": [],
+            "with": [
+              "shore_heads"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "festival_finale",
+          "name": "광안대교 위 피날레",
+          "concept": "먼저 다리의 길이를 따라 불꽃이 좌우로 이어지고, 마지막 세 발이 겹치며 하늘과 바다가 한꺼번에 밝아진다. 불티가 꺼지고도 수면에 색이 남아 짧은 쉼을 채운다.",
+          "entities": [
+            {
+              "id": "bridge",
+              "members": []
+            },
+            {
+              "id": "spark",
+              "members": []
+            },
+            {
+              "id": "water_glint",
+              "members": []
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "finale",
+              "targets": [
+                "bridge",
+                "spark"
+              ]
+            },
+            {
+              "id": "water_echo",
+              "targets": [
+                "bridge",
+                "spark",
+                "water_glint"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "afterglow",
+          "name": "바다에 남은 한 발",
+          "concept": "두 주탑 사이에 핀 금빛 한 발이 사라지면 시선은 잔물결로 내려간다. 물빛마저 꺼진 뒤 다리 불빛만 남는 시간을 두어, 같은 광안리를 축제의 소란보다 기다림으로 기억하게 한다.",
+          "entities": [
+            {
+              "id": "bridge",
+              "members": []
+            },
+            {
+              "id": "spark",
+              "members": []
+            },
+            {
+              "id": "water_glint",
+              "members": []
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "single_bloom",
+              "targets": [
+                "bridge",
+                "spark"
+              ]
+            },
+            {
+              "id": "water_echo",
+              "targets": [
+                "bridge",
+                "spark",
+                "water_glint"
+              ]
+            }
+          ]
+        }
+      ],
+      "canvas": {
+        "id": "canvas",
+        "name": "Canvas",
+        "concept": "먼저 다리의 길이를 따라 불꽃이 좌우로 이어지고, 마지막 세 발이 겹치며 하늘과 바다가 한꺼번에 밝아진다. 불티가 꺼지고도 수면에 색이 남아 짧은 쉼을 채운다.",
+        "from": "festival_finale",
+        "entities": [
+          {
+            "id": "bridge",
+            "members": []
+          },
+          {
+            "id": "spark",
+            "members": []
+          },
+          {
+            "id": "water_glint",
+            "members": []
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "finale",
+            "targets": [
+              "bridge",
+              "spark"
+            ]
+          },
+          {
+            "id": "water_echo",
+            "targets": [
+              "bridge",
+              "spark",
+              "water_glint"
+            ]
+          }
+        ]
+      }
+    },
+    "outputs": {},
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "canvas": {
+        "finale": {
+          "x": 0,
+          "y": 125
+        },
+        "water_echo": {
+          "x": 0,
+          "y": 375
+        },
+        "bridge": {
+          "x": 330,
+          "y": 0
+        },
+        "spark": {
+          "x": 330,
+          "y": 250
+        },
+        "water_glint": {
+          "x": 330,
+          "y": 500
+        }
+      }
+    },
+    "lens": null
+  }
+}

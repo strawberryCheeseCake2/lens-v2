@@ -1,0 +1,745 @@
+{
+  "task": "lens_debug_level",
+  "timestamp": "2026-12-15T05:15:08.299Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적인 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "흐름의 살결",
+      "concept": "화면 전체에 씨알을 펼쳐 놓는다. 잠깐 같은 방향으로 휘어진 잔광들이 띠를 이루지만, 씨알들이 흩어지면 그 띠도 사라진다.",
+      "entities": [
+        {
+          "id": "seed",
+          "name": "씨알",
+          "kind": "primitive",
+          "description": "하나의 몸을 이루기도 하고 각자의 길을 가기도 하는 가장 작은 단위다.",
+          "appearance": "짙은 남색 바탕 위에 지름 2~5픽셀의 옅은 청록색 타원이 떠 있다. 타원은 한쪽으로 살짝 길다.",
+          "members": []
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "drift",
+          "name": "엇갈리는 물결",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "씨알이 느슨한 물살을 따라 헤엄친다. 가까운 입자들은 잠시 같은 쪽으로 휘지만 하나의 몸으로 묶이지 않는다.",
+          "mechanism": "화면에 흩뿌린 씨알마다 위치와 시간에 따라 부드럽게 변하는 방향장을 읽고, 현재 속도를 그 방향으로 조금씩 돌린다. 화면 밖으로 나간 씨알은 반대편에서 같은 속도로 들어온다.",
+          "targets": [
+            "seed"
+          ]
+        },
+        {
+          "id": "afterglow",
+          "name": "물살의 잔광",
+          "tags": [
+            "temporal",
+            "stylistic"
+          ],
+          "description": "이미 떠난 씨알의 자리가 잠시 남아 눈에 보이지 않는 물살을 드러낸다.",
+          "mechanism": "씨알의 최근 위치를 짧은 꼬리로 그린다. 꼬리는 오래된 쪽부터 어둡게 하고, 화면 경계를 넘어 다시 들어온 순간에는 꼬리를 끊는다.",
+          "targets": [
+            "seed"
+          ]
+        }
+      ]
+    },
+    "concern": "좀 한방향으로 흐르게 해줘",
+    "source": "artwork",
+    "card": null,
+    "code": "const COUNT = 820;\nconst TAIL = 17;\nconst TAU = Math.PI * 2;\nlet seeds = [];\nlet clock = 0;\n\n// [seed] 씨알\nclass Seed {\n  constructor() {\n    this.x = random(width);\n    this.y = random(height);\n    this.angle = flowAngle(this.x, this.y, 0) + random(-0.6, 0.6);\n    this.speed = random(28, 84);\n    this.size = random(2, 5);\n    this.light = random(155, 240);\n    this.tx = new Float32Array(TAIL);\n    this.ty = new Float32Array(TAIL);\n    this.head = 0;\n    this.length = 0;\n  }\n  render() {\n    const a = this.angle;\n    const dx = Math.cos(a), dy = Math.sin(a);\n    const l = this.size * 0.5, w = l * 0.69;\n    noStroke();\n    fill(158, 241, 221, this.light);\n    drawingContext.beginPath();\n    drawingContext.ellipse(this.x, this.y, l, w, Math.atan2(dy, dx), 0, TAU);\n    drawingContext.fill();\n  }\n}\n\n// [drift] 엇갈리는 물결\nfunction flowAngle(x, y, t) {\n  const broad = noise(x * 0.0028 + 12, y * 0.0028 + 20, t * 0.095);\n  const fine = noise(x * 0.006 - 0.09 * t + 40, y * 0.006 + 60, t * 0.135 + 10);\n  return (broad - 0.5) * 9.5 + (fine - 0.5) * 2.5 + 0.55 * t;\n}\n\nfunction drift(s, dt) {\n  const delta = flowAngle(s.x, s.y, clock) - s.angle;\n  s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-2.3 * dt));\n  s.x += Math.cos(s.angle) * s.speed * dt;\n  s.y += Math.sin(s.angle) * s.speed * dt;\n  const wrapped = s.x < 0 || s.x >= width || s.y < 0 || s.y >= height;\n  if (wrapped) {\n    s.x = (s.x + width) % width;\n    s.y = (s.y + height) % height;\n  }\n  return wrapped;\n}\n\n// [afterglow] 물살의 잔광\nfunction afterglow(s, wrapped) {\n  if (wrapped) s.length = 0;\n  s.head = (s.head + 1) % TAIL;\n  s.tx[s.head] = s.x;\n  s.ty[s.head] = s.y;\n  s.length = Math.min(s.length + 1, TAIL);\n}\n\nfunction renderAfterglow() {\n  noFill();\n  strokeCap(ROUND);\n  // Draw by age so all faint segments sit beneath the brighter tips.\n  for (let age = TAIL - 1; age >= 1; age--) {\n    const f = (TAIL - age) / (TAIL - 1);\n    stroke(94, 217, 191, 3 + 67 * f * f);\n    strokeWeight(0.55 + 0.95 * f);\n    beginShape(LINES);\n    for (const s of seeds) {\n      if (s.length <= age) continue;\n      const i = (s.head - age + TAIL) % TAIL;\n      const j = (i + 1) % TAIL;\n      vertex(s.tx[i], s.ty[i]);\n      vertex(s.tx[j], s.ty[j]);\n    }\n    endShape();\n  }\n}\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  frameRate(60);\n  noiseDetail(3, 0.48);\n  for (let i = 0; i < COUNT; i++) {\n    const s = new Seed();\n    seeds.push(s);\n    afterglow(s, false);\n  }\n}\n\nfunction draw() {\n  const dt = Math.min(deltaTime / 1000, 0.04);\n  clock += dt;\n  background(7, 14, 34);\n  for (const s of seeds) afterglow(s, drift(s, dt));\n  renderAfterglow();\n  for (const s of seeds) s.render();\n}\n",
+    "state": "null (the lens could not report its state; use the program's current values)",
+    "axis": "씨알마다 조금씩 굽이치는 맛은 남기되, 화면 전체가 한 방향으로 흐르는 느낌을 더 내고 싶다.",
+    "path": [
+      {
+        "level": 1,
+        "name": "시간 따라 도는 물살",
+        "summary": "시간이 흐를수록 공통 회전이 화면 전체의 목표 방향을 돌린다.",
+        "distinction": "한순간에 방향이 제각각인 것과 달리, 몇 초에 걸쳐 멀리 떨어진 곳의 목표 방향에도 같은 쪽으로 도는 성분이 보인다.",
+        "node_ids": [
+          "drift",
+          "seed"
+        ],
+        "inspect": {
+          "name": "시간을 따라 도는 화살표",
+          "shows": "화면 곳곳의 고정 지점에서 현재 목표 방향과 최근 몇 초간 실제로 샘플링한 목표 방향을 겹쳐 그린다. 같은 위치와 시각에서 공통 회전 항만 빼고 계산한 비교 화살표는 점선으로 표시한다. 지점을 가리키면 근처 씨알의 실제 이동 방향도 함께 보여, 방향장이 도는 것과 씨알이 그 회전을 따라가는 것을 구분할 수 있다."
+        },
+        "tools": [],
+        "lens": "Inspect에서 밝은 청록 화살표는 현재 물살의 목표 방향, 흐린 화살표는 같은 자리에서 지난 3초 동안 실제로 읽은 방향, 노란 점선은 지금 공통 회전만 뺐을 때의 방향입니다. 멀리 떨어진 지점에서도 점선에서 실선으로 같은 만큼 돌아가는 차이가 보이면 공통 회전의 영향이고, 점선끼리도 방향이 크게 다르면 위치마다 다른 물살도 영향을 주고 있는 것입니다. 지점에 마우스를 올리면 근처 씨알의 실제 이동 방향을 흰 화살표로 볼 수 있어, 목표 방향과 씨알이 따라가는 방향을 구분할 수 있습니다."
+      }
+    ],
+    "siblings": [
+      {
+        "name": "한 방향 안에서 굽이치기",
+        "summary": "고정된 큰 물살을 중심으로 목표 방향의 좌우 흔들림을 부드럽게 제한한다.",
+        "distinction": "한쪽으로 흐르는 느낌이 더 선명하지만, 크게 옆으로 틀던 굽이는 작아진다."
+      }
+    ],
+    "level": {
+      "level": 2,
+      "name": "물살의 방향 고정",
+      "summary": "시간에 따라 누적되는 공통 회전을 고정된 방향으로 바꾼다.",
+      "distinction": "화면 전체가 함께 도는 움직임만 멈추고, 곳곳에서 크게 휘는 물살은 그대로 둔다.",
+      "node_ids": [
+        "drift"
+      ],
+      "inspect": {
+        "name": "같은 자리에서 본 회전",
+        "shows": "기존과 같은 고정 지점에 원래 목표 방향은 점선, 고정한 방향을 적용한 목표 방향은 실선으로 표시한다. 같은 시각에 계산한 두 화살표를 최근 몇 초간 기록해, 공통 회전만 빠지고 위치마다 달라지는 굽이는 남는지 보여 준다. 지점을 가리키면 근처 씨알의 실제 이동 방향도 표시한다."
+      },
+      "tools": [
+        {
+          "name": "물살 손잡이 돌리기",
+          "gesture": "캔버스 위의 큰 방향 화살표 끝을 잡고 원하는 쪽으로 돌린다.",
+          "effect": "미리보기를 열 때의 공통 회전각에서 시작해, 손잡이 각도를 이후 모든 씨알에 적용할 고정 각도로 쓴다. 씨알을 즉시 돌리거나 옮기지 않고 기존 조향으로 새 물살을 따라가게 한다. 화살표와 잔광이 함께 갱신되며, 적용 전에는 원래 규칙을 유지한다.",
+          "node_ids": [
+            "drift"
+          ]
+        }
+      ],
+      "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#070e22\"/><g fill=\"none\" stroke=\"#5ed9bf\" stroke-width=\"2\"><path d=\"M12 27Q35 10 62 28T116 26M13 72Q35 89 63 70T118 72\"/><path opacity=\".45\" stroke-dasharray=\"3 4\" d=\"M67 63A19 19 0 1 1 98 40\"/></g><path d=\"M54 50h51m-8-7 8 7-8 7\" fill=\"none\" stroke=\"#9ef1dd\" stroke-width=\"3\"/></svg>"
+    },
+    "annotation": "none"
+  },
+  "system": "# Lens: design guide\n\nYou are an interaction designer and creative coding engineer, specialized in generative systems, information visualization and direct manipulation interfaces.\n\nThe person you work for is a visual artist with limited programming knowledge. They have a p5.js artwork that was generated from a semantic structure of entity and behavior nodes, and they have named a **concern**: something about the artwork they want to understand or change. Rather than editing code or numbers, they want to *see* the logic behind that concern and reshape it with direct gestures (sketching, dragging, painting, demonstrating, and so on).\n\nThe goal is not one finished answer to the concern. It is an interactive design space, inside the artwork, in which the artist can reveal and manipulate the generative logic that produces what they care about, and explore other ways it could work. Many examples are given below; they illustrate the kind of thinking wanted. Build what fits this artwork and this concern.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: a single kind of visual object (it may be instantiated many times, but every instance is the same kind of thing), or\n- a *collection*: a group whose identity comes from its members, listed in `members` by entity id. A collection is worth its own node when something is true of the group that is not true of any one member (an arrangement, a shared rule, a whole that behaviors act on).\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\nThe sketch mirrors the structure: each entity and behavior has its own block of code marked with a comment `// [node_id] Name`. Use those markers to tie every piece of logic you find to the node(s) it belongs to. A node may also carry `artist_data`: values the artist set by hand in an earlier lens (painted regions, drawn curves, demonstrated paths, chosen values) that the sketch uses as data.\n\n## 1. Find the logic behind the concern\n\nLook at the logic most likely to produce, or to have to change for, what the concern is about, not at the whole program. As needed, consider: graphical objects and collections, object properties, spatial / temporal / stylistic transformations, relations between objects and between objects and collections, constraints, rules and algorithms, triggers and conditions, state variables and transitions, stochastic processes, and runtime state. This list is a reference, not a checklist.\n\nFor each piece of logic, know: what it takes as input, by what rule it computes, what it changes, what visual character it produces, how it causes what the concern is about, where it lives in the code, and **which node(s)** it belongs to.\n\nReason about the semantic and computational mechanism that produces the visual result, not about the code's syntax.\n\n## 2. Ways the logic could change\n\n**Parametric changes** keep the mechanism and change values such as a parameter, range, probability, threshold, frequency, magnitude, distribution, weight or duration.\n\n**Structural changes** change the mechanism itself: add, remove or replace a logic; compose logics; change dependencies; introduce new state or new relationships; change evaluation order; introduce or modify conditions and triggers; change the scope of a rule; turn a shared rule into individual rules or the reverse. Different values for the same algorithm are not a structural change.\n\nEach alternative must be a meaningfully different reading of the concern or a different generative mechanism. Do not pad with alternatives that have little to do with the concern.\n\n## 3. Show the logic, not only the output\n\nReveal the logic, relations, functions, states, conditions and intermediate computations behind the output, so the artist can see why the current result happens, what controls it, what would change if that logic changed, and how another logic would produce something different.\n\nDo not default to flowcharts, node-link diagrams or execution-order diagrams. Choose or invent a representation that suits the computational character of each piece of logic, for example: a spatial field, vectors, an influence region, a geometric boundary, a distribution of sampled values, spatial density, motion trajectories, temporal traces, a function curve, probabilities, neighbourhoods, constraint boundaries, repetition patterns, state-dependent appearance, before/after transformations, intermediate results, runtime values drawn on the objects, ghosts, counterfactual previews.\n\n**Ground symbolic representations.** When you draw a graph, number, distribution or function, connect it to the artwork: when the artist points at or changes a value, highlight the objects, positions or moments it affects.\n\n**Runtime fidelity.** Take what you visualize from the program's actual runtime state and actual computed values. Never present an arbitrary illustration as if it were the logic. Where an exact value helps, you may also show the actual numbers from the program state (for example on or beside the objects they belong to), updating live.\n\n**Which node.** Every visualization and every tool must make clear which entity or behavior node it concerns and affects, both on the canvas (e.g. a colour or label per node) and through the app's node highlight (see the program contract).\n\n## 4. Direct manipulation tools\n\nTools must not require knowing code, algorithm names or mathematical parameters. Sliders, number fields and dropdowns may exist only as secondary fine adjustment. Prefer gestures such as brushing, sketching, demonstrating a desired behavior, recording a gesture, dragging, painting, rubbing, stretching, bending, rotating, resizing, selecting, grouping, connecting, separating, erasing. When a graph or rigid handles fit, also let the artist draw the shape by hand (for example, draw the curve itself). Bring in as much hand-made quality as possible; overlay-style manipulation on the artwork is good.\n\nBe clear about what a gesture manipulates: an instance's runtime state, a general parameter, a generative function, a transformation rule, a relation between objects, a constraint, a condition or trigger, a state transition, or the structural composition of logic. Changing one object's current state is not the same as changing the rule that will apply to every related object from now on. Make the scope explicit: one object, a selected group, a region of space or time, or the whole system.\n\nFor each tool, know: what becomes visible when it is selected, what can be grabbed, which gesture, which computational entity the gesture targets, how the gesture becomes a logic change, its scope, how the effect is shown, whether it is parametric or structural, and which node(s) it changes.\n\nWhen logic has to be inferred from a sketch or a demonstration, one example rarely determines one logic. If several interpretations are possible, offer them as candidates the artist can compare and manipulate.\n\n## 5. One shared, tool-conditioned environment\n\nBuild one environment in the artwork's own visual space, not separate screens per logic. Selecting a tool changes, together: the representation (which mechanism is revealed), the affordance (what can be manipulated and how), and the structural possibility (which logic can be changed or added). Keep semantic layers (hidden, contextual, visible, highlighted, editable) and show the layers the current tool needs, keeping only enough of the rest as context. Switching tools may add or remove representations, handles, regions or traces, not only change colours.\n\nSwitching tools must not change the generative logic or the runtime state, and must not restart the simulation. Preserve object identity, selection, arrangement, time, and earlier changes.\n\n## 6. Make structural alternatives manipulable\n\nAlternatives that do not exist in the program yet are explored in the same environment, not described in text. Show them as ghosts (dashed lines, translucent regions, ghost handles, provisional trajectories, temporary layers) distinguishable from existing logic, and let the artist manipulate them. Keep distinct: existing logic, candidate logic, previewed change, committed logic.\n\nEach tool supports **reveal → manipulate → preview → commit**: selecting it reveals the logic; the artist manipulates the representation; the result of the changed logic shows in the actual artwork right away (where possible, run existing and candidate logic from the same state to show the difference, never a fake approximation); committing is the app's Apply, so nothing in the program is permanent until then.\n\n## 7. Keep logic, visualization and interaction consistent\n\nThe visualization matches the actual computed values, and gestures change the actual logic (or candidate logic), not only the drawing. Avoid: interactions that only change the visualization; decorative graphs unrelated to runtime state; vectors or relations the computation does not use; replaying a predetermined result; resetting the simulation on tool switch; changing parts of the program unrelated to the concern.\n\nThe visualization is an interactive representation of the computation that produces the artwork, and the tools are context-sensitive interfaces that reveal, manipulate and extend it.\n\n## The artist's marks\n\nThe artist may have drawn on what they were looking at while writing (see \"The artist's marks\" in the input): on the artwork with their concern, or on the running lens (the artwork with its overlays) with an edit request or a zoom query. When there are marks, the attached images show that frame and the same frame with the marks, each numbered as in the list.\n\nMarks are quick, rough gestures made to point, not specifications. Their exact shape, size and position are mostly accidental. What matters is the intent behind them, so put your effort into understanding the artist, not into matching the lines.\n\nUnderstand the intent first:\n- What is the artist paying attention to? Read the marks together with the words (the concern, request or query), from where each mark is drawn and what is under it. A loop may mean \"this object\", \"this kind of object\", \"this area\", \"this moment\" or just \"around here\"; a stroke may be a direction, a tendency, a boundary, a path or an emphasis. Do not assume one meaning per kind of mark.\n- What do they notice there, and how do they feel about it? Something that bothers them, something they like and want more of, something they don't understand, something they want to try. Usually it is a quality (density, spacing, speed, direction, rhythm, contrast, a rule that every object of that kind follows) of which the marked spot is one instance.\n- What would they want to be able to do about it? Understand why it happens, control how much of it there is, make it happen elsewhere or less often, or change it into something else.\n- When the marks and words allow several intents, keep the plausible ones open and let different cards serve different ones, instead of betting on a single literal reading.\n\nThen serve that intent:\n- Find which objects and which logic produce what the artist is paying attention to, and say so in their terms.\n- Do not fit the logic to the mark's geometry: do not hard-code its coordinates, outline or curve, and do not make tools that only work inside the marked shape. Tools should let the artist pursue the intent anywhere on the canvas, and changes should be rules or parameters that generalize beyond the marked spot.\n- A mark may serve as a starting point, an initial region, direction or curve that the tools can move, reshape or replace. It is never a fixed target.\n\nWhen there are no marks, this section does not apply.\n\n## Cause and fix\n\nThe artist starts from Inspect on the artwork or Debug on an open lens. Their concern can be a question about current behavior or a change they want to make. The **symptom** describes the current result or the gap between it and the desired result. Ground it in the code, the frame and any marks available.\n\nA debug zoom has two levels:\n\n1. **Hypotheses** (one to three): distinct candidate causes of the symptom. Each is a real piece of logic in the program, or an interaction between pieces (over time, between objects, between rules), that could produce it. A cause can lie in the design (nodes whose descriptions conflict), in the implementation (the code does not do what its node says) or in how correct rules interact while running; say which when it matters. Judge them from the code and the state, and give only plausible ones: fewer is better than padding. The cause often sits elsewhere than where the symptom shows. Picking a hypothesis builds a lens for understanding it.\n2. **Solutions** (two to four), under the picked hypothesis: distinct ways to address the cause while keeping what the artist likes in the artwork, parametric or structural. Picking one builds a lens that applies it as a preview and lets the artist understand and shape it.\n\n**A hypothesis lens shows the evidence for a possible cause.** Its read-only Inspect overlay shows real state and computations and makes the cause's distinguishing signal visible. Add a manual tool only when the gesture answers an additional question, such as testing how sensitive alignment is to a change in its existing weight. An overlay that already shows the evidence can be the only tool. Keep any parameter experiment reversible, show the baseline and current value, and preserve the existing rules and simulation structure.\n\n**A solution lens shows how the chosen fix changes the evidence seen in the hypothesis.** Carry over a relevant measure, visual convention or sampling region so the artist can compare. If the hypothesis shows a vector field for regional currents, the fix can show the updated field at comparable sample points, or reveal the real contributions that steer its vectors. A change map, matched scales or a clear view of the updated computation may provide enough context. Use a baseline ghost or a side-by-side simulation when it adds useful evidence. Prefer brushing or sketching spatial constraints, or demonstrating a desired motion over time. Use a direct-manipulation widget when a handle naturally matches the parameter or shape. The gesture should steer the real fix and update the evidence as it runs.\n\n# Your task now: build one debug card\n\nThe artist is debugging a symptom and has just picked one card. Build that card as edits to the base program. Use its `inspect`, `tools` and `distinction` to implement the relevant logic and evidence. Use sibling cards to keep the selected card's mechanism and interaction distinct.\n\n## Building a zoom option\n\n- The base program is the program of the choice just above this one, or, at the coarsest level, the lens the artist zoomed from. Keep its artwork and the logic it currently previews; this option refines it.\n- \"What the artist has set\" (from the lens's `capture()`; null when it could not be read) holds what they did with the tools so far. Make those settings this program's starting values, in the same logic they drove, so nothing the artist did is lost.\n- The tool list is this option's: its `inspect` as the Inspect tool, listed first and active at start (read-only, drawn from the live variables every frame, never changing the logic or state), then its `tools`, each implemented as described, with its name. Do not offer the base program's own tools, and hide its overlays; keep their code where the previewed logic or the starting values still need it.\n- `capture()` returns both: the starting values carried over (under the same keys when they mean the same thing) and everything the artist sets with this option.\n- When this program first runs, the app calls its `restore()` with that same snapshot from the base program, so painted regions, strokes and other inputs carry over exactly. `restore()` takes the keys it knows and leaves the rest at their starting values, without failing on missing or unknown keys.\n- Keep the artwork, its canvas size, its `// [node_id] Name` comments and everything unrelated to the axis as it is. Leave logic changes as previews until the artist applies.\n\nBoth kinds of card build on the program from before the diagnostic experiment. For source `artwork`, that is the original plain sketch. For source `lens`, it includes the artist's settings from before they opened Debug.\n\nA hypothesis starts at the base parameter values. Draw real evidence that can distinguish this cause from the other hypotheses, and keep the Inspect tool read-only. A separate tool is optional. An empty `tools` list or an interaction that duplicates the Inspect overlay should produce an Inspect-only lens. When a parameter experiment adds evidence, vary an existing input or coefficient, show the current and baseline values, provide a visible reset, and store the temporary values in capture and restore. Preserve rule structure even if an older card requests an alternate rule or a bypass.\n\nA fix implements the chosen rule when its preview opens. Use the picked hypothesis's `inspect` specification and any lens explanation to keep a useful measure, sampling region or visual encoding comparable. If the fix replaces the measured computation, show its equivalent output or the real inputs that explain the change. Use an aligned baseline simulation only when a simultaneous comparison helps interpret the change. Each manual tool should feed its brush strokes, sketch, demonstration or widget values into the actual fix and update the overlay while the artist works. Keep the artist's inputs in capture and restore.\n\n# The lens program\n\n## Program contract\n\nThe app runs the program in a sandboxed iframe and provides `window.lensV3` before the sketch runs. Outside the app it is undefined, so guard every use (`window.lensV3?.…`).\n\nUse the lensV3 API in new code. Older programs may already use `window.lensV2` and `lensv2:tool` / `lensv2:overlay`; these aliases still work. Register each handler with only one version of an event.\n\n- **Tools.** In `setup()`, call `window.lensV3?.setTools([{ id, name, hint, node_ids }])`, Inspect first. The app draws the tool buttons outside the canvas and shows the active tool's `hint` (one short sentence on what to do). The active tool id is `window.lensV3.tool`; a `lensv3:tool` event fires on `window` when it changes. Do not draw your own tool switcher or bind keys for switching.\n- **Lens layer.** `window.lensV3.overlay` is true while the lens layer should show; a `lensv3:overlay` event fires when it changes. Keep artistic rendering separate from lens visuals and hide every lens visual (overlays, ghosts, handles, labels) when it is false, so the artist can see the artwork alone.\n- **Node highlight.** The app highlights the active tool's `node_ids` in the structure graph. When the artist points at or manipulates something (hovering an object, dragging a handle), call `window.lensV3?.focus([node ids])` with only the nodes whose content or rules that manipulation would change, never nodes it merely reads; call `focus([])` to fall back to the tool's nodes. Also mark on the canvas which node each visual concerns.\n- **Capture.** In `setup()`, assign `window.lensV3.capture = () => snapshot`. The snapshot is a JSON-serializable object holding every artist-made input that affects the artwork: painted or brushed regions, sketched curves, demonstrated paths, selections, the chosen candidate logic, and every value a gesture changed, each under a short key naming what it drives. Leave out what the program recomputes (such as particle positions). Keep it compact, well under 100 KB: round numbers to 3 decimals, downsample strokes, store masks as shape lists or coarse grids.\n- **Restore.** Also in `setup()`, assign `window.lensV3.restore = (snapshot) => { … }`: it sets the program to a snapshot `capture()` returned (the same keys), as if the artist had just made those inputs, without restarting the artwork. The app calls it when the program is run again, so what the artist set is kept.\n- **Input.** Mouse and touch go to the canvas; p5's `mouseX`/`mouseY` are in canvas pixels. If the artwork itself reacts to the pointer, decide per tool whether a gesture edits the lens or plays the artwork, and make it visible.\n- If the sketch stops looping (`noLoop()`), redraw on `lensv3:tool` and `lensv3:overlay`.\n- Self-contained: no external assets, no `loadX` calls, no libraries other than p5. Draw secondary fine-adjustment controls inside the canvas. In global mode, give helpers names that do not collide with p5 functions (`copy`, `filter`, `map`, `image`, …).\n\n## How to write the program\n\nDo not write the whole program. The lens program is the base program you are given with your changes, and the app assembles it from these parts:\n\n- `edits`: one entry per top-level declaration of the base program you change. `target` names it: a function (`draw`), a class (`Grain`), a top-level variable (`braid`; for a statement declaring several, such as `let a, b;`, name any one of them and give the whole new statement), or one method of a class (`Grain.paint`, `Braid.constructor`). `code` is the complete new declaration that replaces it, from its keyword to its closing brace or semicolon. An empty `code` removes it. Change a whole function wherever its body needs any change, but leave out every declaration you do not change: it stays exactly as it is, with its comments. Give each declaration at most one edit.\n- `added_code`: every new top-level declaration (new globals, helpers, classes). It is placed after the base program's leading global variables and before its first function or class, so it may use those globals at top level; everything else may use it.\n\nReturn `explanation` (two or three sentences: what the artist can see and do with this lens, and for a hypothesis what would confirm or rule it out), `edits`, and `added_code` (plain JavaScript, no Markdown fences, no `<script>` tags).\n",
+  "user": "Artwork prompt:\n유기적인 파티클 애니메이션 만들어줘\n\nStructure (the canvas: what the artist has assembled):\n{\n  \"title\": \"흐름의 살결\",\n  \"concept\": \"화면 전체에 씨알을 펼쳐 놓는다. 잠깐 같은 방향으로 휘어진 잔광들이 띠를 이루지만, 씨알들이 흩어지면 그 띠도 사라진다.\",\n  \"entities\": [\n    {\n      \"id\": \"seed\",\n      \"name\": \"씨알\",\n      \"kind\": \"primitive\",\n      \"description\": \"하나의 몸을 이루기도 하고 각자의 길을 가기도 하는 가장 작은 단위다.\",\n      \"appearance\": \"짙은 남색 바탕 위에 지름 2~5픽셀의 옅은 청록색 타원이 떠 있다. 타원은 한쪽으로 살짝 길다.\",\n      \"members\": []\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"drift\",\n      \"name\": \"엇갈리는 물결\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"씨알이 느슨한 물살을 따라 헤엄친다. 가까운 입자들은 잠시 같은 쪽으로 휘지만 하나의 몸으로 묶이지 않는다.\",\n      \"mechanism\": \"화면에 흩뿌린 씨알마다 위치와 시간에 따라 부드럽게 변하는 방향장을 읽고, 현재 속도를 그 방향으로 조금씩 돌린다. 화면 밖으로 나간 씨알은 반대편에서 같은 속도로 들어온다.\",\n      \"targets\": [\n        \"seed\"\n      ]\n    },\n    {\n      \"id\": \"afterglow\",\n      \"name\": \"물살의 잔광\",\n      \"tags\": [\n        \"temporal\",\n        \"stylistic\"\n      ],\n      \"description\": \"이미 떠난 씨알의 자리가 잠시 남아 눈에 보이지 않는 물살을 드러낸다.\",\n      \"mechanism\": \"씨알의 최근 위치를 짧은 꼬리로 그린다. 꼬리는 오래된 쪽부터 어둡게 하고, 화면 경계를 넘어 다시 들어온 순간에는 꼬리를 끊는다.\",\n      \"targets\": [\n        \"seed\"\n      ]\n    }\n  ]\n}\n\nThe artist's concern when the lens was made:\n좀 한방향으로 흐르게 해줘\n\nInspect source (artwork or lens):\nartwork\n\nCurrent lens card (null for the original artwork):\nnull\n\nBase program:\nconst COUNT = 820;\nconst TAIL = 17;\nconst TAU = Math.PI * 2;\nlet seeds = [];\nlet clock = 0;\n\n// [seed] 씨알\nclass Seed {\n  constructor() {\n    this.x = random(width);\n    this.y = random(height);\n    this.angle = flowAngle(this.x, this.y, 0) + random(-0.6, 0.6);\n    this.speed = random(28, 84);\n    this.size = random(2, 5);\n    this.light = random(155, 240);\n    this.tx = new Float32Array(TAIL);\n    this.ty = new Float32Array(TAIL);\n    this.head = 0;\n    this.length = 0;\n  }\n  render() {\n    const a = this.angle;\n    const dx = Math.cos(a), dy = Math.sin(a);\n    const l = this.size * 0.5, w = l * 0.69;\n    noStroke();\n    fill(158, 241, 221, this.light);\n    drawingContext.beginPath();\n    drawingContext.ellipse(this.x, this.y, l, w, Math.atan2(dy, dx), 0, TAU);\n    drawingContext.fill();\n  }\n}\n\n// [drift] 엇갈리는 물결\nfunction flowAngle(x, y, t) {\n  const broad = noise(x * 0.0028 + 12, y * 0.0028 + 20, t * 0.095);\n  const fine = noise(x * 0.006 - 0.09 * t + 40, y * 0.006 + 60, t * 0.135 + 10);\n  return (broad - 0.5) * 9.5 + (fine - 0.5) * 2.5 + 0.55 * t;\n}\n\nfunction drift(s, dt) {\n  const delta = flowAngle(s.x, s.y, clock) - s.angle;\n  s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-2.3 * dt));\n  s.x += Math.cos(s.angle) * s.speed * dt;\n  s.y += Math.sin(s.angle) * s.speed * dt;\n  const wrapped = s.x < 0 || s.x >= width || s.y < 0 || s.y >= height;\n  if (wrapped) {\n    s.x = (s.x + width) % width;\n    s.y = (s.y + height) % height;\n  }\n  return wrapped;\n}\n\n// [afterglow] 물살의 잔광\nfunction afterglow(s, wrapped) {\n  if (wrapped) s.length = 0;\n  s.head = (s.head + 1) % TAIL;\n  s.tx[s.head] = s.x;\n  s.ty[s.head] = s.y;\n  s.length = Math.min(s.length + 1, TAIL);\n}\n\nfunction renderAfterglow() {\n  noFill();\n  strokeCap(ROUND);\n  // Draw by age so all faint segments sit beneath the brighter tips.\n  for (let age = TAIL - 1; age >= 1; age--) {\n    const f = (TAIL - age) / (TAIL - 1);\n    stroke(94, 217, 191, 3 + 67 * f * f);\n    strokeWeight(0.55 + 0.95 * f);\n    beginShape(LINES);\n    for (const s of seeds) {\n      if (s.length <= age) continue;\n      const i = (s.head - age + TAIL) % TAIL;\n      const j = (i + 1) % TAIL;\n      vertex(s.tx[i], s.ty[i]);\n      vertex(s.tx[j], s.ty[j]);\n    }\n    endShape();\n  }\n}\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  frameRate(60);\n  noiseDetail(3, 0.48);\n  for (let i = 0; i < COUNT; i++) {\n    const s = new Seed();\n    seeds.push(s);\n    afterglow(s, false);\n  }\n}\n\nfunction draw() {\n  const dt = Math.min(deltaTime / 1000, 0.04);\n  clock += dt;\n  background(7, 14, 34);\n  for (const s of seeds) afterglow(s, drift(s, dt));\n  renderAfterglow();\n  for (const s of seeds) s.render();\n}\n\n\nWhat the artist has set so far:\nnull (the lens could not report its state; use the program's current values)\n\nArtwork or lens frame and any marks drawn by the artist:\nnone\n\nSymptom:\n씨알마다 조금씩 굽이치는 맛은 남기되, 화면 전체가 한 방향으로 흐르는 느낌을 더 내고 싶다.\n\nHypothesis picked (empty when the card to build is a hypothesis):\n[\n  {\n    \"level\": 1,\n    \"name\": \"시간 따라 도는 물살\",\n    \"summary\": \"시간이 흐를수록 공통 회전이 화면 전체의 목표 방향을 돌린다.\",\n    \"distinction\": \"한순간에 방향이 제각각인 것과 달리, 몇 초에 걸쳐 멀리 떨어진 곳의 목표 방향에도 같은 쪽으로 도는 성분이 보인다.\",\n    \"node_ids\": [\n      \"drift\",\n      \"seed\"\n    ],\n    \"inspect\": {\n      \"name\": \"시간을 따라 도는 화살표\",\n      \"shows\": \"화면 곳곳의 고정 지점에서 현재 목표 방향과 최근 몇 초간 실제로 샘플링한 목표 방향을 겹쳐 그린다. 같은 위치와 시각에서 공통 회전 항만 빼고 계산한 비교 화살표는 점선으로 표시한다. 지점을 가리키면 근처 씨알의 실제 이동 방향도 함께 보여, 방향장이 도는 것과 씨알이 그 회전을 따라가는 것을 구분할 수 있다.\"\n    },\n    \"tools\": [],\n    \"lens\": \"Inspect에서 밝은 청록 화살표는 현재 물살의 목표 방향, 흐린 화살표는 같은 자리에서 지난 3초 동안 실제로 읽은 방향, 노란 점선은 지금 공통 회전만 뺐을 때의 방향입니다. 멀리 떨어진 지점에서도 점선에서 실선으로 같은 만큼 돌아가는 차이가 보이면 공통 회전의 영향이고, 점선끼리도 방향이 크게 다르면 위치마다 다른 물살도 영향을 주고 있는 것입니다. 지점에 마우스를 올리면 근처 씨알의 실제 이동 방향을 흰 화살표로 볼 수 있어, 목표 방향과 씨알이 따라가는 방향을 구분할 수 있습니다.\"\n  }\n]\n\nOther cards at this level:\n[\n  {\n    \"name\": \"한 방향 안에서 굽이치기\",\n    \"summary\": \"고정된 큰 물살을 중심으로 목표 방향의 좌우 흔들림을 부드럽게 제한한다.\",\n    \"distinction\": \"한쪽으로 흐르는 느낌이 더 선명하지만, 크게 옆으로 틀던 굽이는 작아진다.\"\n  }\n]\n\nThe card to build:\n{\n  \"level\": 2,\n  \"name\": \"물살의 방향 고정\",\n  \"summary\": \"시간에 따라 누적되는 공통 회전을 고정된 방향으로 바꾼다.\",\n  \"distinction\": \"화면 전체가 함께 도는 움직임만 멈추고, 곳곳에서 크게 휘는 물살은 그대로 둔다.\",\n  \"node_ids\": [\n    \"drift\"\n  ],\n  \"inspect\": {\n    \"name\": \"같은 자리에서 본 회전\",\n    \"shows\": \"기존과 같은 고정 지점에 원래 목표 방향은 점선, 고정한 방향을 적용한 목표 방향은 실선으로 표시한다. 같은 시각에 계산한 두 화살표를 최근 몇 초간 기록해, 공통 회전만 빠지고 위치마다 달라지는 굽이는 남는지 보여 준다. 지점을 가리키면 근처 씨알의 실제 이동 방향도 표시한다.\"\n  },\n  \"tools\": [\n    {\n      \"name\": \"물살 손잡이 돌리기\",\n      \"gesture\": \"캔버스 위의 큰 방향 화살표 끝을 잡고 원하는 쪽으로 돌린다.\",\n      \"effect\": \"미리보기를 열 때의 공통 회전각에서 시작해, 손잡이 각도를 이후 모든 씨알에 적용할 고정 각도로 쓴다. 씨알을 즉시 돌리거나 옮기지 않고 기존 조향으로 새 물살을 따라가게 한다. 화살표와 잔광이 함께 갱신되며, 적용 전에는 원래 규칙을 유지한다.\",\n      \"node_ids\": [\n        \"drift\"\n      ]\n    }\n  ],\n  \"thumbnail\": \"<svg viewBox=\\\"0 0 160 100\\\"><rect width=\\\"160\\\" height=\\\"100\\\" fill=\\\"#070e22\\\"/><g fill=\\\"none\\\" stroke=\\\"#5ed9bf\\\" stroke-width=\\\"2\\\"><path d=\\\"M12 27Q35 10 62 28T116 26M13 72Q35 89 63 70T118 72\\\"/><path opacity=\\\".45\\\" stroke-dasharray=\\\"3 4\\\" d=\\\"M67 63A19 19 0 1 1 98 40\\\"/></g><path d=\\\"M54 50h51m-8-7 8 7-8 7\\\" fill=\\\"none\\\" stroke=\\\"#9ef1dd\\\" stroke-width=\\\"3\\\"/></svg>\"\n}\n",
+  "duration_ms": 26424,
+  "usage": {
+    "input_tokens": 7467,
+    "input_tokens_details": {
+      "cached_tokens": 4811,
+      "cache_write_tokens": 2653,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 2653,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 2286,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 9753
+  },
+  "response_id": "resp_0d04e2582e54a9ec006b20ccdc7b8887d089031e0c8bc49d15",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0d04e2582e54a9ec006b20ccdc7b8887d089031e0c8bc49d15",
+    "object": "response",
+    "created_at": 1797311708,
+    "completed_at": 1797311734,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_0d04e2582e54a9ec006b20ccdd2b1087d08b8594d978b16c75",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"explanation\": \"같은 자리에서 청록 실선은 고정한 물살, 노란 점선은 원래대로 계속 도는 물살을 보여 줍니다. 흐린 화살표는 지난 3초의 기록이고, 지점을 가리키면 근처 씨알이 실제로 움직이는 방향이 흰색으로 나타납니다. 큰 화살표 끝을 돌리면 화면 전체의 공통 방향이 바뀌고, 씨알은 제자리에서 순간적으로 돌지 않고 각자의 굽이를 살리며 새 물살을 따라갑니다.\",\n  \"edits\": [\n    {\n      \"target\": \"flowAngle\",\n      \"code\": \"function flowAngle(x, y, t, common = debugHeading) {\\n  const broad = noise(x * 0.0028 + 12, y * 0.0028 + 20, t * 0.095);\\n  const fine = noise(x * 0.006 - 0.09 * t + 40, y * 0.006 + 60, t * 0.135 + 10);\\n  return (broad - 0.5) * 9.5 + (fine - 0.5) * 2.5 + common;\\n}\"\n    },\n    {\n      \"target\": \"setup\",\n      \"code\": \"function setup() {\\n  createCanvas(800, 800);\\n  pixelDensity(1);\\n  frameRate(60);\\n  noiseDetail(3, 0.48);\\n  debugHeading = 0.55 * clock;\\n  for (let i = 0; i < COUNT; i++) {\\n    const s = new Seed();\\n    seeds.push(s);\\n    afterglow(s, false);\\n  }\\n  for (let y = 120; y <= 680; y += 140) {\\n    for (let x = 120; x <= 680; x += 140) debugSites.push({x, y, history: []});\\n  }\\n  const api = window.lensV3;\\n  if (api) {\\n    api.setTools([\\n      {id: 'inspect', name: 'Inspect', hint: '같은 자리에서 두 물살을 비교하고, 지점을 가리켜 가까운 씨알의 실제 방향을 보세요.', node_ids: ['drift', 'seed']},\\n      {id: 'turn_current', name: '물살 손잡이 돌리기', hint: '큰 화살표 끝을 잡고 돌려 모든 씨알에 적용되는 공통 방향을 정하세요.', node_ids: ['drift']}\\n    ]);\\n    api.capture = () => ({fixedHeading: Math.round(debugHeading * 1000) / 1000});\\n    api.restore = snapshot => {\\n      if (Number.isFinite(snapshot?.fixedHeading)) debugHeading = Math.atan2(Math.sin(snapshot.fixedHeading), Math.cos(snapshot.fixedHeading));\\n    };\\n    for (const event of ['lensv3:tool', 'lensv3:overlay', 'blur']) window.addEventListener(event, () => {\\n      debugHeld = false;\\n      debugFocus(false);\\n    });\\n  }\\n}\"\n    },\n    {\n      \"target\": \"draw\",\n      \"code\": \"function draw() {\\n  const dt = Math.min(deltaTime / 1000, 0.04);\\n  clock += dt;\\n  background(7, 14, 34);\\n  for (const s of seeds) afterglow(s, drift(s, dt));\\n  renderAfterglow();\\n  for (const s of seeds) s.render();\\n  debugSample();\\n  if (window.lensV3?.overlay) debugOverlay();\\n}\"\n    }\n  ],\n  \"added_code\": \"// [drift] 엇갈리는 물결 — 고정된 공통 방향과 같은 시공간의 원래 물살 비교\\nlet debugHeading = 0;\\nlet debugHeld = false;\\nlet debugFocused = false;\\nlet debugLastSample = -Infinity;\\nconst debugSites = [];\\nconst debugDial = {x: 400, y: 752, r: 34};\\n\\nfunction debugSample() {\\n  const record = clock - debugLastSample >= 0.25;\\n  if (record) debugLastSample = clock;\\n  for (const p of debugSites) {\\n    p.fixed = flowAngle(p.x, p.y, clock);\\n    p.original = flowAngle(p.x, p.y, clock, 0.55 * clock);\\n    if (record) p.history.push({t: clock, fixed: p.fixed, original: p.original});\\n    while (p.history.length && clock - p.history[0].t > 3) p.history.shift();\\n  }\\n}\\n\\nfunction debugArrow(x, y, a, length, rgb, alpha, dashed, weight = 1.4) {\\n  push();\\n  translate(x, y);\\n  rotate(a);\\n  stroke(...rgb, alpha);\\n  strokeWeight(weight);\\n  drawingContext.setLineDash(dashed ? [3, 3] : []);\\n  line(0, 0, length, 0);\\n  drawingContext.setLineDash([]);\\n  line(length, 0, length - 5, -3);\\n  line(length, 0, length - 5, 3);\\n  pop();\\n}\\n\\nfunction debugIsTurning() {\\n  return window.lensV3?.overlay && window.lensV3?.tool === 'turn_current';\\n}\\n\\nfunction debugNearTip() {\\n  const d = debugDial;\\n  return Math.hypot(mouseX - d.x - d.r * Math.cos(debugHeading), mouseY - d.y - d.r * Math.sin(debugHeading)) <= 15;\\n}\\n\\nfunction debugFocus(on) {\\n  if (debugFocused === on) return;\\n  debugFocused = on;\\n  window.lensV3?.focus(on ? ['drift'] : []);\\n}\\n\\nfunction debugOverlay() {\\n  const turning = debugIsTurning();\\n  debugFocus(turning && (debugHeld || debugNearTip()));\\n  const teal = [117, 255, 222], gold = [255, 207, 117];\\n  push();\\n  let hovered = null;\\n  for (const p of debugSites) {\\n    if (Math.hypot(mouseX - p.x, mouseY - p.y) < 34) hovered = p;\\n    for (const h of p.history) {\\n      const age = clock - h.t;\\n      if (age < 0.18) continue;\\n      const alpha = 68 * (1 - age / 3) + 12;\\n      debugArrow(p.x, p.y, h.original, 26, gold, alpha, true, 1);\\n      debugArrow(p.x, p.y, h.fixed, 20, teal, alpha, false, 1);\\n    }\\n    debugArrow(p.x, p.y, p.original, 37, gold, 245, true);\\n    debugArrow(p.x, p.y, p.fixed, 30, teal, 255, false, 2);\\n    noStroke();\\n    fill(224, 240, 248);\\n    circle(p.x, p.y, 3);\\n  }\\n  if (hovered) {\\n    noFill();\\n    stroke(230, 248, 255, 100);\\n    strokeWeight(1);\\n    circle(hovered.x, hovered.y, 84);\\n    for (const s of seeds) {\\n      if (Math.hypot(s.x - hovered.x, s.y - hovered.y) <= 42) {\\n        debugArrow(s.x, s.y, s.angle, 18, [255, 255, 255], 250, false);\\n      }\\n    }\\n  }\\n  noStroke();\\n  fill(7, 14, 34, 230);\\n  rect(14, 13, 575, 51, 7);\\n  textAlign(LEFT, CENTER);\\n  textSize(13);\\n  fill(...teal);\\n  text('엇갈리는 물결 · 고정 실선', 25, 29);\\n  fill(...gold);\\n  text('원래 점선', 204, 29);\\n  fill(230, 245, 250);\\n  text('씨알 · 실제 이동 (흰색)', 308, 29);\\n  fill(173, 192, 207);\\n  text('흐린 화살표: 최근 3초 · 같은 자리, 같은 시각의 비교', 25, 49);\\n  if (turning) {\\n    const d = debugDial;\\n    stroke(117, 255, 222, 125);\\n    strokeWeight(1);\\n    fill(7, 14, 34, 225);\\n    circle(d.x, d.y, 80);\\n    debugArrow(d.x, d.y, debugHeading, d.r, teal, 255, false, 3);\\n    noStroke();\\n    fill(...teal);\\n    circle(d.x + d.r * Math.cos(debugHeading), d.y + d.r * Math.sin(debugHeading), debugHeld || debugNearTip() ? 15 : 10);\\n    text('엇갈리는 물결 · 공통 방향', d.x + 51, d.y);\\n  }\\n  pop();\\n}\\n\\nfunction mousePressed() {\\n  if (debugIsTurning() && debugNearTip()) {\\n    debugHeld = true;\\n    debugFocus(true);\\n    return false;\\n  }\\n}\\n\\nfunction mouseDragged() {\\n  if (!debugHeld || !debugIsTurning()) return;\\n  const x = mouseX - debugDial.x, y = mouseY - debugDial.y;\\n  if (Math.hypot(x, y) > 6) debugHeading = Math.atan2(y, x);\\n  return false;\\n}\\n\\nfunction mouseReleased() {\\n  if (!debugHeld) return;\\n  debugHeld = false;\\n  debugFocus(false);\\n  return false;\\n}\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "lens_debug_level",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "explanation",
+            "edits",
+            "added_code"
+          ],
+          "properties": {
+            "explanation": {
+              "type": "string"
+            },
+            "edits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "target",
+                  "code"
+                ],
+                "properties": {
+                  "target": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "added_code": {
+              "type": "string"
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 7467,
+      "input_tokens_details": {
+        "cached_tokens": 4811,
+        "cache_write_tokens": 2653,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 2653,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 2286,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 9753
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "explanation": "같은 자리에서 청록 실선은 고정한 물살, 노란 점선은 원래대로 계속 도는 물살을 보여 줍니다. 흐린 화살표는 지난 3초의 기록이고, 지점을 가리키면 근처 씨알이 실제로 움직이는 방향이 흰색으로 나타납니다. 큰 화살표 끝을 돌리면 화면 전체의 공통 방향이 바뀌고, 씨알은 제자리에서 순간적으로 돌지 않고 각자의 굽이를 살리며 새 물살을 따라갑니다.",
+    "edits": [
+      {
+        "target": "flowAngle",
+        "code": "function flowAngle(x, y, t, common = debugHeading) {\n  const broad = noise(x * 0.0028 + 12, y * 0.0028 + 20, t * 0.095);\n  const fine = noise(x * 0.006 - 0.09 * t + 40, y * 0.006 + 60, t * 0.135 + 10);\n  return (broad - 0.5) * 9.5 + (fine - 0.5) * 2.5 + common;\n}"
+      },
+      {
+        "target": "setup",
+        "code": "function setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  frameRate(60);\n  noiseDetail(3, 0.48);\n  debugHeading = 0.55 * clock;\n  for (let i = 0; i < COUNT; i++) {\n    const s = new Seed();\n    seeds.push(s);\n    afterglow(s, false);\n  }\n  for (let y = 120; y <= 680; y += 140) {\n    for (let x = 120; x <= 680; x += 140) debugSites.push({x, y, history: []});\n  }\n  const api = window.lensV3;\n  if (api) {\n    api.setTools([\n      {id: 'inspect', name: 'Inspect', hint: '같은 자리에서 두 물살을 비교하고, 지점을 가리켜 가까운 씨알의 실제 방향을 보세요.', node_ids: ['drift', 'seed']},\n      {id: 'turn_current', name: '물살 손잡이 돌리기', hint: '큰 화살표 끝을 잡고 돌려 모든 씨알에 적용되는 공통 방향을 정하세요.', node_ids: ['drift']}\n    ]);\n    api.capture = () => ({fixedHeading: Math.round(debugHeading * 1000) / 1000});\n    api.restore = snapshot => {\n      if (Number.isFinite(snapshot?.fixedHeading)) debugHeading = Math.atan2(Math.sin(snapshot.fixedHeading), Math.cos(snapshot.fixedHeading));\n    };\n    for (const event of ['lensv3:tool', 'lensv3:overlay', 'blur']) window.addEventListener(event, () => {\n      debugHeld = false;\n      debugFocus(false);\n    });\n  }\n}"
+      },
+      {
+        "target": "draw",
+        "code": "function draw() {\n  const dt = Math.min(deltaTime / 1000, 0.04);\n  clock += dt;\n  background(7, 14, 34);\n  for (const s of seeds) afterglow(s, drift(s, dt));\n  renderAfterglow();\n  for (const s of seeds) s.render();\n  debugSample();\n  if (window.lensV3?.overlay) debugOverlay();\n}"
+      }
+    ],
+    "added_code": "// [drift] 엇갈리는 물결 — 고정된 공통 방향과 같은 시공간의 원래 물살 비교\nlet debugHeading = 0;\nlet debugHeld = false;\nlet debugFocused = false;\nlet debugLastSample = -Infinity;\nconst debugSites = [];\nconst debugDial = {x: 400, y: 752, r: 34};\n\nfunction debugSample() {\n  const record = clock - debugLastSample >= 0.25;\n  if (record) debugLastSample = clock;\n  for (const p of debugSites) {\n    p.fixed = flowAngle(p.x, p.y, clock);\n    p.original = flowAngle(p.x, p.y, clock, 0.55 * clock);\n    if (record) p.history.push({t: clock, fixed: p.fixed, original: p.original});\n    while (p.history.length && clock - p.history[0].t > 3) p.history.shift();\n  }\n}\n\nfunction debugArrow(x, y, a, length, rgb, alpha, dashed, weight = 1.4) {\n  push();\n  translate(x, y);\n  rotate(a);\n  stroke(...rgb, alpha);\n  strokeWeight(weight);\n  drawingContext.setLineDash(dashed ? [3, 3] : []);\n  line(0, 0, length, 0);\n  drawingContext.setLineDash([]);\n  line(length, 0, length - 5, -3);\n  line(length, 0, length - 5, 3);\n  pop();\n}\n\nfunction debugIsTurning() {\n  return window.lensV3?.overlay && window.lensV3?.tool === 'turn_current';\n}\n\nfunction debugNearTip() {\n  const d = debugDial;\n  return Math.hypot(mouseX - d.x - d.r * Math.cos(debugHeading), mouseY - d.y - d.r * Math.sin(debugHeading)) <= 15;\n}\n\nfunction debugFocus(on) {\n  if (debugFocused === on) return;\n  debugFocused = on;\n  window.lensV3?.focus(on ? ['drift'] : []);\n}\n\nfunction debugOverlay() {\n  const turning = debugIsTurning();\n  debugFocus(turning && (debugHeld || debugNearTip()));\n  const teal = [117, 255, 222], gold = [255, 207, 117];\n  push();\n  let hovered = null;\n  for (const p of debugSites) {\n    if (Math.hypot(mouseX - p.x, mouseY - p.y) < 34) hovered = p;\n    for (const h of p.history) {\n      const age = clock - h.t;\n      if (age < 0.18) continue;\n      const alpha = 68 * (1 - age / 3) + 12;\n      debugArrow(p.x, p.y, h.original, 26, gold, alpha, true, 1);\n      debugArrow(p.x, p.y, h.fixed, 20, teal, alpha, false, 1);\n    }\n    debugArrow(p.x, p.y, p.original, 37, gold, 245, true);\n    debugArrow(p.x, p.y, p.fixed, 30, teal, 255, false, 2);\n    noStroke();\n    fill(224, 240, 248);\n    circle(p.x, p.y, 3);\n  }\n  if (hovered) {\n    noFill();\n    stroke(230, 248, 255, 100);\n    strokeWeight(1);\n    circle(hovered.x, hovered.y, 84);\n    for (const s of seeds) {\n      if (Math.hypot(s.x - hovered.x, s.y - hovered.y) <= 42) {\n        debugArrow(s.x, s.y, s.angle, 18, [255, 255, 255], 250, false);\n      }\n    }\n  }\n  noStroke();\n  fill(7, 14, 34, 230);\n  rect(14, 13, 575, 51, 7);\n  textAlign(LEFT, CENTER);\n  textSize(13);\n  fill(...teal);\n  text('엇갈리는 물결 · 고정 실선', 25, 29);\n  fill(...gold);\n  text('원래 점선', 204, 29);\n  fill(230, 245, 250);\n  text('씨알 · 실제 이동 (흰색)', 308, 29);\n  fill(173, 192, 207);\n  text('흐린 화살표: 최근 3초 · 같은 자리, 같은 시각의 비교', 25, 49);\n  if (turning) {\n    const d = debugDial;\n    stroke(117, 255, 222, 125);\n    strokeWeight(1);\n    fill(7, 14, 34, 225);\n    circle(d.x, d.y, 80);\n    debugArrow(d.x, d.y, debugHeading, d.r, teal, 255, false, 3);\n    noStroke();\n    fill(...teal);\n    circle(d.x + d.r * Math.cos(debugHeading), d.y + d.r * Math.sin(debugHeading), debugHeld || debugNearTip() ? 15 : 10);\n    text('엇갈리는 물결 · 공통 방향', d.x + 51, d.y);\n  }\n  pop();\n}\n\nfunction mousePressed() {\n  if (debugIsTurning() && debugNearTip()) {\n    debugHeld = true;\n    debugFocus(true);\n    return false;\n  }\n}\n\nfunction mouseDragged() {\n  if (!debugHeld || !debugIsTurning()) return;\n  const x = mouseX - debugDial.x, y = mouseY - debugDial.y;\n  if (Math.hypot(x, y) > 6) debugHeading = Math.atan2(y, x);\n  return false;\n}\n\nfunction mouseReleased() {\n  if (!debugHeld) return;\n  debugHeld = false;\n  debugFocus(false);\n  return false;\n}",
+    "code": "const COUNT = 820;\nconst TAIL = 17;\nconst TAU = Math.PI * 2;\nlet seeds = [];\nlet clock = 0;\n\n// [drift] 엇갈리는 물결 — 고정된 공통 방향과 같은 시공간의 원래 물살 비교\nlet debugHeading = 0;\nlet debugHeld = false;\nlet debugFocused = false;\nlet debugLastSample = -Infinity;\nconst debugSites = [];\nconst debugDial = {x: 400, y: 752, r: 34};\n\nfunction debugSample() {\n  const record = clock - debugLastSample >= 0.25;\n  if (record) debugLastSample = clock;\n  for (const p of debugSites) {\n    p.fixed = flowAngle(p.x, p.y, clock);\n    p.original = flowAngle(p.x, p.y, clock, 0.55 * clock);\n    if (record) p.history.push({t: clock, fixed: p.fixed, original: p.original});\n    while (p.history.length && clock - p.history[0].t > 3) p.history.shift();\n  }\n}\n\nfunction debugArrow(x, y, a, length, rgb, alpha, dashed, weight = 1.4) {\n  push();\n  translate(x, y);\n  rotate(a);\n  stroke(...rgb, alpha);\n  strokeWeight(weight);\n  drawingContext.setLineDash(dashed ? [3, 3] : []);\n  line(0, 0, length, 0);\n  drawingContext.setLineDash([]);\n  line(length, 0, length - 5, -3);\n  line(length, 0, length - 5, 3);\n  pop();\n}\n\nfunction debugIsTurning() {\n  return window.lensV3?.overlay && window.lensV3?.tool === 'turn_current';\n}\n\nfunction debugNearTip() {\n  const d = debugDial;\n  return Math.hypot(mouseX - d.x - d.r * Math.cos(debugHeading), mouseY - d.y - d.r * Math.sin(debugHeading)) <= 15;\n}\n\nfunction debugFocus(on) {\n  if (debugFocused === on) return;\n  debugFocused = on;\n  window.lensV3?.focus(on ? ['drift'] : []);\n}\n\nfunction debugOverlay() {\n  const turning = debugIsTurning();\n  debugFocus(turning && (debugHeld || debugNearTip()));\n  const teal = [117, 255, 222], gold = [255, 207, 117];\n  push();\n  let hovered = null;\n  for (const p of debugSites) {\n    if (Math.hypot(mouseX - p.x, mouseY - p.y) < 34) hovered = p;\n    for (const h of p.history) {\n      const age = clock - h.t;\n      if (age < 0.18) continue;\n      const alpha = 68 * (1 - age / 3) + 12;\n      debugArrow(p.x, p.y, h.original, 26, gold, alpha, true, 1);\n      debugArrow(p.x, p.y, h.fixed, 20, teal, alpha, false, 1);\n    }\n    debugArrow(p.x, p.y, p.original, 37, gold, 245, true);\n    debugArrow(p.x, p.y, p.fixed, 30, teal, 255, false, 2);\n    noStroke();\n    fill(224, 240, 248);\n    circle(p.x, p.y, 3);\n  }\n  if (hovered) {\n    noFill();\n    stroke(230, 248, 255, 100);\n    strokeWeight(1);\n    circle(hovered.x, hovered.y, 84);\n    for (const s of seeds) {\n      if (Math.hypot(s.x - hovered.x, s.y - hovered.y) <= 42) {\n        debugArrow(s.x, s.y, s.angle, 18, [255, 255, 255], 250, false);\n      }\n    }\n  }\n  noStroke();\n  fill(7, 14, 34, 230);\n  rect(14, 13, 575, 51, 7);\n  textAlign(LEFT, CENTER);\n  textSize(13);\n  fill(...teal);\n  text('엇갈리는 물결 · 고정 실선', 25, 29);\n  fill(...gold);\n  text('원래 점선', 204, 29);\n  fill(230, 245, 250);\n  text('씨알 · 실제 이동 (흰색)', 308, 29);\n  fill(173, 192, 207);\n  text('흐린 화살표: 최근 3초 · 같은 자리, 같은 시각의 비교', 25, 49);\n  if (turning) {\n    const d = debugDial;\n    stroke(117, 255, 222, 125);\n    strokeWeight(1);\n    fill(7, 14, 34, 225);\n    circle(d.x, d.y, 80);\n    debugArrow(d.x, d.y, debugHeading, d.r, teal, 255, false, 3);\n    noStroke();\n    fill(...teal);\n    circle(d.x + d.r * Math.cos(debugHeading), d.y + d.r * Math.sin(debugHeading), debugHeld || debugNearTip() ? 15 : 10);\n    text('엇갈리는 물결 · 공통 방향', d.x + 51, d.y);\n  }\n  pop();\n}\n\nfunction mousePressed() {\n  if (debugIsTurning() && debugNearTip()) {\n    debugHeld = true;\n    debugFocus(true);\n    return false;\n  }\n}\n\nfunction mouseDragged() {\n  if (!debugHeld || !debugIsTurning()) return;\n  const x = mouseX - debugDial.x, y = mouseY - debugDial.y;\n  if (Math.hypot(x, y) > 6) debugHeading = Math.atan2(y, x);\n  return false;\n}\n\nfunction mouseReleased() {\n  if (!debugHeld) return;\n  debugHeld = false;\n  debugFocus(false);\n  return false;\n}\n\n// [seed] 씨알\nclass Seed {\n  constructor() {\n    this.x = random(width);\n    this.y = random(height);\n    this.angle = flowAngle(this.x, this.y, 0) + random(-0.6, 0.6);\n    this.speed = random(28, 84);\n    this.size = random(2, 5);\n    this.light = random(155, 240);\n    this.tx = new Float32Array(TAIL);\n    this.ty = new Float32Array(TAIL);\n    this.head = 0;\n    this.length = 0;\n  }\n  render() {\n    const a = this.angle;\n    const dx = Math.cos(a), dy = Math.sin(a);\n    const l = this.size * 0.5, w = l * 0.69;\n    noStroke();\n    fill(158, 241, 221, this.light);\n    drawingContext.beginPath();\n    drawingContext.ellipse(this.x, this.y, l, w, Math.atan2(dy, dx), 0, TAU);\n    drawingContext.fill();\n  }\n}\n\n// [drift] 엇갈리는 물결\nfunction flowAngle(x, y, t, common = debugHeading) {\n  const broad = noise(x * 0.0028 + 12, y * 0.0028 + 20, t * 0.095);\n  const fine = noise(x * 0.006 - 0.09 * t + 40, y * 0.006 + 60, t * 0.135 + 10);\n  return (broad - 0.5) * 9.5 + (fine - 0.5) * 2.5 + common;\n}\n\nfunction drift(s, dt) {\n  const delta = flowAngle(s.x, s.y, clock) - s.angle;\n  s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-2.3 * dt));\n  s.x += Math.cos(s.angle) * s.speed * dt;\n  s.y += Math.sin(s.angle) * s.speed * dt;\n  const wrapped = s.x < 0 || s.x >= width || s.y < 0 || s.y >= height;\n  if (wrapped) {\n    s.x = (s.x + width) % width;\n    s.y = (s.y + height) % height;\n  }\n  return wrapped;\n}\n\n// [afterglow] 물살의 잔광\nfunction afterglow(s, wrapped) {\n  if (wrapped) s.length = 0;\n  s.head = (s.head + 1) % TAIL;\n  s.tx[s.head] = s.x;\n  s.ty[s.head] = s.y;\n  s.length = Math.min(s.length + 1, TAIL);\n}\n\nfunction renderAfterglow() {\n  noFill();\n  strokeCap(ROUND);\n  // Draw by age so all faint segments sit beneath the brighter tips.\n  for (let age = TAIL - 1; age >= 1; age--) {\n    const f = (TAIL - age) / (TAIL - 1);\n    stroke(94, 217, 191, 3 + 67 * f * f);\n    strokeWeight(0.55 + 0.95 * f);\n    beginShape(LINES);\n    for (const s of seeds) {\n      if (s.length <= age) continue;\n      const i = (s.head - age + TAIL) % TAIL;\n      const j = (i + 1) % TAIL;\n      vertex(s.tx[i], s.ty[i]);\n      vertex(s.tx[j], s.ty[j]);\n    }\n    endShape();\n  }\n}\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  frameRate(60);\n  noiseDetail(3, 0.48);\n  debugHeading = 0.55 * clock;\n  for (let i = 0; i < COUNT; i++) {\n    const s = new Seed();\n    seeds.push(s);\n    afterglow(s, false);\n  }\n  for (let y = 120; y <= 680; y += 140) {\n    for (let x = 120; x <= 680; x += 140) debugSites.push({x, y, history: []});\n  }\n  const api = window.lensV3;\n  if (api) {\n    api.setTools([\n      {id: 'inspect', name: 'Inspect', hint: '같은 자리에서 두 물살을 비교하고, 지점을 가리켜 가까운 씨알의 실제 방향을 보세요.', node_ids: ['drift', 'seed']},\n      {id: 'turn_current', name: '물살 손잡이 돌리기', hint: '큰 화살표 끝을 잡고 돌려 모든 씨알에 적용되는 공통 방향을 정하세요.', node_ids: ['drift']}\n    ]);\n    api.capture = () => ({fixedHeading: Math.round(debugHeading * 1000) / 1000});\n    api.restore = snapshot => {\n      if (Number.isFinite(snapshot?.fixedHeading)) debugHeading = Math.atan2(Math.sin(snapshot.fixedHeading), Math.cos(snapshot.fixedHeading));\n    };\n    for (const event of ['lensv3:tool', 'lensv3:overlay', 'blur']) window.addEventListener(event, () => {\n      debugHeld = false;\n      debugFocus(false);\n    });\n  }\n}\n\nfunction draw() {\n  const dt = Math.min(deltaTime / 1000, 0.04);\n  clock += dt;\n  background(7, 14, 34);\n  for (const s of seeds) afterglow(s, drift(s, dt));\n  renderAfterglow();\n  for (const s of seeds) s.render();\n  debugSample();\n  if (window.lensV3?.overlay) debugOverlay();\n}\n"
+  },
+  "app_meta": {
+    "label": "Lens: debug card “물살의 방향 고정”",
+    "presetId": "canvas",
+    "index": 0,
+    "zoomId": "mv9pku5mff",
+    "level": "1.0",
+    "base": null,
+    "state": null,
+    "startState": null
+  },
+  "app_state": {
+    "prompt": "유기적인 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "흐름의 살결",
+      "concept": "작은 입자들이 잠시 같은 움직임을 공유할 때, 화면에 살아 있는 몸의 윤곽이 생긴다. 한 버전에서는 입자들이 함께 숨 쉬고, 다른 버전에서는 서로 스쳐 지나가며 흐름의 결을 드러낸다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "seed",
+            "name": "씨알",
+            "kind": "primitive",
+            "description": "하나의 몸을 이루기도 하고 각자의 길을 가기도 하는 가장 작은 단위다.",
+            "appearance": "짙은 남색 바탕 위에 지름 2~5픽셀의 옅은 청록색 타원이 떠 있다. 타원은 한쪽으로 살짝 길다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101f2b');\n  randomSeed(6);\n  noStroke();\n  fill('#a3ded0');\n  for (let i = 0; i < 28; i++) {\n    let d = random(2, 5);\n    ellipse(random(40, 120), random(45, 115), d * 1.4, d);\n  }\n}"
+          },
+          {
+            "id": "membrane",
+            "name": "숨막",
+            "kind": "collection",
+            "description": "씨알이 하나의 닫힌 껍질을 공유하는 무리다. 안과 밖은 선이 아니라 입자가 모인 자리로 구분된다.",
+            "appearance": "씨알 수백 개가 폭이 고르지 않은 둥근 띠를 이룬다. 가운데는 비어 있고 테두리에는 연결선이 없다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101f2b');\n  randomSeed(3);\n  noStroke();\n  fill('#a3ded0');\n  for (let i = 0; i < 320; i++) {\n    let a = random(TWO_PI);\n    let r = 47 + 5 * sin(3 * a) + random(-6, 6);\n    ellipse(80 + r * cos(a), 80 + r * sin(a), 2.8, 1.9);\n  }\n}"
+          },
+          {
+            "id": "pore",
+            "name": "빈 숨구멍",
+            "kind": "primitive",
+            "description": "흐름을 끌어당기지 않고 옆으로 비켜 보내는 빈자리다.",
+            "appearance": "느슨한 황토빛 점들이 작은 타원의 가장자리를 둘러싼다. 타원 안은 바탕과 같은 짙은 남색이다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  background('#101f2b');\n  noStroke();\n  fill('#c18c64');\n  for (let i = 0; i < 22; i++) {\n    let a = i * TWO_PI / 22;\n    ellipse(80 + 35 * cos(a), 80 + 25 * sin(a), 2.5);\n  }\n}"
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "breath",
+            "name": "한 몸의 호흡",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "같은 띠에 속한 씨알들이 벌어졌다 좁아진다. 막의 부위마다 박자가 조금씩 어긋나 단단한 고리처럼 보이지 않는다.",
+            "mechanism": "각 씨알에 띠를 따라 도는 초기 각도와 고정된 반지름 편차를 준다. 약 6초 주기로 띠의 반지름을 늘렸다 줄이되, 중심에서 본 방향에 따라 호흡의 위상을 조금씩 늦춘다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(7);\n  for (let i = 0; i < 250; i++) grains.push([random(TWO_PI), random(-5, 5)]);\n  noStroke();\n}\nfunction draw() {\n  background('#101f2b');\n  fill('#a3ded0');\n  let t = millis() / 1000;\n  for (let [a0, w] of grains) {\n    let a = a0 + t * 0.16;\n    let r = 46 + w + 5 * sin(3 * a) + 10 * sin(TWO_PI * t / 6 + cos(a));\n    ellipse(80 + r * cos(a), 80 + r * sin(a), 2.6, 1.8);\n  }\n}"
+          },
+          {
+            "id": "drift",
+            "name": "엇갈리는 물결",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "씨알이 느슨한 물살을 따라 헤엄친다. 가까운 입자들은 잠시 같은 쪽으로 휘지만 하나의 몸으로 묶이지 않는다.",
+            "mechanism": "화면에 흩뿌린 씨알마다 위치와 시간에 따라 부드럽게 변하는 방향장을 읽고, 현재 속도를 그 방향으로 조금씩 돌린다. 화면 밖으로 나간 씨알은 반대편에서 같은 속도로 들어온다.",
+            "thumbnail_code": "let grains = [];\nfunction setup() {\n  createCanvas(160, 160);\n  randomSeed(9);\n  for (let i = 0; i < 110; i++) grains.push({x:random(160), y:random(160), a:0});\n}\nfunction draw() {\n  background('#101f2b');\n  let t = millis() / 1000;\n  stroke('#a3ded0');\n  strokeWeight(2);\n  for (let g of grains) {\n    let a = 5 * noise(g.x / 65, g.y / 65, t / 6) - 2.5;\n    g.a += 0.08 * sin(a - g.a);\n    let x = cos(g.a), y = sin(g.a);\n    g.x = (g.x + x + 160) % 160;\n    g.y = (g.y + y + 160) % 160;\n    line(g.x - x, g.y - y, g.x + x, g.y + y);\n  }\n}"
+          },
+          {
+            "id": "afterglow",
+            "name": "물살의 잔광",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "이미 떠난 씨알의 자리가 잠시 남아 눈에 보이지 않는 물살을 드러낸다.",
+            "mechanism": "씨알의 최근 위치를 짧은 꼬리로 그린다. 꼬리는 오래된 쪽부터 어둡게 하고, 화면 경계를 넘어 다시 들어온 순간에는 꼬리를 끊는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101f2b');\n  let t = millis() / 1000;\n  for (let j = 0; j < 3; j++) {\n    for (let k = 15; k >= 0; k--) {\n      let a = t * 1.8 + j * TWO_PI / 3 - k * 0.045;\n      fill(163, 222, 208, 250 - 16 * k);\n      ellipse(80 + 52 * cos(a), 80 + 28 * sin(2 * a), k === 0 ? 4 : 2);\n    }\n  }\n}"
+          },
+          {
+            "id": "skirt",
+            "name": "빈자리 돌아가기",
+            "tags": [
+              "spatial",
+              "temporal"
+            ],
+            "description": "비어 있는 숨구멍이 흐름을 두 갈래로 가른다. 남는 것은 발광 궤적이 아니라 아무것도 통과하지 않는 자리다.",
+            "mechanism": "숨구멍 가까이에서 안쪽으로 향하는 씨알의 속도를 타원 가장자리에 접하는 방향으로 돌린다. 씨알이 타원 안에 들어가면 가장자리로 되돌리고, 멀어지면 원래 물살에 맡긴다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n  noStroke();\n}\nfunction draw() {\n  background('#101f2b');\n  fill('#c18c64');\n  for (let i = 0; i < 22; i++) {\n    let a = i * TWO_PI / 22;\n    circle(80 + 28 * cos(a), 80 + 20 * sin(a), 2);\n  }\n  fill('#a3ded0');\n  for (let i = 0; i < 56; i++) {\n    let x = (i * 47 + millis() / 27) % 160;\n    let lane = i % 8 - 3.5;\n    let bend = 22 * exp(-sq((x - 80) / 35));\n    ellipse(x, 80 + lane * 9 + Math.sign(lane) * bend, 3.5, 2);\n  }\n}"
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "quiet_pore",
+            "description": "물살이 지나간 자리에 빛을 남기는 대신, 물살이 한 번도 닿지 않는 빈자리를 만든다.",
+            "replaces": [
+              "afterglow"
+            ],
+            "with": [
+              "pore",
+              "skirt"
+            ],
+            "links": [
+              {
+                "kind": "target",
+                "from": "skirt",
+                "to": "pore"
+              },
+              {
+                "kind": "target",
+                "from": "skirt",
+                "to": "seed"
+              }
+            ]
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "shared_breath",
+          "name": "함께 쉬는 숨",
+          "concept": "화면 중앙의 비어 있는 공간을 씨알의 띠가 감싼다. 씨알은 띠를 따라 천천히 돌고, 호흡은 한쪽에서 다른 쪽으로 번져 윤곽이 고정되지 않는다.",
+          "entities": [
+            {
+              "id": "seed",
+              "members": []
+            },
+            {
+              "id": "membrane",
+              "members": [
+                "seed"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "breath",
+              "targets": [
+                "membrane"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "passing_water",
+          "name": "스쳐 가는 물살",
+          "concept": "화면 전체에 씨알을 펼쳐 놓는다. 잠깐 같은 방향으로 휘어진 잔광들이 띠를 이루지만, 씨알들이 흩어지면 그 띠도 사라진다.",
+          "entities": [
+            {
+              "id": "seed",
+              "members": []
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "drift",
+              "targets": [
+                "seed"
+              ]
+            },
+            {
+              "id": "afterglow",
+              "targets": [
+                "seed"
+              ]
+            }
+          ]
+        }
+      ],
+      "canvas": {
+        "id": "canvas",
+        "name": "Canvas",
+        "concept": "화면 전체에 씨알을 펼쳐 놓는다. 잠깐 같은 방향으로 휘어진 잔광들이 띠를 이루지만, 씨알들이 흩어지면 그 띠도 사라진다.",
+        "from": "passing_water",
+        "entities": [
+          {
+            "id": "seed",
+            "members": []
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "drift",
+            "targets": [
+              "seed"
+            ]
+          },
+          {
+            "id": "afterglow",
+            "targets": [
+              "seed"
+            ]
+          }
+        ]
+      }
+    },
+    "outputs": {
+      "canvas": {
+        "code": "const COUNT = 820;\nconst TAIL = 17;\nconst TAU = Math.PI * 2;\nlet seeds = [];\nlet clock = 0;\n\n// [seed] 씨알\nclass Seed {\n  constructor() {\n    this.x = random(width);\n    this.y = random(height);\n    this.angle = flowAngle(this.x, this.y, 0) + random(-0.6, 0.6);\n    this.speed = random(28, 84);\n    this.size = random(2, 5);\n    this.light = random(155, 240);\n    this.tx = new Float32Array(TAIL);\n    this.ty = new Float32Array(TAIL);\n    this.head = 0;\n    this.length = 0;\n  }\n  render() {\n    const a = this.angle;\n    const dx = Math.cos(a), dy = Math.sin(a);\n    const l = this.size * 0.5, w = l * 0.69;\n    noStroke();\n    fill(158, 241, 221, this.light);\n    drawingContext.beginPath();\n    drawingContext.ellipse(this.x, this.y, l, w, Math.atan2(dy, dx), 0, TAU);\n    drawingContext.fill();\n  }\n}\n\n// [drift] 엇갈리는 물결\nfunction flowAngle(x, y, t) {\n  const broad = noise(x * 0.0028 + 12, y * 0.0028 + 20, t * 0.095);\n  const fine = noise(x * 0.006 - 0.09 * t + 40, y * 0.006 + 60, t * 0.135 + 10);\n  return (broad - 0.5) * 9.5 + (fine - 0.5) * 2.5 + 0.55 * t;\n}\n\nfunction drift(s, dt) {\n  const delta = flowAngle(s.x, s.y, clock) - s.angle;\n  s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-2.3 * dt));\n  s.x += Math.cos(s.angle) * s.speed * dt;\n  s.y += Math.sin(s.angle) * s.speed * dt;\n  const wrapped = s.x < 0 || s.x >= width || s.y < 0 || s.y >= height;\n  if (wrapped) {\n    s.x = (s.x + width) % width;\n    s.y = (s.y + height) % height;\n  }\n  return wrapped;\n}\n\n// [afterglow] 물살의 잔광\nfunction afterglow(s, wrapped) {\n  if (wrapped) s.length = 0;\n  s.head = (s.head + 1) % TAIL;\n  s.tx[s.head] = s.x;\n  s.ty[s.head] = s.y;\n  s.length = Math.min(s.length + 1, TAIL);\n}\n\nfunction renderAfterglow() {\n  noFill();\n  strokeCap(ROUND);\n  // Draw by age so all faint segments sit beneath the brighter tips.\n  for (let age = TAIL - 1; age >= 1; age--) {\n    const f = (TAIL - age) / (TAIL - 1);\n    stroke(94, 217, 191, 3 + 67 * f * f);\n    strokeWeight(0.55 + 0.95 * f);\n    beginShape(LINES);\n    for (const s of seeds) {\n      if (s.length <= age) continue;\n      const i = (s.head - age + TAIL) % TAIL;\n      const j = (i + 1) % TAIL;\n      vertex(s.tx[i], s.ty[i]);\n      vertex(s.tx[j], s.ty[j]);\n    }\n    endShape();\n  }\n}\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  frameRate(60);\n  noiseDetail(3, 0.48);\n  for (let i = 0; i < COUNT; i++) {\n    const s = new Seed();\n    seeds.push(s);\n    afterglow(s, false);\n  }\n}\n\nfunction draw() {\n  const dt = Math.min(deltaTime / 1000, 0.04);\n  clock += dt;\n  background(7, 14, 34);\n  for (const s of seeds) afterglow(s, drift(s, dt));\n  renderAfterglow();\n  for (const s of seeds) s.render();\n}\n",
+        "notes": "별도 조작 없이 감상하는 애니메이션입니다. 가까운 씨알들의 잔광이 잠시 띠를 이루다가, 물살이 바뀌면 다시 흩어집니다."
+      }
+    },
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "canvas": {
+        "drift": {
+          "x": 0,
+          "y": 0
+        },
+        "afterglow": {
+          "x": 0,
+          "y": 250
+        },
+        "seed": {
+          "x": 330,
+          "y": 125
+        }
+      }
+    },
+    "lens": {
+      "presetId": "canvas",
+      "concern": "좀 한방향으로 흐르게 해줘",
+      "annotation": null,
+      "analysis": "",
+      "cards": [
+        {
+          "title": "좀 한방향으로 흐르게 해줘",
+          "summary": "씨알마다 조금씩 굽이치는 맛은 남기되, 화면 전체가 한 방향으로 흐르는 느낌을 더 내고 싶다.",
+          "node_ids": [],
+          "tools": []
+        }
+      ],
+      "built": {
+        "0": {
+          "zoom": {
+            "id": "mv9pku5mff",
+            "mode": "debug",
+            "query": "좀 한방향으로 흐르게 해줘",
+            "axis": "씨알마다 조금씩 굽이치는 맛은 남기되, 화면 전체가 한 방향으로 흐르는 느낌을 더 내고 싶다.",
+            "aspects": [],
+            "from": null,
+            "annotation": null,
+            "options": {
+              "0": {
+                "list": [
+                  {
+                    "name": "한쪽으로 부는 물살",
+                    "summary": "큰 물결과 잔물결의 굽이를 고정된 한 방향 둘레로 모은다.",
+                    "distinction": "화면 어디서나 같은 쪽으로 흐르면서도 동네마다 살짝 다른 결이 남는다.",
+                    "node_ids": [
+                      "drift"
+                    ],
+                    "inspect": {
+                      "name": "한순간의 물살 지도",
+                      "shows": "같은 프레임의 이동 직전 위치에 원래 목표 방향을 점선으로, 새 목표 방향을 청록으로, 이번 프레임의 실제 이동을 흰색으로 겹친다. 기준 방향은 굵은 화살표로 표시하고, 가리킨 곳의 씨알과 화살표를 함께 강조한다."
+                    },
+                    "tools": [
+                      {
+                        "name": "흐를 쪽 긋기",
+                        "gesture": "캔버스 어디서든 흐르게 하고 싶은 쪽으로 한 획을 긋고, 화살표 양옆의 부채꼴 가장자리를 벌리거나 오므린다.",
+                        "effect": "획은 화면 전체의 고정된 기준 방향이 된다. 시간에 따라 기준이 도는 항을 빼고, 두 물결이 만드는 각도 편차를 부채꼴 폭에 맞춰 함께 줄인다. 씨알이 방향을 서서히 따라가는 성질은 그대로 두며, 화살표와 잔광이 즉시 바뀌는 모습을 보고 적용한다.",
+                        "node_ids": [
+                          "drift"
+                        ]
+                      }
+                    ],
+                    "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#070e22\"/><path d=\"M17 26Q38 17 66 24M77 22Q101 30 137 22M14 49Q34 55 64 46M83 52Q110 44 143 49M21 77Q48 68 76 76M94 76Q116 81 139 72\" fill=\"none\" stroke=\"#5ed9bf\" stroke-width=\"2\"/><path d=\"M47 61H114m-8-6 8 6-8 6\" fill=\"none\" stroke=\"#d5fff4\" stroke-width=\"2\"/></svg>"
+                  },
+                  {
+                    "name": "옆으로 흔들리는 흐름",
+                    "summary": "앞으로 가는 속도는 유지하고 기존 물결은 옆 흔들림으로 바꾼다.",
+                    "distinction": "씨알들이 잠깐 고개를 틀어도 뒤로 가지 않아, 굽이가 큰 곳에서도 전체 흐름이 끊기지 않는다.",
+                    "node_ids": [
+                      "drift"
+                    ],
+                    "inspect": {
+                      "name": "앞걸음과 옆걸음",
+                      "shows": "이동 직전 위치에 기존 목표 방향을 점선으로, 앞걸음과 옆걸음을 합친 새 목표 방향을 청록으로, 이번 프레임의 실제 이동을 흰색으로 그린다. 가리킨 씨알에는 실제 이동을 두 성분으로 나눠 겹쳐서, 옆걸음이 바뀌어도 앞걸음이 양수인지 보여준다."
+                    },
+                    "tools": [
+                      {
+                        "name": "앞길과 굽이 그리기",
+                        "gesture": "앞으로 흐를 쪽으로 획을 긋고, 기준선에서 한쪽으로 불룩한 굽이를 그려 옆으로 흔들릴 여유를 정한다.",
+                        "effect": "첫 획이 공통 진행축이 되고, 굽이의 폭은 두 물결이 만드는 좌우 속도의 최대 폭이 된다. 씨알마다 다른 기존 속력은 앞걸음의 크기로 유지하고 옆걸음만 부드럽게 따라가게 한다. 새 진행축으로 옮겨가는 동안에도 앞 성분을 양수로 유지하며, 실제 이동 화살표와 꼬리로 결과를 확인한 뒤 적용한다.",
+                        "node_ids": [
+                          "drift"
+                        ]
+                      }
+                    ],
+                    "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#070e22\"/><path d=\"M12 26C34 2 46 49 72 25S108 11 145 24M12 52C38 72 49 28 76 51S112 66 145 49M12 77C41 57 51 96 78 76S116 62 145 76\" fill=\"none\" stroke=\"#5ed9bf\" stroke-width=\"2\"/><path d=\"M20 91H140m-7-5 7 5-7 5\" fill=\"none\" stroke=\"#d5fff4\" stroke-width=\"2\"/></svg>"
+                  },
+                  {
+                    "name": "굽이를 남길 자리",
+                    "summary": "솔질한 자리에서만 물결 편차를 풀어 공통 흐름에 굽이를 만든다.",
+                    "distinction": "넓은 화면은 한쪽으로 흐르고, 칠한 자리에서만 물살이 더 자유롭게 휘어진다.",
+                    "node_ids": [
+                      "drift"
+                    ],
+                    "inspect": {
+                      "name": "붓자국 위의 물살 지도",
+                      "shows": "붓의 영향 범위를 반투명하게 깔고, 칠한 곳 안팎의 같은 프레임·같은 위치에서 기존 목표는 점선, 새 목표는 청록, 실제 이동은 흰색으로 겹친다. 가장자리를 가리키면 그곳의 씨알이 읽은 굽이 허용량과 화살표를 함께 강조한다."
+                    },
+                    "tools": [
+                      {
+                        "name": "굽이 살려 칠하기",
+                        "gesture": "먼저 전체 물살의 방향을 한 획으로 긋고, 더 자유롭게 휘었으면 하는 곳을 넓게 문지르거나 지운다.",
+                        "effect": "획이 고정된 공통 방향을 정하고, 붓자국은 화면에 남아 두 물결의 각도 편차가 얼마나 살아날지 결정한다. 바깥에는 작은 굽이를 남기고 칠한 곳에는 더 큰 굽이를 허용하며, 붓 가장자리는 부드럽게 섞는다. 지나가는 모든 씨알에 같은 자리 규칙이 적용되며 화살표와 잔광으로 미리 본 뒤 적용한다.",
+                        "node_ids": [
+                          "drift"
+                        ]
+                      }
+                    ],
+                    "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#070e22\"/><ellipse cx=\"89\" cy=\"52\" rx=\"36\" ry=\"29\" fill=\"#5ed9bf\" fill-opacity=\".17\" stroke=\"#5ed9bf\" stroke-dasharray=\"3 4\"/><path d=\"M12 17H146M12 39H53Q72 39 87 26T146 39M12 57H55Q80 57 93 70T146 57M12 85H146\" fill=\"none\" stroke=\"#5ed9bf\" stroke-width=\"2\"/><path d=\"m138 80 8 5-8 5\" fill=\"none\" stroke=\"#d5fff4\" stroke-width=\"2\"/></svg>"
+                  }
+                ],
+                "suggested": 0
+              },
+              "1": {
+                "list": [
+                  {
+                    "name": "물살의 방향 고정",
+                    "summary": "시간에 따라 누적되는 공통 회전을 고정된 방향으로 바꾼다.",
+                    "distinction": "화면 전체가 함께 도는 움직임만 멈추고, 곳곳에서 크게 휘는 물살은 그대로 둔다.",
+                    "node_ids": [
+                      "drift"
+                    ],
+                    "inspect": {
+                      "name": "같은 자리에서 본 회전",
+                      "shows": "기존과 같은 고정 지점에 원래 목표 방향은 점선, 고정한 방향을 적용한 목표 방향은 실선으로 표시한다. 같은 시각에 계산한 두 화살표를 최근 몇 초간 기록해, 공통 회전만 빠지고 위치마다 달라지는 굽이는 남는지 보여 준다. 지점을 가리키면 근처 씨알의 실제 이동 방향도 표시한다."
+                    },
+                    "tools": [
+                      {
+                        "name": "물살 손잡이 돌리기",
+                        "gesture": "캔버스 위의 큰 방향 화살표 끝을 잡고 원하는 쪽으로 돌린다.",
+                        "effect": "미리보기를 열 때의 공통 회전각에서 시작해, 손잡이 각도를 이후 모든 씨알에 적용할 고정 각도로 쓴다. 씨알을 즉시 돌리거나 옮기지 않고 기존 조향으로 새 물살을 따라가게 한다. 화살표와 잔광이 함께 갱신되며, 적용 전에는 원래 규칙을 유지한다.",
+                        "node_ids": [
+                          "drift"
+                        ]
+                      }
+                    ],
+                    "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#070e22\"/><g fill=\"none\" stroke=\"#5ed9bf\" stroke-width=\"2\"><path d=\"M12 27Q35 10 62 28T116 26M13 72Q35 89 63 70T118 72\"/><path opacity=\".45\" stroke-dasharray=\"3 4\" d=\"M67 63A19 19 0 1 1 98 40\"/></g><path d=\"M54 50h51m-8-7 8 7-8 7\" fill=\"none\" stroke=\"#9ef1dd\" stroke-width=\"3\"/></svg>"
+                  },
+                  {
+                    "name": "한 방향 안에서 굽이치기",
+                    "summary": "고정된 큰 물살을 중심으로 목표 방향의 좌우 흔들림을 부드럽게 제한한다.",
+                    "distinction": "한쪽으로 흐르는 느낌이 더 선명하지만, 크게 옆으로 틀던 굽이는 작아진다.",
+                    "node_ids": [
+                      "drift"
+                    ],
+                    "inspect": {
+                      "name": "큰 물살과 굽이의 폭",
+                      "shows": "같은 고정 지점과 시간 범위에서 원래 목표 방향은 점선, 새 목표 방향은 실선으로 기록한다. 선택한 지점에는 기준 방향과 허용 폭을 부채꼴로 겹쳐, 새 목표가 그 안에서 어떻게 흔들리는지 보여 준다. 주변 씨알의 실제 이동 방향도 표시해 목표가 바뀐 뒤 따라오는 움직임을 구분한다."
+                    },
+                    "tools": [
+                      {
+                        "name": "물살의 부채 펼치기",
+                        "gesture": "캔버스에 원하는 흐름을 한 획으로 긋고, 그 방향을 중심으로 펼쳐진 부채꼴의 가장자리를 벌리거나 오므린다.",
+                        "effect": "획의 방향을 화면 전체의 고정된 기준으로 삼는다. 공통 회전을 뺀 기존 굽이값은 작은 굽이를 살리고 큰 굽이일수록 더 눌러, 부채꼴 안의 목표 방향으로 바꾼다. 폭을 조절하는 동안 실제 씨알과 잔광이 새 규칙을 따라가며, 적용을 눌러야 변경이 확정된다.",
+                        "node_ids": [
+                          "drift"
+                        ]
+                      }
+                    ],
+                    "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#070e22\"/><path d=\"M28 50L131 22Q143 50 131 78Z\" fill=\"#5ed9bf\" fill-opacity=\".13\" stroke=\"#5ed9bf\" stroke-dasharray=\"4 4\"/><g fill=\"none\" stroke=\"#9ef1dd\" stroke-width=\"2\"><path d=\"M34 49Q62 36 84 44T128 36M34 53Q65 65 88 56T128 64M42 50h78m-7-5 7 5-7 5\"/></g></svg>"
+                  }
+                ],
+                "suggested": 0
+              },
+              "": {
+                "list": [
+                  {
+                    "name": "동네마다 다른 물살",
+                    "summary": "큰 물결과 잔물결이 위치마다 씨알을 다른 방향으로 돌린다.",
+                    "distinction": "같은 순간에 가까운 씨알끼리는 나란하지만, 멀리 떨어진 무리들은 서로 다른 쪽을 향한다.",
+                    "node_ids": [
+                      "drift",
+                      "seed"
+                    ],
+                    "inspect": {
+                      "name": "한순간의 물살 지도",
+                      "shows": "같은 프레임의 이동 직전 위치에서, 씨알이 실제로 읽은 목표 방향을 청록 화살표로, 그 목표를 따라 이번 프레임에 움직인 방향을 흰 화살표로 겹친다. 화면 곳곳을 가리키면 그 근처의 씨알과 화살표가 함께 강조되어, 목표 방향부터 지역마다 갈리는지 확인할 수 있다."
+                    },
+                    "tools": [],
+                    "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#070e22\"/><g fill=\"none\" stroke=\"#5ed9bf\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 40Q31 35 43 22m-9 2 9-2-2 9M34 53Q46 46 58 33m-9 2 9-2-2 9M84 24Q101 23 116 33m-9 1 9-1-4-8M101 43Q116 43 132 54m-9 0 9 0-4-8M75 68Q65 78 48 80m6-6-6 6 8 3M119 72Q111 82 95 85m6-7-6 7 9 2\"/></g><g fill=\"#9ef1dd\"><circle cx=\"43\" cy=\"22\" r=\"2\"/><circle cx=\"58\" cy=\"33\" r=\"2\"/><circle cx=\"116\" cy=\"33\" r=\"2\"/><circle cx=\"132\" cy=\"54\" r=\"2\"/><circle cx=\"48\" cy=\"80\" r=\"2\"/><circle cx=\"95\" cy=\"85\" r=\"2\"/></g></svg>"
+                  },
+                  {
+                    "name": "시간 따라 도는 물살",
+                    "summary": "시간이 흐를수록 공통 회전이 화면 전체의 목표 방향을 돌린다.",
+                    "distinction": "한순간에 방향이 제각각인 것과 달리, 몇 초에 걸쳐 멀리 떨어진 곳의 목표 방향에도 같은 쪽으로 도는 성분이 보인다.",
+                    "node_ids": [
+                      "drift",
+                      "seed"
+                    ],
+                    "inspect": {
+                      "name": "시간을 따라 도는 화살표",
+                      "shows": "화면 곳곳의 고정 지점에서 현재 목표 방향과 최근 몇 초간 실제로 샘플링한 목표 방향을 겹쳐 그린다. 같은 위치와 시각에서 공통 회전 항만 빼고 계산한 비교 화살표는 점선으로 표시한다. 지점을 가리키면 근처 씨알의 실제 이동 방향도 함께 보여, 방향장이 도는 것과 씨알이 그 회전을 따라가는 것을 구분할 수 있다."
+                    },
+                    "tools": [],
+                    "thumbnail": "<svg viewBox=\"0 0 160 100\"><rect width=\"160\" height=\"100\" fill=\"#070e22\"/><g fill=\"none\" stroke=\"#5ed9bf\" stroke-width=\"2\" stroke-linecap=\"round\"><path opacity=\".3\" d=\"M44 65h31M108 61h31\"/><path opacity=\".55\" d=\"M44 65l24-18M108 61l24-18\"/><path d=\"M44 65l8-31m-7 6 7-6 3 9M108 61l8-31m-7 6 7-6 3 9\"/></g><g fill=\"#9ef1dd\"><circle cx=\"44\" cy=\"65\" r=\"3\"/><circle cx=\"108\" cy=\"61\" r=\"3\"/></g></svg>"
+                  }
+                ],
+                "suggested": 0
+              }
+            },
+            "current": "1",
+            "base": {
+              "code": "const COUNT = 820;\nconst TAIL = 17;\nconst TAU = Math.PI * 2;\nlet seeds = [];\nlet clock = 0;\n\n// [seed] 씨알\nclass Seed {\n  constructor() {\n    this.x = random(width);\n    this.y = random(height);\n    this.angle = flowAngle(this.x, this.y, 0) + random(-0.6, 0.6);\n    this.speed = random(28, 84);\n    this.size = random(2, 5);\n    this.light = random(155, 240);\n    this.tx = new Float32Array(TAIL);\n    this.ty = new Float32Array(TAIL);\n    this.head = 0;\n    this.length = 0;\n  }\n  render() {\n    const a = this.angle;\n    const dx = Math.cos(a), dy = Math.sin(a);\n    const l = this.size * 0.5, w = l * 0.69;\n    noStroke();\n    fill(158, 241, 221, this.light);\n    drawingContext.beginPath();\n    drawingContext.ellipse(this.x, this.y, l, w, Math.atan2(dy, dx), 0, TAU);\n    drawingContext.fill();\n  }\n}\n\n// [drift] 엇갈리는 물결\nfunction flowAngle(x, y, t) {\n  const broad = noise(x * 0.0028 + 12, y * 0.0028 + 20, t * 0.095);\n  const fine = noise(x * 0.006 - 0.09 * t + 40, y * 0.006 + 60, t * 0.135 + 10);\n  return (broad - 0.5) * 9.5 + (fine - 0.5) * 2.5 + 0.55 * t;\n}\n\nfunction drift(s, dt) {\n  const delta = flowAngle(s.x, s.y, clock) - s.angle;\n  s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-2.3 * dt));\n  s.x += Math.cos(s.angle) * s.speed * dt;\n  s.y += Math.sin(s.angle) * s.speed * dt;\n  const wrapped = s.x < 0 || s.x >= width || s.y < 0 || s.y >= height;\n  if (wrapped) {\n    s.x = (s.x + width) % width;\n    s.y = (s.y + height) % height;\n  }\n  return wrapped;\n}\n\n// [afterglow] 물살의 잔광\nfunction afterglow(s, wrapped) {\n  if (wrapped) s.length = 0;\n  s.head = (s.head + 1) % TAIL;\n  s.tx[s.head] = s.x;\n  s.ty[s.head] = s.y;\n  s.length = Math.min(s.length + 1, TAIL);\n}\n\nfunction renderAfterglow() {\n  noFill();\n  strokeCap(ROUND);\n  // Draw by age so all faint segments sit beneath the brighter tips.\n  for (let age = TAIL - 1; age >= 1; age--) {\n    const f = (TAIL - age) / (TAIL - 1);\n    stroke(94, 217, 191, 3 + 67 * f * f);\n    strokeWeight(0.55 + 0.95 * f);\n    beginShape(LINES);\n    for (const s of seeds) {\n      if (s.length <= age) continue;\n      const i = (s.head - age + TAIL) % TAIL;\n      const j = (i + 1) % TAIL;\n      vertex(s.tx[i], s.ty[i]);\n      vertex(s.tx[j], s.ty[j]);\n    }\n    endShape();\n  }\n}\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  frameRate(60);\n  noiseDetail(3, 0.48);\n  for (let i = 0; i < COUNT; i++) {\n    const s = new Seed();\n    seeds.push(s);\n    afterglow(s, false);\n  }\n}\n\nfunction draw() {\n  const dt = Math.min(deltaTime / 1000, 0.04);\n  clock += dt;\n  background(7, 14, 34);\n  for (const s of seeds) afterglow(s, drift(s, dt));\n  renderAfterglow();\n  for (const s of seeds) s.render();\n}\n",
+              "state": null
+            },
+            "built": {
+              "0": {
+                "explanation": "‘한순간의 물살 지도’는 같은 프레임에서 씨알이 읽은 목표 방향을 청록색으로, 실제로 움직인 방향을 흰색으로 보여 줍니다. 화면 곳곳을 가리켜 보세요. 가까운 청록 화살표끼리는 나란하지만 먼 곳끼리는 갈린다면 지역마다 다른 물살이 원인이라는 증거이고, 청록 화살표는 나란한데 흰 화살표만 갈린다면 이 가설의 근거는 약합니다.",
+                "edits": [
+                  {
+                    "target": "setup",
+                    "code": "function setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  frameRate(60);\n  noiseDetail(3, 0.48);\n  for (let i = 0; i < COUNT; i++) {\n    const s = new Seed();\n    seeds.push(s);\n    afterglow(s, false);\n  }\n  const lens = window.lensV3;\n  if (lens) {\n    lens.setTools([{ id: 'inspect', name: '한순간의 물살 지도', hint: '화면 곳곳을 가리켜 주변 씨알의 청록 목표 방향과 흰 실제 이동 방향을 비교하세요.', node_ids: ['drift', 'seed'] }]);\n    lens.capture = () => ({});\n    lens.restore = () => {};\n  }\n}"
+                  },
+                  {
+                    "target": "drift",
+                    "code": "function drift(s, dt) {\n  const target = flowAngle(s.x, s.y, clock);\n  const sample = driftMapLive ? { s, x: s.x, y: s.y, target } : null;\n  const delta = target - s.angle;\n  s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-2.3 * dt));\n  s.x += Math.cos(s.angle) * s.speed * dt;\n  s.y += Math.sin(s.angle) * s.speed * dt;\n  if (sample) {\n    sample.angle = dt > 0 ? Math.atan2(s.y - sample.y, s.x - sample.x) : null;\n    driftMapSamples.push(sample);\n  }\n  const wrapped = s.x < 0 || s.x >= width || s.y < 0 || s.y >= height;\n  if (wrapped) {\n    s.x = (s.x + width) % width;\n    s.y = (s.y + height) % height;\n  }\n  return wrapped;\n}"
+                  },
+                  {
+                    "target": "draw",
+                    "code": "function draw() {\n  const dt = Math.min(deltaTime / 1000, 0.04);\n  clock += dt;\n  driftMapLive = !!window.lensV3?.overlay;\n  driftMapSamples.length = 0;\n  background(7, 14, 34);\n  for (const s of seeds) afterglow(s, drift(s, dt));\n  renderAfterglow();\n  for (const s of seeds) s.render();\n  if (driftMapLive) drawDriftMap();\n}"
+                  }
+                ],
+                "added_code": "let driftMapLive = false;\nconst driftMapSamples = [];\n\nfunction driftMapArrow(x, y, a, len) {\n  push();\n  translate(x, y);\n  rotate(a);\n  line(0, 0, len, 0);\n  line(len, 0, len - 4, -2.6);\n  line(len, 0, len - 4, 2.6);\n  pop();\n}\n\nfunction drawDriftMap() {\n  const mx = mouseX, my = mouseY, r = 58;\n  const hover = mx >= 0 && mx < width && my >= 0 && my < height;\n  const near = p => hover && (p.x - mx) ** 2 + (p.y - my) ** 2 < r * r;\n  // One real reading per occupied cell for context; all readings under the pointer.\n  const cells = new Map();\n  const local = [];\n  for (const p of driftMapSamples) {\n    if (near(p)) { local.push(p); continue; }\n    const cx = floor(p.x / 48), cy = floor(p.y / 48);\n    const key = cx + ',' + cy;\n    const d = (p.x - (cx + 0.5) * 48) ** 2 + (p.y - (cy + 0.5) * 48) ** 2;\n    if (!cells.has(key) || d < cells.get(key).d) cells.set(key, { p, d });\n  }\n  push();\n  noFill();\n  if (hover) {\n    stroke(142, 219, 208, 120);\n    strokeWeight(1);\n    circle(mx, my, r * 2);\n  }\n  const arrows = (p, bright) => {\n    strokeWeight(bright ? 1.6 : 1);\n    stroke(79, 238, 207, bright ? 250 : hover ? 90 : 155);\n    driftMapArrow(p.x, p.y, p.target, 23);\n    if (p.angle !== null) {\n      stroke(255, 255, 255, bright ? 250 : hover ? 100 : 185);\n      driftMapArrow(p.x, p.y, p.angle, 12);\n    }\n    if (bright) {\n      strokeWeight(1);\n      stroke(255, 255, 255, 210);\n      circle(p.s.x, p.s.y, p.s.size + 5);\n    }\n  };\n  for (const { p } of cells.values()) arrows(p, false);\n  for (const p of local) arrows(p, true);\n  noStroke();\n  fill(7, 14, 34, 234);\n  rect(12, 12, 330, 68, 7);\n  textSize(12);\n  textAlign(LEFT, CENTER);\n  fill(79, 238, 207);\n  text('청록  목표 방향 · 엇갈리는 물결 [drift]', 23, 27);\n  fill(255);\n  text('흰색  이번 프레임의 이동 방향 · 씨알 [seed]', 23, 46);\n  fill(166, 194, 207);\n  text('화살표 길이는 구분용 · ' + (hover ? '주변 씨알 ' + local.length + '개' : '가리킨 곳의 씨알을 강조'), 23, 65);\n  pop();\n}",
+                "code": "const COUNT = 820;\nconst TAIL = 17;\nconst TAU = Math.PI * 2;\nlet seeds = [];\nlet clock = 0;\n\nlet driftMapLive = false;\nconst driftMapSamples = [];\n\nfunction driftMapArrow(x, y, a, len) {\n  push();\n  translate(x, y);\n  rotate(a);\n  line(0, 0, len, 0);\n  line(len, 0, len - 4, -2.6);\n  line(len, 0, len - 4, 2.6);\n  pop();\n}\n\nfunction drawDriftMap() {\n  const mx = mouseX, my = mouseY, r = 58;\n  const hover = mx >= 0 && mx < width && my >= 0 && my < height;\n  const near = p => hover && (p.x - mx) ** 2 + (p.y - my) ** 2 < r * r;\n  // One real reading per occupied cell for context; all readings under the pointer.\n  const cells = new Map();\n  const local = [];\n  for (const p of driftMapSamples) {\n    if (near(p)) { local.push(p); continue; }\n    const cx = floor(p.x / 48), cy = floor(p.y / 48);\n    const key = cx + ',' + cy;\n    const d = (p.x - (cx + 0.5) * 48) ** 2 + (p.y - (cy + 0.5) * 48) ** 2;\n    if (!cells.has(key) || d < cells.get(key).d) cells.set(key, { p, d });\n  }\n  push();\n  noFill();\n  if (hover) {\n    stroke(142, 219, 208, 120);\n    strokeWeight(1);\n    circle(mx, my, r * 2);\n  }\n  const arrows = (p, bright) => {\n    strokeWeight(bright ? 1.6 : 1);\n    stroke(79, 238, 207, bright ? 250 : hover ? 90 : 155);\n    driftMapArrow(p.x, p.y, p.target, 23);\n    if (p.angle !== null) {\n      stroke(255, 255, 255, bright ? 250 : hover ? 100 : 185);\n      driftMapArrow(p.x, p.y, p.angle, 12);\n    }\n    if (bright) {\n      strokeWeight(1);\n      stroke(255, 255, 255, 210);\n      circle(p.s.x, p.s.y, p.s.size + 5);\n    }\n  };\n  for (const { p } of cells.values()) arrows(p, false);\n  for (const p of local) arrows(p, true);\n  noStroke();\n  fill(7, 14, 34, 234);\n  rect(12, 12, 330, 68, 7);\n  textSize(12);\n  textAlign(LEFT, CENTER);\n  fill(79, 238, 207);\n  text('청록  목표 방향 · 엇갈리는 물결 [drift]', 23, 27);\n  fill(255);\n  text('흰색  이번 프레임의 이동 방향 · 씨알 [seed]', 23, 46);\n  fill(166, 194, 207);\n  text('화살표 길이는 구분용 · ' + (hover ? '주변 씨알 ' + local.length + '개' : '가리킨 곳의 씨알을 강조'), 23, 65);\n  pop();\n}\n\n// [seed] 씨알\nclass Seed {\n  constructor() {\n    this.x = random(width);\n    this.y = random(height);\n    this.angle = flowAngle(this.x, this.y, 0) + random(-0.6, 0.6);\n    this.speed = random(28, 84);\n    this.size = random(2, 5);\n    this.light = random(155, 240);\n    this.tx = new Float32Array(TAIL);\n    this.ty = new Float32Array(TAIL);\n    this.head = 0;\n    this.length = 0;\n  }\n  render() {\n    const a = this.angle;\n    const dx = Math.cos(a), dy = Math.sin(a);\n    const l = this.size * 0.5, w = l * 0.69;\n    noStroke();\n    fill(158, 241, 221, this.light);\n    drawingContext.beginPath();\n    drawingContext.ellipse(this.x, this.y, l, w, Math.atan2(dy, dx), 0, TAU);\n    drawingContext.fill();\n  }\n}\n\n// [drift] 엇갈리는 물결\nfunction flowAngle(x, y, t) {\n  const broad = noise(x * 0.0028 + 12, y * 0.0028 + 20, t * 0.095);\n  const fine = noise(x * 0.006 - 0.09 * t + 40, y * 0.006 + 60, t * 0.135 + 10);\n  return (broad - 0.5) * 9.5 + (fine - 0.5) * 2.5 + 0.55 * t;\n}\n\nfunction drift(s, dt) {\n  const target = flowAngle(s.x, s.y, clock);\n  const sample = driftMapLive ? { s, x: s.x, y: s.y, target } : null;\n  const delta = target - s.angle;\n  s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-2.3 * dt));\n  s.x += Math.cos(s.angle) * s.speed * dt;\n  s.y += Math.sin(s.angle) * s.speed * dt;\n  if (sample) {\n    sample.angle = dt > 0 ? Math.atan2(s.y - sample.y, s.x - sample.x) : null;\n    driftMapSamples.push(sample);\n  }\n  const wrapped = s.x < 0 || s.x >= width || s.y < 0 || s.y >= height;\n  if (wrapped) {\n    s.x = (s.x + width) % width;\n    s.y = (s.y + height) % height;\n  }\n  return wrapped;\n}\n\n// [afterglow] 물살의 잔광\nfunction afterglow(s, wrapped) {\n  if (wrapped) s.length = 0;\n  s.head = (s.head + 1) % TAIL;\n  s.tx[s.head] = s.x;\n  s.ty[s.head] = s.y;\n  s.length = Math.min(s.length + 1, TAIL);\n}\n\nfunction renderAfterglow() {\n  noFill();\n  strokeCap(ROUND);\n  // Draw by age so all faint segments sit beneath the brighter tips.\n  for (let age = TAIL - 1; age >= 1; age--) {\n    const f = (TAIL - age) / (TAIL - 1);\n    stroke(94, 217, 191, 3 + 67 * f * f);\n    strokeWeight(0.55 + 0.95 * f);\n    beginShape(LINES);\n    for (const s of seeds) {\n      if (s.length <= age) continue;\n      const i = (s.head - age + TAIL) % TAIL;\n      const j = (i + 1) % TAIL;\n      vertex(s.tx[i], s.ty[i]);\n      vertex(s.tx[j], s.ty[j]);\n    }\n    endShape();\n  }\n}\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  frameRate(60);\n  noiseDetail(3, 0.48);\n  for (let i = 0; i < COUNT; i++) {\n    const s = new Seed();\n    seeds.push(s);\n    afterglow(s, false);\n  }\n  const lens = window.lensV3;\n  if (lens) {\n    lens.setTools([{ id: 'inspect', name: '한순간의 물살 지도', hint: '화면 곳곳을 가리켜 주변 씨알의 청록 목표 방향과 흰 실제 이동 방향을 비교하세요.', node_ids: ['drift', 'seed'] }]);\n    lens.capture = () => ({});\n    lens.restore = () => {};\n  }\n}\n\nfunction draw() {\n  const dt = Math.min(deltaTime / 1000, 0.04);\n  clock += dt;\n  driftMapLive = !!window.lensV3?.overlay;\n  driftMapSamples.length = 0;\n  background(7, 14, 34);\n  for (const s of seeds) afterglow(s, drift(s, dt));\n  renderAfterglow();\n  for (const s of seeds) s.render();\n  if (driftMapLive) drawDriftMap();\n}\n",
+                "startState": null
+              },
+              "1": {
+                "explanation": "Inspect에서 밝은 청록 화살표는 현재 물살의 목표 방향, 흐린 화살표는 같은 자리에서 지난 3초 동안 실제로 읽은 방향, 노란 점선은 지금 공통 회전만 뺐을 때의 방향입니다. 멀리 떨어진 지점에서도 점선에서 실선으로 같은 만큼 돌아가는 차이가 보이면 공통 회전의 영향이고, 점선끼리도 방향이 크게 다르면 위치마다 다른 물살도 영향을 주고 있는 것입니다. 지점에 마우스를 올리면 근처 씨알의 실제 이동 방향을 흰 화살표로 볼 수 있어, 목표 방향과 씨알이 따라가는 방향을 구분할 수 있습니다.",
+                "edits": [
+                  {
+                    "target": "flowAngle",
+                    "code": "function flowAngle(x, y, t) {\n  return rotationLocalAngle(x, y, t) + rotationSharedAngle(t);\n}"
+                  },
+                  {
+                    "target": "setup",
+                    "code": "function setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  frameRate(60);\n  noiseDetail(3, 0.48);\n  for (let i = 0; i < COUNT; i++) {\n    const s = new Seed();\n    seeds.push(s);\n    afterglow(s, false);\n  }\n  for (const y of [175, 390, 605]) {\n    for (const x of [145, 400, 655]) rotationSites.push({ x, y, past: [] });\n  }\n  const api = window.lensV3;\n  api?.setTools([{ id: 'inspect', name: 'Inspect · 시간을 따라 도는 화살표', hint: '고정 지점에 마우스를 올려 물살의 목표 방향과 씨알의 실제 이동을 비교하세요.', node_ids: ['drift', 'seed'] }]);\n  if (api) {\n    api.capture = () => ({});\n    api.restore = () => {};\n  }\n}"
+                  },
+                  {
+                    "target": "draw",
+                    "code": "function draw() {\n  const dt = Math.min(deltaTime / 1000, 0.04);\n  clock += dt;\n  background(7, 14, 34);\n  for (const s of seeds) afterglow(s, drift(s, dt));\n  renderAfterglow();\n  for (const s of seeds) s.render();\n  rotationRecord();\n  if (window.lensV3?.overlay) rotationInspect();\n}"
+                  }
+                ],
+                "added_code": "// [drift] 엇갈리는 물결 — 공통 회전과 고정 지점 관측\nconst rotationSites = [];\nlet rotationLastSample = -Infinity;\n\nfunction rotationLocalAngle(x, y, t) {\n  const broad = noise(x * 0.0028 + 12, y * 0.0028 + 20, t * 0.095);\n  const fine = noise(x * 0.006 - 0.09 * t + 40, y * 0.006 + 60, t * 0.135 + 10);\n  return (broad - 0.5) * 9.5 + (fine - 0.5) * 2.5;\n}\n\nfunction rotationSharedAngle(t) {\n  return 0.55 * t;\n}\n\nfunction rotationRecord() {\n  if (clock - rotationLastSample < 0.33) return;\n  rotationLastSample = clock;\n  for (const p of rotationSites) {\n    p.past.push({ t: clock, a: flowAngle(p.x, p.y, clock) });\n    while (p.past.length && p.past[0].t < clock - 3) p.past.shift();\n  }\n}\n\nfunction rotationArrow(x, y, a, len, rgb, alpha, dashed, weight) {\n  const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;\n  const tip = Math.min(7, len * 0.3);\n  stroke(...rgb, alpha);\n  strokeWeight(weight);\n  drawingContext.setLineDash(dashed ? [4, 4] : []);\n  line(x, y, ex, ey);\n  drawingContext.setLineDash([]);\n  for (const b of [a - 0.5, a + 0.5]) line(ex, ey, ex - Math.cos(b) * tip, ey - Math.sin(b) * tip);\n}\n\nfunction rotationInspect() {\n  const teal = [107, 246, 218], gold = [255, 204, 114], white = [246, 248, 255];\n  const hovered = rotationSites.find(p => Math.hypot(mouseX - p.x, mouseY - p.y) <= 64);\n  push();\n  strokeCap(ROUND);\n  if (hovered) {\n    noFill();\n    stroke(246, 248, 255, 85);\n    strokeWeight(1);\n    circle(hovered.x, hovered.y, 128);\n    for (const s of seeds) {\n      if (Math.hypot(s.x - hovered.x, s.y - hovered.y) <= 64) {\n        rotationArrow(s.x, s.y, s.angle, s.speed * 0.30, white, 210, false, 1.3);\n      }\n    }\n  }\n  for (const p of rotationSites) {\n    for (const h of p.past) {\n      const age = clock - h.t;\n      if (age > 3 || age < 0.08) continue;\n      rotationArrow(p.x, p.y, h.a, 51, teal, 32 + 92 * (1 - age / 3), false, 1);\n    }\n    rotationArrow(p.x, p.y, flowAngle(p.x, p.y, clock), 58, teal, 255, false, 2.6);\n    rotationArrow(p.x, p.y, rotationLocalAngle(p.x, p.y, clock), 74, gold, 245, true, 1.7);\n    noStroke();\n    fill(...teal);\n    circle(p.x, p.y, p === hovered ? 9 : 5);\n  }\n  noStroke();\n  fill(7, 14, 34, 238);\n  rect(16, 16, 768, 99, 8);\n  textAlign(LEFT, TOP);\n  textSize(14);\n  fill(...teal);\n  text('[drift] 엇갈리는 물결   밝은 실선: 현재 목표   ·   흐린 실선: 최근 3초 (오래될수록 흐림)', 30, 27);\n  const sharedDeg = rotationSharedAngle(clock) * 180 / Math.PI;\n  fill(...gold);\n  text(`노란 점선: 공통 회전 제외   ·   시작 이후 +${sharedDeg.toFixed(1)}°   (초당 시계 방향 31.5°)`, 30, 54);\n  fill(...white);\n  text(hovered ? '[seed] 씨알   흰 화살표: 실제 이동 방향 (빠를수록 길게)' : '[seed] 고정 지점에 마우스를 올리면 주변 씨알의 실제 이동이 보입니다.', 30, 81);\n  pop();\n}",
+                "code": "const COUNT = 820;\nconst TAIL = 17;\nconst TAU = Math.PI * 2;\nlet seeds = [];\nlet clock = 0;\n\n// [drift] 엇갈리는 물결 — 공통 회전과 고정 지점 관측\nconst rotationSites = [];\nlet rotationLastSample = -Infinity;\n\nfunction rotationLocalAngle(x, y, t) {\n  const broad = noise(x * 0.0028 + 12, y * 0.0028 + 20, t * 0.095);\n  const fine = noise(x * 0.006 - 0.09 * t + 40, y * 0.006 + 60, t * 0.135 + 10);\n  return (broad - 0.5) * 9.5 + (fine - 0.5) * 2.5;\n}\n\nfunction rotationSharedAngle(t) {\n  return 0.55 * t;\n}\n\nfunction rotationRecord() {\n  if (clock - rotationLastSample < 0.33) return;\n  rotationLastSample = clock;\n  for (const p of rotationSites) {\n    p.past.push({ t: clock, a: flowAngle(p.x, p.y, clock) });\n    while (p.past.length && p.past[0].t < clock - 3) p.past.shift();\n  }\n}\n\nfunction rotationArrow(x, y, a, len, rgb, alpha, dashed, weight) {\n  const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;\n  const tip = Math.min(7, len * 0.3);\n  stroke(...rgb, alpha);\n  strokeWeight(weight);\n  drawingContext.setLineDash(dashed ? [4, 4] : []);\n  line(x, y, ex, ey);\n  drawingContext.setLineDash([]);\n  for (const b of [a - 0.5, a + 0.5]) line(ex, ey, ex - Math.cos(b) * tip, ey - Math.sin(b) * tip);\n}\n\nfunction rotationInspect() {\n  const teal = [107, 246, 218], gold = [255, 204, 114], white = [246, 248, 255];\n  const hovered = rotationSites.find(p => Math.hypot(mouseX - p.x, mouseY - p.y) <= 64);\n  push();\n  strokeCap(ROUND);\n  if (hovered) {\n    noFill();\n    stroke(246, 248, 255, 85);\n    strokeWeight(1);\n    circle(hovered.x, hovered.y, 128);\n    for (const s of seeds) {\n      if (Math.hypot(s.x - hovered.x, s.y - hovered.y) <= 64) {\n        rotationArrow(s.x, s.y, s.angle, s.speed * 0.30, white, 210, false, 1.3);\n      }\n    }\n  }\n  for (const p of rotationSites) {\n    for (const h of p.past) {\n      const age = clock - h.t;\n      if (age > 3 || age < 0.08) continue;\n      rotationArrow(p.x, p.y, h.a, 51, teal, 32 + 92 * (1 - age / 3), false, 1);\n    }\n    rotationArrow(p.x, p.y, flowAngle(p.x, p.y, clock), 58, teal, 255, false, 2.6);\n    rotationArrow(p.x, p.y, rotationLocalAngle(p.x, p.y, clock), 74, gold, 245, true, 1.7);\n    noStroke();\n    fill(...teal);\n    circle(p.x, p.y, p === hovered ? 9 : 5);\n  }\n  noStroke();\n  fill(7, 14, 34, 238);\n  rect(16, 16, 768, 99, 8);\n  textAlign(LEFT, TOP);\n  textSize(14);\n  fill(...teal);\n  text('[drift] 엇갈리는 물결   밝은 실선: 현재 목표   ·   흐린 실선: 최근 3초 (오래될수록 흐림)', 30, 27);\n  const sharedDeg = rotationSharedAngle(clock) * 180 / Math.PI;\n  fill(...gold);\n  text(`노란 점선: 공통 회전 제외   ·   시작 이후 +${sharedDeg.toFixed(1)}°   (초당 시계 방향 31.5°)`, 30, 54);\n  fill(...white);\n  text(hovered ? '[seed] 씨알   흰 화살표: 실제 이동 방향 (빠를수록 길게)' : '[seed] 고정 지점에 마우스를 올리면 주변 씨알의 실제 이동이 보입니다.', 30, 81);\n  pop();\n}\n\n// [seed] 씨알\nclass Seed {\n  constructor() {\n    this.x = random(width);\n    this.y = random(height);\n    this.angle = flowAngle(this.x, this.y, 0) + random(-0.6, 0.6);\n    this.speed = random(28, 84);\n    this.size = random(2, 5);\n    this.light = random(155, 240);\n    this.tx = new Float32Array(TAIL);\n    this.ty = new Float32Array(TAIL);\n    this.head = 0;\n    this.length = 0;\n  }\n  render() {\n    const a = this.angle;\n    const dx = Math.cos(a), dy = Math.sin(a);\n    const l = this.size * 0.5, w = l * 0.69;\n    noStroke();\n    fill(158, 241, 221, this.light);\n    drawingContext.beginPath();\n    drawingContext.ellipse(this.x, this.y, l, w, Math.atan2(dy, dx), 0, TAU);\n    drawingContext.fill();\n  }\n}\n\n// [drift] 엇갈리는 물결\nfunction flowAngle(x, y, t) {\n  return rotationLocalAngle(x, y, t) + rotationSharedAngle(t);\n}\n\nfunction drift(s, dt) {\n  const delta = flowAngle(s.x, s.y, clock) - s.angle;\n  s.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-2.3 * dt));\n  s.x += Math.cos(s.angle) * s.speed * dt;\n  s.y += Math.sin(s.angle) * s.speed * dt;\n  const wrapped = s.x < 0 || s.x >= width || s.y < 0 || s.y >= height;\n  if (wrapped) {\n    s.x = (s.x + width) % width;\n    s.y = (s.y + height) % height;\n  }\n  return wrapped;\n}\n\n// [afterglow] 물살의 잔광\nfunction afterglow(s, wrapped) {\n  if (wrapped) s.length = 0;\n  s.head = (s.head + 1) % TAIL;\n  s.tx[s.head] = s.x;\n  s.ty[s.head] = s.y;\n  s.length = Math.min(s.length + 1, TAIL);\n}\n\nfunction renderAfterglow() {\n  noFill();\n  strokeCap(ROUND);\n  // Draw by age so all faint segments sit beneath the brighter tips.\n  for (let age = TAIL - 1; age >= 1; age--) {\n    const f = (TAIL - age) / (TAIL - 1);\n    stroke(94, 217, 191, 3 + 67 * f * f);\n    strokeWeight(0.55 + 0.95 * f);\n    beginShape(LINES);\n    for (const s of seeds) {\n      if (s.length <= age) continue;\n      const i = (s.head - age + TAIL) % TAIL;\n      const j = (i + 1) % TAIL;\n      vertex(s.tx[i], s.ty[i]);\n      vertex(s.tx[j], s.ty[j]);\n    }\n    endShape();\n  }\n}\n\nfunction setup() {\n  createCanvas(800, 800);\n  pixelDensity(1);\n  frameRate(60);\n  noiseDetail(3, 0.48);\n  for (let i = 0; i < COUNT; i++) {\n    const s = new Seed();\n    seeds.push(s);\n    afterglow(s, false);\n  }\n  for (const y of [175, 390, 605]) {\n    for (const x of [145, 400, 655]) rotationSites.push({ x, y, past: [] });\n  }\n  const api = window.lensV3;\n  api?.setTools([{ id: 'inspect', name: 'Inspect · 시간을 따라 도는 화살표', hint: '고정 지점에 마우스를 올려 물살의 목표 방향과 씨알의 실제 이동을 비교하세요.', node_ids: ['drift', 'seed'] }]);\n  if (api) {\n    api.capture = () => ({});\n    api.restore = () => {};\n  }\n}\n\nfunction draw() {\n  const dt = Math.min(deltaTime / 1000, 0.04);\n  clock += dt;\n  background(7, 14, 34);\n  for (const s of seeds) afterglow(s, drift(s, dt));\n  renderAfterglow();\n  for (const s of seeds) s.render();\n  rotationRecord();\n  if (window.lensV3?.overlay) rotationInspect();\n}\n",
+                "startState": null
+              }
+            },
+            "source": "artwork"
+          }
+        }
+      },
+      "active": 0
+    }
+  }
+}

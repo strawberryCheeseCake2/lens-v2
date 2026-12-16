@@ -15,14 +15,14 @@ canvas{display:block}
 <script>
 (function(){
   var token=${JSON.stringify(token)};
-  function report(msg){ try{ parent.postMessage({__dorin:token,message:String(msg)},'*'); }catch(e){} }
+  function report(msg){ try{ parent.postMessage({__lensV3:token,message:String(msg)},'*'); }catch(e){} }
   window.addEventListener('error',function(e){ report((e.message||'Error')+(e.lineno?' (line '+e.lineno+')':'')); });
   window.addEventListener('unhandledrejection',function(e){ report('Unhandled promise rejection: '+(e.reason&&e.reason.message||e.reason)); });
   // The canvas size goes to the parent (annotation layers line up with it), and a frame image on request.
   var sent='';
   window.addEventListener('message',function(e){
-    var m=e.data; if(!m||m.__dorinSnapIn!==token) return;
-    var c=document.querySelector('canvas'), reply={__dorinSnap:token,id:m.id};
+    var m=e.data; if(!m||m.__lensV3SnapIn!==token) return;
+    var c=document.querySelector('canvas'), reply={__lensV3Snap:token,id:m.id};
     try{ if(!c) throw new Error('no canvas yet'); reply.url=c.toDataURL('image/png'); reply.w=window.width; reply.h=window.height; }
     catch(err){ reply.error=String((err&&err.message)||err); }
     parent.postMessage(reply,'*');
@@ -31,7 +31,7 @@ canvas{display:block}
     var c=document.querySelector('canvas');
     if(c && typeof window.width==='number' && window.width>0 && window.height>0){
       var key=window.width+'x'+window.height;
-      if(key!==sent){ sent=key; try{ parent.postMessage({__dorinSize:token,w:window.width,h:window.height},'*'); }catch(e){} }
+      if(key!==sent){ sent=key; try{ parent.postMessage({__lensV3Size:token,w:window.width,h:window.height},'*'); }catch(e){} }
       var s=Math.min(innerWidth/window.width, innerHeight/window.height);
       var w=Math.floor(window.width*s)+'px', h=Math.floor(window.height*s)+'px';
       if(c.style.width!==w) c.style.width=w;
@@ -61,8 +61,8 @@ export function useFrameSnap(token, frame, onSize, snapRef) {
     const handler = (e) => {
       const m = e.data;
       if (!m) return;
-      if (m.__dorinSize === token) sizeHandler.current?.(m.w, m.h);
-      if (m.__dorinSnap === token && pending.has(m.id)) pending.get(m.id)(m.error ? { error: m.error } : { url: m.url, w: m.w, h: m.h });
+      if (m.__lensV3Size === token) sizeHandler.current?.(m.w, m.h);
+      if (m.__lensV3Snap === token && pending.has(m.id)) pending.get(m.id)(m.error ? { error: m.error } : { url: m.url, w: m.w, h: m.h });
     };
     window.addEventListener('message', handler);
     if (snapRef)
@@ -76,7 +76,7 @@ export function useFrameSnap(token, frame, onSize, snapRef) {
             resolve(r);
           }
           pending.set(id, done);
-          frame.current?.contentWindow?.postMessage({ __dorinSnapIn: token, id }, '*');
+          frame.current?.contentWindow?.postMessage({ __lensV3SnapIn: token, id }, '*');
         });
     return () => {
       window.removeEventListener('message', handler);
@@ -94,7 +94,7 @@ export default function SketchFrame({ code, onError, onSize, snapRef, background
   useEffect(() => {
     if (!onError) return;
     const handler = (e) => {
-      if (e.data && e.data.__dorin === token) onError(e.data.message);
+      if (e.data && e.data.__lensV3 === token) onError(e.data.message);
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);

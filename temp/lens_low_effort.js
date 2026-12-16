@@ -55,7 +55,7 @@ function currentLensStamp(x, y, heading, rubbing) {
 }
 
 function currentLensSetup(elt) {
-  const api = window.dorinLens;
+  const api = window.lensV3;
   if (!api) return;
   api.setTools([
     {id:'inspect', name:'지나가는 물살', hint:'물결을 가리켜 실제 이동과 원래 물살을 비교해 보세요.', node_ids:['bank_bend']},
@@ -67,13 +67,13 @@ function currentLensSetup(elt) {
     for (let k=0;k<clX.length;k++) if (clX[k] || clY[k]) cells.push([k,+clX[k].toFixed(3),+clY[k].toFixed(3)]);
     return {local_current: {rule:cells.length?'direction_field':'original', spacing:CL_CELL, cells}};
   };
-  const tool = () => window.dorinLens?.tool || 'inspect';
-  const on = () => window.dorinLens?.overlay;
+  const tool = () => window.lensV3?.tool || 'inspect';
+  const on = () => window.lensV3?.overlay;
   const point = e => { const b = elt.getBoundingClientRect(); return {x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height}; };
   const inside = p => p && p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height;
-  const clear = () => { clStroke = null; clFocus = false; window.dorinLens?.focus([]); };
-  window.addEventListener('dorinlens:tool', clear);
-  window.addEventListener('dorinlens:overlay', clear);
+  const clear = () => { clStroke = null; clFocus = false; window.lensV3?.focus([]); };
+  window.addEventListener('lensv3:tool', clear);
+  window.addEventListener('lensv3:overlay', clear);
   elt.style.touchAction = 'none';
   elt.addEventListener('pointerdown', e => {
     if (!on() || e.button !== 0 || clStroke) return;
@@ -115,10 +115,10 @@ function currentLensArrow(ctx,x,y,dx,dy,color,dashed=false) {
 }
 
 function currentLensDraw(ctx) {
-  const tool = window.dorinLens?.tool || 'inspect';
+  const tool = window.lensV3?.tool || 'inspect';
   const p = clPoint && clPoint.x>=0 && clPoint.x<=800 && clPoint.y>=0 && clPoint.y<=800 ? clPoint : null;
   const focus = Boolean(p && tool !== 'inspect');
-  if (focus !== clFocus) { window.dorinLens?.focus(focus ? ['bank_bend'] : []); clFocus = focus; }
+  if (focus !== clFocus) { window.lensV3?.focus(focus ? ['bank_bend'] : []); clFocus = focus; }
   ctx.save();
   ctx.lineWidth=1.25;
   if (tool === 'inspect') {
@@ -183,7 +183,7 @@ function draw() {
   ctx.fillRect(0, 0, width, height);
   waterMemory(ctx, braid.grains);
   braid.paint(ctx);
-  if (window.dorinLens?.overlay) currentLensDraw(ctx);
+  if (window.lensV3?.overlay) currentLensDraw(ctx);
 }
 
 function stepWater() {

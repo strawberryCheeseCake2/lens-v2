@@ -124,6 +124,7 @@ export async function buildAnnotation(snap, marks, size, on = 'the artwork') {
     ctx.fillStyle = '#f4f3ef';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
+  if (!marks.length) return frame ? { size: [w, h], marks, notes: `Attached: the current frame of ${on}.`, images: [frame] } : null;
   ctx.save();
   ctx.scale(k, k);
   drawMarks(ctx, marks, { label: true });
