@@ -21,6 +21,7 @@ import {
   sameAssembly,
   findMaterial,
   addPaletteMaterial,
+  revisePaletteMaterial,
   resolvePreset,
   applyAlternative,
   structureForLLM,
@@ -269,7 +270,7 @@ export default function App() {
 
   const drawNewPaletteThumbnails = useEffectEvent(() => {
     for (const node of [...plan.palette.entities, ...plan.palette.behaviors]) {
-      // Null marks a new prompt-created card awaiting its first thumbnail, even off the canvas.
+      // Null marks a prompt-created or revised card awaiting a thumbnail, even off the canvas.
       if (node.thumbnail_code === null && !thumbnailRequests.current.has(node.id)) {
         drawThumbnail(plan, node.id);
       }
@@ -281,20 +282,32 @@ export default function App() {
 
   // Completes a material from what the artist wrote (name, short description): returns the fields of its type (entity: name,
   // description, appearance; behavior: name, tags, description, mechanism), which the Inspector writes into the material.
-  const designMaterial = async (id, node, type, meta = {}) => {
+  const designMaterial = async (id, node, type, meta = {}, revisionPrompt = '') => {
     if (!preset) return null;
     setError(null);
     try {
       return await runJob(
         `${type}_design`,
-        `${type === 'entity' ? 'Entity' : 'Behavior'}: ${(node.name || node.description || id).slice(0, 30)}`,
-        { prompt, structure: structureForLLM(resolved), code: outputs[pid]?.code || 'none (not generated yet)', node: stripNode(node), node_type: type },
+        `${revisionPrompt ? 'Revise' : type === 'entity' ? 'Entity' : 'Behavior'}: ${(node.name || node.description || id).slice(0, 30)}`,
+        { prompt, structure: structureForLLM(resolved), code: outputs[pid]?.code || 'none (not generated yet)', node: stripNode(node), node_type: type, revision: revisionPrompt },
         { id, presetId: pid, ...meta }
       );
     } catch (e) {
       fail(e);
       return null;
     }
+  };
+
+  const reviseMaterial = async (node, type, request) => {
+    const revision = planRevision.current;
+    const result = await designMaterial(node.id, node, type, { reviseMaterial: true }, request);
+    if (!result || planRevision.current !== revision) return false;
+    // A thumbnail already drawing from the pre-edit fields must not overwrite the new one.
+    if (Object.keys(result).some((field) => field !== 'name' && JSON.stringify(result[field]) !== JSON.stringify(node[field]))) {
+      thumbnailRequests.current.delete(node.id);
+    }
+    setPlan((pl) => revisePaletteMaterial(pl, node, type, result));
+    return true;
   };
 
   const createPaletteMaterial = async (type, description) => {
@@ -1019,6 +1032,9 @@ export default function App() {
   };
 
   const deleteMaterial = (id) => {
+    for (const job of running) {
+      if (job.meta.id === id && job.meta.reviseMaterial) job.controller.abort();
+    }
     setPlan((pl) => ({
       ...pl,
       palette: {
@@ -1381,7 +1397,8 @@ export default function App() {
                 onSetKind={setKind}
                 onRedraw={redraw}
                 onDesignMaterial={designMaterial}
-                designingIds={new Set(running.filter((j) => j.task === 'entity_design' || j.task === 'behavior_design').map((j) => j.meta.id))}
+                onReviseMaterial={reviseMaterial}
+                designJobs={new Map(running.filter((j) => j.task === 'entity_design' || j.task === 'behavior_design').map((j) => [j.meta.id, j]))}
                 onAddToPreset={(id) => addMaterialToPreset(id)}
                 onRemoveFromPreset={(id) => removeNodes([id])}
                 onDeleteMaterial={deleteMaterial}

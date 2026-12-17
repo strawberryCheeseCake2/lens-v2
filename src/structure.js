@@ -115,6 +115,21 @@ export function addPaletteMaterial(plan, type, item) {
   return { ...plan, palette: { ...plan.palette, [key]: [...plan.palette[key], item] } };
 }
 
+export function revisePaletteMaterial(plan, original, type, result) {
+  const key = type === 'entity' ? 'entities' : 'behaviors';
+  const fields = type === 'entity' ? ['name', 'description', 'appearance'] : ['name', 'description', 'tags', 'mechanism'];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const items = plan.palette[key].map((item) => {
+    if (item.id !== original.id) return item;
+    // Keep any manual fields edited after the request started.
+    const changed = fields.filter((field) => same(item[field], original[field]) && !same(item[field], result[field]));
+    if (!changed.length) return item;
+    const patch = Object.fromEntries(changed.map((field) => [field, result[field]]));
+    return { ...item, ...patch, thumbnail_code: changed.some((field) => field !== 'name') ? null : item.thumbnail_code };
+  });
+  return { ...plan, palette: { ...plan.palette, [key]: items } };
+}
+
 export function presetHas(preset, id) {
   return !!preset && (preset.entities.some((e) => e.id === id) || preset.behaviors.some((b) => b.id === id));
 }

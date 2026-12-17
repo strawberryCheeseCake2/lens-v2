@@ -188,6 +188,8 @@ button.ghost { background: transparent; color: var(--muted); }
 /* inspector sections */
 .section { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
 .preset-box { background: #f8f7f4; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.material-revision { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--bg); border-radius: 8px; }
+.material-revision button { align-self: flex-end; }
 .row.spread { justify-content: space-between; }
 .alt-row { display: flex; gap: 8px; align-items: center; }
 .alt-row button:not(.link) { margin-left: auto; padding: 3px 8px; font-size: 12px; }

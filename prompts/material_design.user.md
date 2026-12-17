@@ -7,5 +7,8 @@ Structure (the canvas: what the artist has assembled):
 Current sketch:
 {{code}}
 
-The {{node_type}} to complete (as the artist wrote it):
+The current {{node_type}} (as the artist wrote it):
 {{node}}
+
+Requested revision (if blank, complete the material from the current fields):
+{{revision}}

@@ -14,7 +14,7 @@ const TASKS = {
   generate: { system: 'generate.system.md', user: 'generate.user.md', schema: 'generate.schema.json' },
   repair: { system: 'repair.system.md', user: 'repair.user.md', schema: 'repair.schema.json' },
   check: { system: 'check.system.md', user: 'check.user.md', schema: 'check.schema.json' },
-  // Completes a material the artist added with only a name or a short description (Autocomplete with AI in the Inspector).
+  // Completes or revises a palette material from the Inspector.
   entity_design: { system: 'entity_design.system.md', user: 'material_design.user.md', schema: 'entity_design.schema.json', effort: 'low' },
   behavior_design: { system: 'behavior_design.system.md', user: 'material_design.user.md', schema: 'behavior_design.schema.json', effort: 'low' },
   // Lens: cards for a concern, the lens program for one card, its repair, and applying it back to the nodes.
@@ -77,7 +77,7 @@ export function createApiHandler(env, { logDir } = {}) {
     const spec = TASKS[task];
     const effort = (spec.effort && (setting(`${task.toUpperCase()}_EFFORT`) || spec.effort)) || defaultEffort;
     const system = fill(readPrompt(spec.system), vars);
-    const user = fill(readPrompt(spec.user), vars);
+    const user = fill(readPrompt(spec.user), { revision: '', ...vars });
     const schema = readSchema(spec.schema);
     const started = Date.now();
     const entry = { task, timestamp: new Date().toISOString(), model, reasoning_effort: effort, input_vars: vars, system, user };

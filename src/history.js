@@ -3,7 +3,7 @@
 // Each log carries `app_state` (the whole app right before the call) and `app_meta` (what the call was for).
 // Restoring = that snapshot + the call's result applied the way the app applies it. Logs from before the canvas
 // model (no canvas in their snapshot) cannot be restored.
-import { CANVAS, addPaletteMaterial, normalizePlan } from './structure.js';
+import { CANVAS, addPaletteMaterial, normalizePlan, revisePaletteMaterial } from './structure.js';
 import { applyLensResult, cardIds, renameNodeMarks, savedLensOf, newEditOptions, newInspectionSession, newLensSession, newZoom, normalizeCards, updateBuilt, updateZoom, zoomLevel, stashZoom } from './lens.js';
 
 const ok = (e) => !e.error && e.output != null;
@@ -39,12 +39,15 @@ function fromSnapshot(entry) {
       applyThumbnail(state, meta.id, entry.output.thumbnail_code);
       break;
     case 'entity_design':
-    case 'behavior_design':
+    case 'behavior_design': {
+      const type = entry.task === 'entity_design' ? 'entity' : 'behavior';
       if (meta.createInPalette) {
-        const type = entry.task === 'entity_design' ? 'entity' : 'behavior';
         state.plan = addPaletteMaterial(state.plan, type, { ...entry.input_vars.node, ...entry.output, thumbnail_code: null });
+      } else if (meta.reviseMaterial) {
+        state.plan = revisePaletteMaterial(state.plan, entry.input_vars.node, type, entry.output);
       }
       break;
+    }
     case 'generate':
     case 'repair':
       state.outputs[CANVAS] = entry.output;

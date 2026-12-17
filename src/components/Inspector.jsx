@@ -67,6 +67,30 @@ function ThumbEditor({ item, busy, onApply, onRedraw, note }) {
   );
 }
 
+function MaterialRevision({ type, busy, revising, onRevise }) {
+  const [request, setRequest] = useState('');
+  return (
+    <form className="material-revision" onSubmit={async (event) => {
+      event.preventDefault();
+      if (busy || !request.trim()) return;
+      if (await onRevise(request.trim())) setRequest('');
+    }}>
+      <Field label="Edit with a prompt">
+        <textarea
+          rows={2}
+          placeholder={type === 'entity' ? 'e.g. Make the dots smaller and translucent' : 'e.g. Make the breathing slower and smoother'}
+          value={request}
+          onChange={(event) => setRequest(event.target.value)}
+          disabled={busy}
+        />
+      </Field>
+      <button className="primary small" disabled={busy || !request.trim()}>
+        {revising ? 'Applying…' : '✦ Apply edit'}
+      </button>
+    </form>
+  );
+}
+
 function Overview({ plan, preset, onChangeMeta, onChangePreset, onRenamePreset, onDeletePreset }) {
   return (
     <div className="inspector">
@@ -174,6 +198,7 @@ export default function Inspector(props) {
   const { item, type } = found;
   const isEntity = type === 'entity';
   const inPreset = presetHas(preset, item.id);
+  const designJob = props.designJobs.get(item.id);
 
   // An edit changes the material itself, wherever it is used.
   const shown = item;
@@ -204,11 +229,18 @@ export default function Inspector(props) {
 
       {/* ---- content ---- */}
       <div className="section">
+        <MaterialRevision
+          key={`${type}:${item.id}`}
+          type={type}
+          busy={!!designJob}
+          revising={!!designJob?.meta.reviseMaterial}
+          onRevise={(request) => props.onReviseMaterial(shown, type, request)}
+        />
         <div className="row spread">
           <span />
           <button
             className="small"
-            disabled={!props.onDesignMaterial || props.designingIds?.has(item.id) || !(shown.name.trim() || shown.description.trim())}
+            disabled={!props.onDesignMaterial || !!designJob || !(shown.name.trim() || shown.description.trim())}
             onClick={async () => {
               const r = await props.onDesignMaterial(item.id, shown, type);
               if (!r) return;
@@ -217,7 +249,7 @@ export default function Inspector(props) {
             }}
             title={`Write a name or a short description, then let the AI fill in ${isEntity ? 'description and appearance' : 'tags, description and mechanism'} to fit this artwork`}
           >
-            {props.designingIds?.has(item.id) ? 'Autocompleting…' : '✦ Autocomplete with AI'}
+            {designJob && !designJob.meta.reviseMaterial ? 'Autocompleting…' : '✦ Autocomplete with AI'}
           </button>
         </div>
         <Field label="Name">
