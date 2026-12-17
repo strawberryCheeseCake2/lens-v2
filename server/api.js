@@ -1,4 +1,4 @@
-// Vite plugin that serves /api/* from the dev server.
+// Shared API for Vite development and Vercel Functions.
 // The API key is read here and never reaches the browser.
 import { callLLM } from './llm.js';
 import { readPrompt, readSchema, fill } from './prompts.js';
@@ -64,12 +64,12 @@ const TASKS = {
   lens_apply: { system: 'lens_apply.system.md', user: 'lens_apply.user.md', schema: 'lens_apply.schema.json', effort: 'low', post: finishApply },
 };
 
-export function lensV3Api(env) {
+export function createApiHandler(env, { logDir } = {}) {
   const setting = (name) => env[`LENSV3_${name}`] || env[`LENSV2_${name}`];
   const apiKey = env.OPENAI_API_KEY;
   const model = setting('MODEL') || 'gpt-6.2-sol';
   const defaultEffort = setting('REASONING_EFFORT') || 'medium';
-  const writeLog = createLogger(setting('LOG_DIR') || 'ai-logs');
+  const writeLog = createLogger(logDir || setting('LOG_DIR') || 'ai-logs');
 
   // app: { state, meta } sent by the browser — the app's state right before this call, so the log can restore it.
   // images: data URLs attached to the user message (the lens sends the artwork frame and the artist's annotations).
@@ -89,7 +89,7 @@ export function lensV3Api(env) {
       return writeLog(entry);
     };
     try {
-      if (!apiKey) throw new Error('OPENAI_API_KEY is missing in .env');
+      if (!apiKey) throw new Error('OPENAI_API_KEY is missing from the server environment');
       const out = await callLLM({ apiKey, model, effort, system, user, images, schemaName: task, schema, signal });
       entry.duration_ms = Date.now() - started;
       entry.usage = out.response.usage;
@@ -110,51 +110,57 @@ export function lensV3Api(env) {
     }
   }
 
+  return async function handleApi(req, res, next, url = req.url) {
+    // History: GET /api/logs (summaries) and GET /api/logs/<file> (one entry, for restoring).
+    const logMatch = req.method === 'GET' && url?.match(/^\/api\/logs(?:\/([^/?]+))?(?:\?.*)?$/);
+    if (logMatch) {
+      res.setHeader('Content-Type', 'application/json');
+      try {
+        const body = logMatch[1] ? readLog(writeLog.dir, decodeURIComponent(logMatch[1])) : listLogs(writeLog.dir);
+        res.end(JSON.stringify(body));
+      } catch (err) {
+        res.statusCode = err.code === 'ENOENT' || err.status === 404 ? 404 : 500;
+        res.end(JSON.stringify({ error: err.message }));
+      }
+      return;
+    }
+    const match = url?.match(/^\/api\/(\w+)$/);
+    if (!match || req.method !== 'POST' || !Object.hasOwn(TASKS, match[1])) return next();
+    res.setHeader('Content-Type', 'application/json');
+    // The browser cancelled (closed the connection before we answered): stop the OpenAI request too.
+    const controller = new AbortController();
+    res.on('close', () => {
+      if (!res.writableEnded) controller.abort();
+    });
+    try {
+      const { _state, _meta, _images, ...vars } = await readJson(req);
+      const images = (Array.isArray(_images) ? _images : []).filter((u) => typeof u === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(u));
+      const out = await run(match[1], vars, controller.signal, { state: _state, meta: _meta }, images);
+      res.end(JSON.stringify(out));
+    } catch (err) {
+      if (controller.signal.aborted) {
+        console.log(`[lensV3] /api/${match[1]} cancelled`);
+        return;
+      }
+      console.error(`[lensV3] /api/${match[1]} failed:`, err.message);
+      res.statusCode = 500;
+      res.end(JSON.stringify({ error: err.message, log: err.logFile }));
+    }
+  };
+}
+
+export function lensV3Api(env) {
+  const handleApi = createApiHandler(env);
   return {
     name: 'lensv3-api',
     configureServer(server) {
-      server.middlewares.use(async (req, res, next) => {
-        // History: GET /api/logs (summaries) and GET /api/logs/<file> (one entry, for restoring).
-        const logMatch = req.method === 'GET' && req.url?.match(/^\/api\/logs(?:\/([^/?]+))?(?:\?.*)?$/);
-        if (logMatch) {
-          res.setHeader('Content-Type', 'application/json');
-          try {
-            const body = logMatch[1] ? readLog(writeLog.dir, decodeURIComponent(logMatch[1])) : listLogs(writeLog.dir);
-            res.end(JSON.stringify(body));
-          } catch (err) {
-            res.statusCode = err.code === 'ENOENT' || err.status === 404 ? 404 : 500;
-            res.end(JSON.stringify({ error: err.message }));
-          }
-          return;
-        }
-        const match = req.url?.match(/^\/api\/(\w+)$/);
-        if (!match || req.method !== 'POST' || !TASKS[match[1]]) return next();
-        res.setHeader('Content-Type', 'application/json');
-        // The browser cancelled (closed the connection before we answered): stop the OpenAI request too.
-        const controller = new AbortController();
-        res.on('close', () => {
-          if (!res.writableEnded) controller.abort();
-        });
-        try {
-          const { _state, _meta, _images, ...vars } = await readJson(req);
-          const images = (Array.isArray(_images) ? _images : []).filter((u) => typeof u === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(u));
-          const out = await run(match[1], vars, controller.signal, { state: _state, meta: _meta }, images);
-          res.end(JSON.stringify(out));
-        } catch (err) {
-          if (controller.signal.aborted) {
-            console.log(`[lensV3] /api/${match[1]} cancelled`);
-            return;
-          }
-          console.error(`[lensV3] /api/${match[1]} failed:`, err.message);
-          res.statusCode = 500;
-          res.end(JSON.stringify({ error: err.message, log: err.logFile }));
-        }
-      });
+      server.middlewares.use((req, res, next) => handleApi(req, res, next));
     },
   };
 }
 
 function readJson(req) {
+  if (req.body !== undefined) return req.body;
   return new Promise((resolve, reject) => {
     let data = '';
     req.on('data', (c) => (data += c));

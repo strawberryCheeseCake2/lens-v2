@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import GraphView from './components/GraphView.jsx';
 import Inspector from './components/Inspector.jsx';
@@ -20,6 +20,7 @@ import {
   canvasFrom,
   sameAssembly,
   findMaterial,
+  addPaletteMaterial,
   resolvePreset,
   applyAlternative,
   structureForLLM,
@@ -81,6 +82,7 @@ export default function App() {
   const artworkRevision = artworkRevisionRef.current;
   const lensRequests = useRef(new Set());
   const thumbnailRequests = useRef(new Map());
+  const planRevision = useRef(0);
 
   // The canvas: what the artist is working on (shaped like a preset; see structure.js). Presets are only loaded onto it.
   const preset = plan.canvas;
@@ -190,6 +192,7 @@ export default function App() {
       const result = await runJob('plan', 'Design structure', { prompt, preset_count: String(PRESET_COUNT) });
       if (!result) return;
       const next = normalizePlan(result);
+      planRevision.current += 1;
       thumbnailRequests.current.clear();
       positions.current = {};
       setPlan(next);
@@ -211,20 +214,27 @@ export default function App() {
   };
 
   // Draws one node's thumbnail from the given design (not necessarily the rendered one: lens apply passes its result).
-  const drawThumbnail = async (fromPlan, id) => {
+  const drawThumbnail = async (fromPlan, id, { deferred = false } = {}) => {
     const found = findMaterial(fromPlan, id);
     if (!found) return;
     const node = found.item;
     const thumbnailNode = stripNode(node);
     if (node.kind === 'collection') {
-      thumbnailNode.collection_motion = presetHas(fromPlan.canvas, id)
-        ? collectionMotion(resolvePreset(fromPlan, fromPlan.canvas), id)
-        : fromPlan.presets.map((assembly) => collectionMotion(resolvePreset(fromPlan, assembly), id)).find(Boolean) ?? null;
+      const motion = (assembly) => collectionMotion(resolvePreset(fromPlan, assembly), id);
+      const onCanvas = presetHas(fromPlan.canvas, id);
+      thumbnailNode.collection_motion = onCanvas ? motion(fromPlan.canvas) : null;
+      if ((!onCanvas || deferred) && !thumbnailNode.collection_motion) {
+        for (const assembly of fromPlan.presets) {
+          thumbnailNode.collection_motion = motion(assembly);
+          if (thumbnailNode.collection_motion) break;
+        }
+      }
     }
     const request = Symbol(id);
     const requests = thumbnailRequests.current;
     requests.set(id, request);
     setError(null);
+    let thumbnailCode;
     try {
       const result = await runJob(
         'thumbnail',
@@ -232,18 +242,46 @@ export default function App() {
         { prompt, structure: designForLLM(fromPlan), node: thumbnailNode, node_type: found.type },
         { id }
       );
-      if (!result || requests.get(id) !== request) return;
-      changeMaterial(id, { thumbnail_code: result.thumbnail_code });
+      thumbnailCode = result?.thumbnail_code;
     } catch (e) {
       if (requests.get(id) === request) fail(e);
     } finally {
-      if (requests.get(id) === request) requests.delete(id);
+      if (requests.get(id) === request) {
+        requests.delete(id);
+        if (thumbnailCode !== undefined || node.thumbnail_code === null) {
+          changeMaterial(id, { thumbnail_code: thumbnailCode ?? '' });
+        }
+      }
     }
   };
 
+  const drawDeferredThumbnails = useEffectEvent(() => {
+    for (const node of [...resolved.entities, ...resolved.behaviors]) {
+      // Only structure-only materials are deferred. Blank manual thumbnails and cached code are kept.
+      if (node.thumbnail_code === undefined && !thumbnailRequests.current.has(node.id)) {
+        drawThumbnail(plan, node.id, { deferred: true });
+      }
+    }
+  });
+  useEffect(() => {
+    drawDeferredThumbnails();
+  }, [preset, planSeq]);
+
+  const drawNewPaletteThumbnails = useEffectEvent(() => {
+    for (const node of [...plan.palette.entities, ...plan.palette.behaviors]) {
+      // Null marks a new prompt-created card awaiting its first thumbnail, even off the canvas.
+      if (node.thumbnail_code === null && !thumbnailRequests.current.has(node.id)) {
+        drawThumbnail(plan, node.id);
+      }
+    }
+  });
+  useEffect(() => {
+    drawNewPaletteThumbnails();
+  }, [plan.palette]);
+
   // Completes a material from what the artist wrote (name, short description): returns the fields of its type (entity: name,
   // description, appearance; behavior: name, tags, description, mechanism), which the Inspector writes into the material.
-  const designMaterial = async (id, node, type) => {
+  const designMaterial = async (id, node, type, meta = {}) => {
     if (!preset) return null;
     setError(null);
     try {
@@ -251,12 +289,25 @@ export default function App() {
         `${type}_design`,
         `${type === 'entity' ? 'Entity' : 'Behavior'}: ${(node.name || node.description || id).slice(0, 30)}`,
         { prompt, structure: structureForLLM(resolved), code: outputs[pid]?.code || 'none (not generated yet)', node: stripNode(node), node_type: type },
-        { id, presetId: pid }
+        { id, presetId: pid, ...meta }
       );
     } catch (e) {
       fail(e);
       return null;
     }
+  };
+
+  const createPaletteMaterial = async (type, description) => {
+    const revision = planRevision.current;
+    const id = `${type}_${Math.random().toString(36).slice(2)}`;
+    const seed = type === 'entity' ? { kind: 'primitive', appearance: '' } : { tags: [], mechanism: '' };
+    const node = { ...seed, id, name: '', description };
+    const result = await designMaterial(id, node, type, { createInPalette: true });
+    if (!result || planRevision.current !== revision) return false;
+    setPlan((pl) => addPaletteMaterial(pl, type, { ...node, ...result, thumbnail_code: null }));
+    setSelectedId(id);
+    setTab('node');
+    return true;
   };
 
   const generate = async () => {
@@ -828,6 +879,7 @@ export default function App() {
 
   const loadAppState = (st, restoredCheck = null) => {
     for (const j of jobs) if (j.status === 'running') j.controller.abort();
+    planRevision.current += 1;
     thumbnailRequests.current.clear();
     resetArtworkLens();
     positions.current = structuredClone(st.positions || {});
@@ -991,10 +1043,7 @@ export default function App() {
     const id = newMaterialId(plan, type);
     const base = { id, name: '', description: '', thumbnail_code: '' };
     const item = type === 'entity' ? { ...base, kind: 'primitive', appearance: '' } : { ...base, tags: [], mechanism: '' };
-    setPlan((pl) => ({
-      ...pl,
-      palette: type === 'entity' ? { ...pl.palette, entities: [...pl.palette.entities, item] } : { ...pl.palette, behaviors: [...pl.palette.behaviors, item] },
-    }));
+    setPlan((pl) => addPaletteMaterial(pl, type, item));
     addMaterialToPreset(id);
     setSelectedId(id);
     setTab('node');
@@ -1115,7 +1164,7 @@ export default function App() {
         </div>
       )}
       <main className={lensOpen ? 'lens-mode' : ''}>
-        {hasPlan && !lensOpen && (
+        {!lensOpen && (
           <PalettePanel
             plan={plan}
             preset={preset}
@@ -1127,6 +1176,8 @@ export default function App() {
             }}
             onAdd={(id) => addMaterialToPreset(id)}
             onNew={newMaterial}
+            onCreate={createPaletteMaterial}
+            creatingTypes={new Set(running.filter((j) => j.meta.createInPalette).map((j) => j.task === 'entity_design' ? 'entity' : 'behavior'))}
             onApplyAlt={applyAlt}
             onNewAlt={newAlternative}
           />
@@ -1182,7 +1233,7 @@ export default function App() {
               </div>
             </div>
           )}
-          {!hasPlan && !planJob && <div className="graph-empty">Enter a prompt to design entities and behaviors.</div>}
+          {!hasPlan && !planJob && <div className="graph-empty">Design an artwork or create materials in the palette.</div>}
           {planJob && !hasPlan && (
             <div className="graph-empty">
               The model is designing the palette and presets… <Elapsed since={planJob.started} />

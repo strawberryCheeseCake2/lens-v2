@@ -110,6 +110,11 @@ export function findMaterial(plan, id) {
   return null;
 }
 
+export function addPaletteMaterial(plan, type, item) {
+  const key = type === 'entity' ? 'entities' : 'behaviors';
+  return { ...plan, palette: { ...plan.palette, [key]: [...plan.palette[key], item] } };
+}
+
 export function presetHas(preset, id) {
   return !!preset && (preset.entities.some((e) => e.id === id) || preset.behaviors.some((b) => b.id === id));
 }

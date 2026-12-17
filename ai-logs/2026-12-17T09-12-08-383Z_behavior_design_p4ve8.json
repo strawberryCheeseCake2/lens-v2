@@ -1,0 +1,483 @@
+{
+  "task": "behavior_design",
+  "timestamp": "2026-12-17T09:12:03.425Z",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "input_vars": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "structure": {
+      "title": "물결의 숨",
+      "concept": "청록색 씨앗들이 왼쪽에서 오른쪽으로 건너간다. 물길의 굽이가 천천히 옮겨 가고, 짧은 잔상들이 그 굽이를 따라 나란히 놓인다.",
+      "entities": [
+        {
+          "id": "drift_seed",
+          "name": "물빛 씨앗",
+          "kind": "primitive",
+          "description": "눈에 보이지 않는 물살의 방향을 드러내는 작은 표식.",
+          "appearance": "짙은 남색 바탕 위에 놓인 옅은 청록색 점 하나. 움직인 자리에 가늘고 반투명한 꼬리가 남는다.",
+          "members": []
+        },
+        {
+          "id": "drift",
+          "name": "씨앗 무리",
+          "kind": "collection",
+          "description": "흩어진 씨앗들이 함께 움직이며 물살의 굵기와 방향을 드러낸다.",
+          "appearance": "수백 개의 점이 성긴 곳과 빽빽한 곳을 이루며 퍼져 있다. 점 사이로 짙은 남색 여백이 넉넉히 보인다.",
+          "members": [
+            "drift_seed"
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "id": "stream",
+          "name": "굽이치는 물길",
+          "tags": [
+            "temporal",
+            "spatial"
+          ],
+          "description": "일정한 방향으로 흐르면서도 물길의 굽이는 천천히 자리를 바꾼다.",
+          "mechanism": "가로 위치와 시간에 따라 완만하게 오르내리는 중심선을 만들고, 왼쪽 가장자리의 중심선 주변에서 씨앗을 흘려보낸다. 오른쪽으로 계속 밀면서 중심선의 기울기를 따라 위아래로 움직이게 하고, 바깥쪽 씨앗일수록 중심선 쪽으로 약하게 당긴다. 오른쪽 끝을 지난 씨앗은 왼쪽에서 다시 태어난다.",
+          "targets": [
+            "drift"
+          ]
+        },
+        {
+          "id": "wake",
+          "name": "사라지는 물빛",
+          "tags": [
+            "temporal",
+            "stylistic"
+          ],
+          "description": "방금 지나간 길만 잠깐 드러내 여러 씨앗의 방향이 한눈에 읽히게 한다.",
+          "mechanism": "각 점의 최근 이동 경로를 가는 선으로 잇고, 오래된 부분일수록 투명하게 그린다. 씨앗이 다시 태어날 때는 이전 경로를 지워 서로 떨어진 위치가 선으로 이어지지 않게 한다.",
+          "targets": [
+            "drift_seed"
+          ]
+        }
+      ]
+    },
+    "code": "none (not generated yet)",
+    "node": {
+      "tags": [],
+      "mechanism": "",
+      "id": "behavior_yoo11bls9nb",
+      "name": "",
+      "description": "flow field로 흩어지면서 흐르는"
+    },
+    "node_type": "behavior"
+  },
+  "system": "You design one behavior for a procedural artwork rendered with p5.js. The artist gives you a name or a description for a behavior on the canvas or a new palette material. Complete it so the artist can read, edit, and use it.\n\n## The structure model\n\nThe artwork is described as a graph of two kinds of nodes.\n\n**Entity**: a thing that exists in the artwork. It is either\n- a *primitive*: one kind of visual object. Describe the appearance of one object here, or\n- a *collection*: a group of multiple objects, including repeated instances of one primitive and objects created over time. List each member entity id once, even when the collection makes many instances of it. Describe the count, arrangement, or shared appearance on the collection. For example, a particle cloud has a collection node with the particle primitive as its single member id. Register group-level behaviors on the collection and individual-level behaviors on the member entities.\n\n**Behavior**: a process, change, or relation applied to one or more entities, listed in `targets` by entity id. It can be a transformation of its targets (they move, grow, decay, recolor, split, ...) or a constraint between targets (one keeps a distance from another, one follows, one is bounded by, ...). A behavior that names several targets defines how those targets relate.\n\nEach behavior carries one or more tags saying which dimension it acts in:\n- `temporal`: it unfolds over time.\n- `spatial`: it concerns position, arrangement, or geometry.\n- `stylistic`: it concerns color, line, texture, or rendering.\n- `user-interaction`: it responds to the viewer's mouse or keyboard.\n\nIds are short snake_case strings, unique across all entities and behaviors.\n\n## How to design it\n\n- Start from what the artist wrote (its name and whatever description or mechanism is there). That is the idea; realise it fully, in the way the artist would expect from those words. Do not replace it with a different idea.\n- Use whatever artwork context is available: the prompt, canvas structure, and current sketch. If the behavior is already on the canvas, account for its linked targets. For a new palette behavior, describe how it would act when linked to a suitable target. If there is no artwork yet, use the artist's behavior description as the source.\n- `name`: keep the artist's name. Write one only when it is empty, short and in the piece's vocabulary.\n- `tags`: every dimension it acts in.\n- `description`: what this behavior does and what it means in the piece, in one to three sentences.\n- `mechanism`: one to three short sentences in plain language that state the rule at its core, what changes in response to what, and only the numbers that define its character. Leave fine-tuning to the implementer. It must still be specific to this behavior: vague words like \"organic\" or \"dynamic\" are not a mechanism.\n",
+  "user": "Artwork prompt:\n유기적으로 흐르는 파티클 애니메이션 만들어줘\n\nStructure (the canvas: what the artist has assembled):\n{\n  \"title\": \"물결의 숨\",\n  \"concept\": \"청록색 씨앗들이 왼쪽에서 오른쪽으로 건너간다. 물길의 굽이가 천천히 옮겨 가고, 짧은 잔상들이 그 굽이를 따라 나란히 놓인다.\",\n  \"entities\": [\n    {\n      \"id\": \"drift_seed\",\n      \"name\": \"물빛 씨앗\",\n      \"kind\": \"primitive\",\n      \"description\": \"눈에 보이지 않는 물살의 방향을 드러내는 작은 표식.\",\n      \"appearance\": \"짙은 남색 바탕 위에 놓인 옅은 청록색 점 하나. 움직인 자리에 가늘고 반투명한 꼬리가 남는다.\",\n      \"members\": []\n    },\n    {\n      \"id\": \"drift\",\n      \"name\": \"씨앗 무리\",\n      \"kind\": \"collection\",\n      \"description\": \"흩어진 씨앗들이 함께 움직이며 물살의 굵기와 방향을 드러낸다.\",\n      \"appearance\": \"수백 개의 점이 성긴 곳과 빽빽한 곳을 이루며 퍼져 있다. 점 사이로 짙은 남색 여백이 넉넉히 보인다.\",\n      \"members\": [\n        \"drift_seed\"\n      ]\n    }\n  ],\n  \"behaviors\": [\n    {\n      \"id\": \"stream\",\n      \"name\": \"굽이치는 물길\",\n      \"tags\": [\n        \"temporal\",\n        \"spatial\"\n      ],\n      \"description\": \"일정한 방향으로 흐르면서도 물길의 굽이는 천천히 자리를 바꾼다.\",\n      \"mechanism\": \"가로 위치와 시간에 따라 완만하게 오르내리는 중심선을 만들고, 왼쪽 가장자리의 중심선 주변에서 씨앗을 흘려보낸다. 오른쪽으로 계속 밀면서 중심선의 기울기를 따라 위아래로 움직이게 하고, 바깥쪽 씨앗일수록 중심선 쪽으로 약하게 당긴다. 오른쪽 끝을 지난 씨앗은 왼쪽에서 다시 태어난다.\",\n      \"targets\": [\n        \"drift\"\n      ]\n    },\n    {\n      \"id\": \"wake\",\n      \"name\": \"사라지는 물빛\",\n      \"tags\": [\n        \"temporal\",\n        \"stylistic\"\n      ],\n      \"description\": \"방금 지나간 길만 잠깐 드러내 여러 씨앗의 방향이 한눈에 읽히게 한다.\",\n      \"mechanism\": \"각 점의 최근 이동 경로를 가는 선으로 잇고, 오래된 부분일수록 투명하게 그린다. 씨앗이 다시 태어날 때는 이전 경로를 지워 서로 떨어진 위치가 선으로 이어지지 않게 한다.\",\n      \"targets\": [\n        \"drift_seed\"\n      ]\n    }\n  ]\n}\n\nCurrent sketch:\nnone (not generated yet)\n\nThe behavior to complete (as the artist wrote it):\n{\n  \"tags\": [],\n  \"mechanism\": \"\",\n  \"id\": \"behavior_yoo11bls9nb\",\n  \"name\": \"\",\n  \"description\": \"flow field로 흩어지면서 흐르는\"\n}\n",
+  "duration_ms": 4958,
+  "usage": {
+    "input_tokens": 1474,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1471,
+      "cache_write_tokens_details": {
+        "ttl_30m_tokens": 1471,
+        "ttl_12h_tokens": 0
+      }
+    },
+    "output_tokens": 185,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 1659
+  },
+  "response_id": "resp_0511a00206ea7a9c006b23a763d96887d0b65949ae6a8e74c3",
+  "raw_response": {
+    "input_transformations": [],
+    "id": "resp_0511a00206ea7a9c006b23a763d96887d0b65949ae6a8e74c3",
+    "object": "response",
+    "created_at": 1797498724,
+    "completed_at": 1797498727,
+    "status": "completed",
+    "background": false,
+    "frequency_penalty": 0,
+    "presence_penalty": 0,
+    "moderation": null,
+    "model": "gpt-6.2-sol",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
+    "output": [
+      {
+        "type": "message",
+        "id": "msg_0511a00206ea7a9c006b23a764a63887d090e7c5bf21d2eb6e",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "{\n  \"name\": \"흩어지는 물살\",\n  \"tags\": [\"temporal\", \"spatial\"],\n  \"description\": \"물빛 씨앗들은 왼쪽에서 오른쪽으로 흐르되, 가까이 있던 씨앗들도 물살의 작은 결을 따라 조금씩 다른 길로 흩어진다. 굽이 사이로 무리가 성겨졌다가 다시 모인다.\",\n  \"mechanism\": \"화면 위치와 시간에 따라 부드럽게 변하는 노이즈로 흐름장을 만든다. 각 씨앗은 현재 위치에서 읽은 흐름장의 방향을 기존 속도에 조금씩 섞되, 오른쪽으로 향하는 성분은 유지한다. 물길 바깥에서는 흐름장의 영향을 약하게 줄여 중심선 쪽으로 돌아오게 한다.\"\n}",
+            "annotations": [],
+            "logprobs": []
+          }
+        ],
+        "phase": "final_answer"
+      }
+    ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
+    "parallel_tool_calls": true,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "behavior_design",
+        "description": null,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "tags",
+            "description",
+            "mechanism"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "temporal",
+                  "spatial",
+                  "stylistic",
+                  "user-interaction"
+                ]
+              }
+            },
+            "description": {
+              "type": "string",
+              "description": "What this behavior does and what it means in the piece."
+            },
+            "mechanism": {
+              "type": "string",
+              "description": "How it works, in one to three plain sentences."
+            }
+          }
+        },
+        "strict": true
+      },
+      "verbosity": "medium"
+    },
+    "top_p": 1,
+    "top_logprobs": 0,
+    "temperature": 1,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
+    "usage": {
+      "input_tokens": 1474,
+      "input_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 1471,
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 1471,
+          "ttl_12h_tokens": 0
+        }
+      },
+      "output_tokens": 185,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 1659
+    },
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": null,
+    "store": true,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  },
+  "output": {
+    "name": "흩어지는 물살",
+    "tags": [
+      "temporal",
+      "spatial"
+    ],
+    "description": "물빛 씨앗들은 왼쪽에서 오른쪽으로 흐르되, 가까이 있던 씨앗들도 물살의 작은 결을 따라 조금씩 다른 길로 흩어진다. 굽이 사이로 무리가 성겨졌다가 다시 모인다.",
+    "mechanism": "화면 위치와 시간에 따라 부드럽게 변하는 노이즈로 흐름장을 만든다. 각 씨앗은 현재 위치에서 읽은 흐름장의 방향을 기존 속도에 조금씩 섞되, 오른쪽으로 향하는 성분은 유지한다. 물길 바깥에서는 흐름장의 영향을 약하게 줄여 중심선 쪽으로 돌아오게 한다."
+  },
+  "app_meta": {
+    "label": "Behavior: flow field로 흩어지면서 흐르는",
+    "id": "behavior_yoo11bls9nb",
+    "presetId": "canvas",
+    "createInPalette": true
+  },
+  "app_state": {
+    "prompt": "유기적으로 흐르는 파티클 애니메이션 만들어줘",
+    "plan": {
+      "title": "물결의 숨",
+      "concept": "입자 하나하나를 보기보다, 수많은 입자가 잠시 같은 방향을 향할 때 드러나는 흐름을 본다. 첫 번째 장면은 화면을 가로지르는 물살을, 두 번째 장면은 중심을 비워 둔 채 돌고 풀어지는 소용돌이를 그린다.",
+      "palette": {
+        "entities": [
+          {
+            "id": "drift_seed",
+            "name": "물빛 씨앗",
+            "kind": "primitive",
+            "description": "눈에 보이지 않는 물살의 방향을 드러내는 작은 표식.",
+            "appearance": "짙은 남색 바탕 위에 놓인 옅은 청록색 점 하나. 움직인 자리에 가늘고 반투명한 꼬리가 남는다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\n\nfunction pathY(x) {\n  return 80 + 11 * sin((x - 40) * 0.039);\n}\n\nfunction draw() {\n  background(6, 16, 35);\n  const x = (millis() * 0.046) % 188 - 10;\n  strokeWeight(1);\n  for (let i = 20; i > 0; i--) {\n    const a = x - i;\n    stroke(129, 229, 217, map(i, 20, 1, 4, 122));\n    line(a, pathY(a), a + 1, pathY(a + 1));\n  }\n  noStroke();\n  fill(183, 249, 234);\n  circle(x, pathY(x), 3.6);\n}"
+          },
+          {
+            "id": "drift",
+            "name": "씨앗 무리",
+            "kind": "collection",
+            "description": "흩어진 씨앗들이 함께 움직이며 물살의 굵기와 방향을 드러낸다.",
+            "appearance": "수백 개의 점이 성긴 곳과 빽빽한 곳을 이루며 퍼져 있다. 점 사이로 짙은 남색 여백이 넉넉히 보인다.",
+            "thumbnail_code": "let seeds = [];\nfunction center(x, t) {\n  return 80 + 22 * sin(x * 0.034 - t * 0.014) + 8 * sin(x * 0.061 + t * 0.008);\n}\nfunction seed(x) {\n  return {x, offset: constrain(randomGaussian() * 17, -43, 43),\n    speed: random(0.45, 1.55), size: random(0.8, 2), light: random(105, 240), path: []};\n}\nfunction setup() {\n  createCanvas(160, 160);\n  for (let i = 0; i < 240; i++) seeds.push(seed(random(-8, 166)));\n}\nfunction draw() {\n  background(7, 16, 39);\n  for (let i = 0; i < seeds.length; i++) {\n    let p = seeds[i];\n    p.x += p.speed;\n    if (p.x > 168) p = seeds[i] = seed(random(-10, -2));\n    p.offset *= 0.999;\n    const y = center(p.x, frameCount) + p.offset;\n    p.path.push([p.x, y]);\n    if (p.path.length > 9) p.path.shift();\n    strokeWeight(0.65);\n    for (let j = 1; j < p.path.length; j++) {\n      stroke(94, 212, 204, p.light * 0.43 * j / 8);\n      const [ax, ay] = p.path[j - 1];\n      const [bx, by] = p.path[j];\n      line(ax, ay, bx, by);\n    }\n    noStroke();\n    fill(168, 245, 229, p.light);\n    circle(p.x, y, p.size);\n  }\n}"
+          },
+          {
+            "id": "silt_flake",
+            "name": "모래 비늘",
+            "kind": "primitive",
+            "description": "물살을 빛의 선이 아니라 뒤집히는 작은 퇴적물로 보여 준다.",
+            "appearance": "짙은 남색 바탕 위의 작은 황토색 마름모 하나. 중심은 밝고 가장자리는 흐리며, 꼬리는 없다."
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "stream",
+            "name": "굽이치는 물길",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "일정한 방향으로 흐르면서도 물길의 굽이는 천천히 자리를 바꾼다.",
+            "mechanism": "가로 위치와 시간에 따라 완만하게 오르내리는 중심선을 만들고, 왼쪽 가장자리의 중심선 주변에서 씨앗을 흘려보낸다. 오른쪽으로 계속 밀면서 중심선의 기울기를 따라 위아래로 움직이게 하고, 바깥쪽 씨앗일수록 중심선 쪽으로 약하게 당긴다. 오른쪽 끝을 지난 씨앗은 왼쪽에서 다시 태어난다.",
+            "thumbnail_code": "let seeds = [];\n\nfunction center(x, t) {\n  return 80 + 24 * sin(x * 0.029 - t * 0.66)\n            + 7 * sin(x * 0.055 + t * 0.32);\n}\n\nfunction setup() {\n  createCanvas(160, 160);\n  for (let i = 0; i < 190; i++) {\n    seeds.push({ x: random(-8, 168), offset: randomGaussian(0, 13),\n                 speed: random(28, 54), shade: random(75, 220), size: random(1, 2.4) });\n  }\n}\n\nfunction draw() {\n  background(8, 18, 37);\n  const t = millis() / 1000;\n  const dt = min(deltaTime / 1000, 0.04);\n  noStroke();\n  for (const s of seeds) {\n    s.x += s.speed * dt;\n    s.offset *= exp(-0.19 * dt);\n    if (s.x > 168) {\n      s.x = random(-12, -3);\n      s.offset = constrain(randomGaussian(0, 22), -44, 44);\n    }\n    fill(149, 235, 220, s.shade);\n    circle(s.x, center(s.x, t) + s.offset, s.size);\n  }\n}"
+          },
+          {
+            "id": "eddy",
+            "name": "풀어지는 소용돌이",
+            "tags": [
+              "temporal",
+              "spatial"
+            ],
+            "description": "중심을 채우지 않고 돌아 나가는 입자들이 비어 있는 자리를 또렷하게 만든다.",
+            "mechanism": "씨앗을 화면 중앙에서 조금 벗어난 중심 둘레의 띠에 흩뿌리고, 안쪽 씨앗이 바깥쪽보다 빨리 돌게 한다. 한 바퀴마다 반지름이 두 차례 느슨하게 늘었다 줄었다 하도록 하면서, 전체적으로는 조금씩 바깥으로 밀어낸다. 띠 바깥까지 밀려난 씨앗은 안쪽 테두리의 임의 위치에 다시 놓는다."
+          },
+          {
+            "id": "wake",
+            "name": "사라지는 물빛",
+            "tags": [
+              "temporal",
+              "stylistic"
+            ],
+            "description": "방금 지나간 길만 잠깐 드러내 여러 씨앗의 방향이 한눈에 읽히게 한다.",
+            "mechanism": "각 점의 최근 이동 경로를 가는 선으로 잇고, 오래된 부분일수록 투명하게 그린다. 씨앗이 다시 태어날 때는 이전 경로를 지워 서로 떨어진 위치가 선으로 이어지지 않게 한다.",
+            "thumbnail_code": "function setup() {\n  createCanvas(160, 160);\n}\n\nfunction draw() {\n  background(8, 19, 39);\n  let t = millis() * 0.001;\n  for (let i = 0; i < 14; i++) {\n    let speed = 24 + 5 * sin(i * 2.4);\n    let x = (i * 47.3 + t * speed) % 168 - 4;\n    let y = pathY(x, t, i);\n    strokeWeight(0.8);\n    for (let j = 19; j >= 0; j--) {\n      let age = j * 0.055;\n      let a = x - speed * age;\n      let b = a - speed * 0.055;\n      if (b < -4) continue;\n      stroke(107, 224, 215, 160 * sq(1 - j / 20));\n      line(b, pathY(b, t - age - 0.055, i), a, pathY(a, t - age, i));\n    }\n    noStroke();\n    fill(175, 249, 232);\n    circle(x, y, 2.5);\n  }\n}\n\nfunction pathY(x, t, i) {\n  return 80 + 17 * sin(x * 0.036 - t * 0.55)\n    + 27 * sin(i * 2.4) + 5 * sin(x * 0.023 + i);\n}"
+          },
+          {
+            "id": "tumble",
+            "name": "비늘의 뒤집힘",
+            "tags": [
+              "temporal",
+              "spatial",
+              "stylistic"
+            ],
+            "description": "지나간 자리를 남기는 대신, 입자가 지금 받는 힘을 짧은 반짝임으로 보여 준다.",
+            "mechanism": "마름모의 긴 축을 진행 방향에 맞춘 뒤, 방향이 크게 꺾이는 순간에는 옆으로 기울였다가 천천히 되돌린다. 기우는 동안 폭을 좁히고 밝기를 높여 비늘이 모서리로 빛을 받는 것처럼 보이게 한다."
+          }
+        ],
+        "alternatives": [
+          {
+            "id": "settled_light",
+            "description": "잔상이 이어지는 청록색 물빛을 꼬리 없이 뒤집히는 황토색 비늘로 바꿔, 흐름 속 물질의 무게를 느끼게 한다.",
+            "replaces": [
+              "drift_seed",
+              "wake"
+            ],
+            "with": [
+              "silt_flake",
+              "tumble"
+            ],
+            "links": [
+              {
+                "kind": "member",
+                "from": "silt_flake",
+                "to": "drift"
+              },
+              {
+                "kind": "target",
+                "from": "tumble",
+                "to": "silt_flake"
+              }
+            ]
+          },
+          {
+            "id": "turn_inward",
+            "description": "화면을 건너가는 흐름 대신 빈 중심 둘레를 맴돌며 바깥으로 풀리는 흐름을 만든다.",
+            "replaces": [
+              "stream"
+            ],
+            "with": [
+              "eddy"
+            ],
+            "links": []
+          }
+        ]
+      },
+      "presets": [
+        {
+          "id": "crossing_current",
+          "name": "건너가는 물살",
+          "concept": "청록색 씨앗들이 왼쪽에서 오른쪽으로 건너간다. 물길의 굽이가 천천히 옮겨 가고, 짧은 잔상들이 그 굽이를 따라 나란히 놓인다.",
+          "entities": [
+            {
+              "id": "drift_seed",
+              "members": []
+            },
+            {
+              "id": "drift",
+              "members": [
+                "drift_seed"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "stream",
+              "targets": [
+                "drift"
+              ]
+            },
+            {
+              "id": "wake",
+              "targets": [
+                "drift_seed"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hollow_eddy",
+          "name": "빈 중심의 소용돌이",
+          "concept": "청록색 씨앗들이 빈 중심을 둘러 돈다. 안쪽의 빠른 회전과 바깥으로 느슨하게 풀리는 잔상이 한 화면에 겹쳐, 소용돌이가 머무르면서도 계속 흩어지는 듯 보인다.",
+          "entities": [
+            {
+              "id": "drift_seed",
+              "members": []
+            },
+            {
+              "id": "drift",
+              "members": [
+                "drift_seed"
+              ]
+            }
+          ],
+          "behaviors": [
+            {
+              "id": "eddy",
+              "targets": [
+                "drift"
+              ]
+            },
+            {
+              "id": "wake",
+              "targets": [
+                "drift_seed"
+              ]
+            }
+          ]
+        }
+      ],
+      "canvas": {
+        "id": "canvas",
+        "name": "Canvas",
+        "concept": "청록색 씨앗들이 왼쪽에서 오른쪽으로 건너간다. 물길의 굽이가 천천히 옮겨 가고, 짧은 잔상들이 그 굽이를 따라 나란히 놓인다.",
+        "from": "crossing_current",
+        "entities": [
+          {
+            "id": "drift_seed",
+            "members": []
+          },
+          {
+            "id": "drift",
+            "members": [
+              "drift_seed"
+            ]
+          }
+        ],
+        "behaviors": [
+          {
+            "id": "stream",
+            "targets": [
+              "drift"
+            ]
+          },
+          {
+            "id": "wake",
+            "targets": [
+              "drift_seed"
+            ]
+          }
+        ]
+      }
+    },
+    "outputs": {},
+    "size": {
+      "w": 800,
+      "h": 800
+    },
+    "positions": {
+      "canvas": {
+        "stream": {
+          "x": 638.6655260906758,
+          "y": -28.691189050470484
+        },
+        "wake": {
+          "x": 627.77645491127,
+          "y": 394.51886158027344
+        },
+        "drift_seed": {
+          "x": 315.28656971770744,
+          "y": 269.9272882805817
+        },
+        "drift": {
+          "x": 3.587106612877136,
+          "y": 113.52125883879316
+        }
+      }
+    },
+    "lens": null
+  }
+}

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import p5Url from 'p5/lib/p5.min.js?url';
 
-const P5_SRC = new URL(p5Url, window.location.href).href;
+// Protected Vercel deployments use a pinned public p5 URL so opaque sandboxed frames can load it.
+const P5_SRC = import.meta.env.VITE_SKETCH_P5_URL || new URL(p5Url, window.location.href).href;
 
 // Runs a global-mode p5 sketch in a sandboxed iframe and scales the canvas to fit,
 // keeping CSS size consistent so p5's mouse coordinates stay correct.

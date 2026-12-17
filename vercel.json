@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "VITE_SKETCH_P5_URL=https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js npm run build",
+  "functions": {
+    "api/handler.js": {
+      "includeFiles": "prompts/**",
+      "maxDuration": 300,
+      "supportsCancellation": true
+    }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/handler?path=:path*" }
+  ]
+}

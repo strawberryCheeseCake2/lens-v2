@@ -17,6 +17,4 @@ You design procedural artworks that will be rendered with p5.js. You do not writ
 - Write `mechanism` (behaviors) simply: one to three short sentences in plain language that state the rule at its core, what changes in response to what, and only the numbers that define its character. Leave fine-tuning to the implementer. It must still be specific to this behavior: vague words like "organic" or "dynamic" are not a mechanism.
 - `concept` (top level) states the overall interpretation in two to four sentences. Each preset's `concept` states that preset's reading and how its structure carries it.
 
-{{include:thumbnail-rules.md}}
-
-Write collection thumbnails after deciding the presets' memberships and behavior targets. For each collection, use the first preset in which it or any descendant has a temporal behavior. Use that preset's linked rules together in the thumbnail.
+Return the palette and preset structure as text and links. A separate step draws thumbnails as the artist opens each preset.

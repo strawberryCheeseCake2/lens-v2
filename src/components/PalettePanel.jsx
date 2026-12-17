@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Thumb } from './Nodes.jsx';
 import { presetHas, findMaterial, canApply } from '../structure.js';
 
@@ -52,7 +53,35 @@ export function AltSummary({ plan, alt }) {
   );
 }
 
-export default function PalettePanel({ plan, preset, selectedId, busyIds, onSelect, onAdd, onNew, onApplyAlt, onNewAlt }) {
+function PromptCard({ type, busy, onCreate }) {
+  const [draft, setDraft] = useState('');
+  const entity = type === 'entity';
+  const label = entity ? 'Describe an entity' : 'Describe a behavior';
+  return (
+    <form
+      className={`pal-prompt ${type}`}
+      onSubmit={async (event) => {
+        event.preventDefault();
+        const idea = draft.trim();
+        if (busy || !idea) return;
+        if (await onCreate(type, idea)) setDraft((current) => current.trim() === idea ? '' : current);
+      }}
+    >
+      <textarea
+        aria-label={label}
+        placeholder={label + '…'}
+        rows={2}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+      />
+      <button className="pal-new" type="submit" disabled={busy || !draft.trim()}>
+        {busy ? 'Making…' : `✦ Make ${type}`}
+      </button>
+    </form>
+  );
+}
+
+export default function PalettePanel({ plan, preset, selectedId, busyIds, creatingTypes, onSelect, onAdd, onNew, onCreate, onApplyAlt, onNewAlt }) {
   const section = (label, list, type) => (
     <div className="pal-section">
       <div className="pal-head">
@@ -61,6 +90,7 @@ export default function PalettePanel({ plan, preset, selectedId, busyIds, onSele
           + new
         </button>
       </div>
+      <PromptCard type={type} busy={creatingTypes.has(type)} onCreate={onCreate} />
       {list.map((item) => (
         <Card
           key={item.id}
@@ -74,7 +104,6 @@ export default function PalettePanel({ plan, preset, selectedId, busyIds, onSele
           onAdd={onAdd}
         />
       ))}
-      {!list.length && <div className="muted small">empty</div>}
     </div>
   );
   return (

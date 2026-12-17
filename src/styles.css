@@ -152,6 +152,11 @@ button.tag.off { background: #fff; color: var(--muted); border-color: var(--line
 .pal-section { display: flex; flex-direction: column; gap: 6px; }
 .pal-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); font-weight: 600; }
 .pal-new { padding: 2px 8px; font-size: 11px; }
+.pal-prompt { display: grid; gap: 6px; padding: 7px; border-radius: 8px; }
+.pal-prompt.entity { background: #e9f3f1; }
+.pal-prompt.behavior { background: #faefe3; }
+.pal-prompt textarea { display: block; font-size: 12px; }
+.pal-prompt button { justify-self: end; }
 .pal-card {
   display: flex; gap: 8px; align-items: center; padding: 5px; border: 1px solid var(--line); border-radius: 8px;
   background: #fff; cursor: pointer; position: relative;

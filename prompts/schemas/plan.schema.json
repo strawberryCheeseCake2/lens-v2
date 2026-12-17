@@ -33,8 +33,7 @@
               "name",
               "kind",
               "description",
-              "appearance",
-              "thumbnail_code"
+              "appearance"
             ],
             "properties": {
               "id": {
@@ -57,9 +56,6 @@
               "appearance": {
                 "type": "string",
                 "description": "What it looks like, in one to three plain sentences."
-              },
-              "thumbnail_code": {
-                "type": "string"
               }
             }
           }
@@ -74,8 +70,7 @@
               "name",
               "tags",
               "description",
-              "mechanism",
-              "thumbnail_code"
+              "mechanism"
             ],
             "properties": {
               "id": {
@@ -103,9 +98,6 @@
               "mechanism": {
                 "type": "string",
                 "description": "How it works, in one to three plain sentences."
-              },
-              "thumbnail_code": {
-                "type": "string"
               }
             }
           }

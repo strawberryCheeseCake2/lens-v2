@@ -36,10 +36,11 @@ function IdChecklist({ options, value, onChange, empty = 'none' }) {
 }
 
 function ThumbEditor({ item, busy, onApply, onRedraw, note }) {
-  const [draft, setDraft] = useState(item.thumbnail_code);
+  const code = item.thumbnail_code ?? '';
+  const [draft, setDraft] = useState(code);
   const [runKey, setRunKey] = useState(0);
-  useEffect(() => setDraft(item.thumbnail_code), [item.id, item.thumbnail_code]);
-  const dirty = draft !== item.thumbnail_code;
+  useEffect(() => setDraft(code), [item.id, code]);
+  const dirty = draft !== code;
   return (
     <div className="section">
       <div className="thumb-large">
@@ -59,7 +60,7 @@ function ThumbEditor({ item, busy, onApply, onRedraw, note }) {
           <button className="primary" onClick={() => onApply(draft)}>
             Apply code
           </button>
-          <button onClick={() => setDraft(item.thumbnail_code)}>Revert</button>
+          <button onClick={() => setDraft(code)}>Revert</button>
         </div>
       )}
     </div>
